@@ -27,6 +27,42 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'ensure-ads-txt',
+        configureServer(server): void {
+          server.middlewares.use('/ads.txt', (_req, res, next) => {
+            const adsPath = path.resolve(__dirname, 'public/ads.txt');
+            if (fs.existsSync(adsPath)) {
+              res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+              res.end(fs.readFileSync(adsPath, 'utf8'));
+              return;
+            }
+            next();
+          });
+        },
+        configurePreviewServer(server): void {
+          server.middlewares.use('/ads.txt', (_req, res, next) => {
+            const adsPath = path.resolve(__dirname, 'dist/ads.txt');
+            if (fs.existsSync(adsPath)) {
+              res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+              res.end(fs.readFileSync(adsPath, 'utf8'));
+              return;
+            }
+            next();
+          });
+        },
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          const adsSrc = path.resolve(__dirname, 'public/ads.txt');
+          const adsDest = path.resolve(distDir, 'ads.txt');
+          if (fs.existsSync(distDir) && fs.existsSync(adsSrc)) {
+            fs.copyFileSync(adsSrc, adsDest);
+          }
+        },
+      },
     ],
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
