@@ -2,8 +2,8 @@ name: Nexus Radar Ping
 
 on:
   schedule:
-    - cron: "0 */6 * * *" # Runs automatically every 6 hours
-  workflow_dispatch: # Allows manual 1-click runs anytime
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
