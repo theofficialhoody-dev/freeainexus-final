@@ -10,15 +10,15 @@ const SUBMIT_AI_MAILTO =
 
 export function Footer({ lastChecked, onOpenDoc }: FooterProps) {
   return (
-    <footer className="border-t border-[#1F2937] bg-[#0B0D11] py-8">
-      <div className="mx-auto flex max-w-4xl flex-col items-start justify-between gap-4 px-4 text-xs text-[#9CA3AF] md:flex-row md:items-center sm:px-6">
+    <footer className="px-4 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-white/[0.06] py-6 text-xs text-[#9CA3AF] sm:flex-row">
         <p className="font-mono tabular-nums">
-          freeainexus. Verified: {lastChecked} • Automated Uptime &amp; Free-Tier Checks
+          freeainexus. · Verified {lastChecked}
         </p>
 
         <nav
           aria-label="Compliance and editorial links"
-          className="flex flex-wrap items-center gap-x-6 gap-y-2"
+          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2"
         >
           <button
             type="button"
@@ -27,6 +27,9 @@ export function Footer({ lastChecked, onOpenDoc }: FooterProps) {
           >
             How We Verify
           </button>
+          <span aria-hidden="true" className="text-white/20">
+            ·
+          </span>
           <button
             type="button"
             onClick={() => onOpenDoc('privacy')}
@@ -34,6 +37,9 @@ export function Footer({ lastChecked, onOpenDoc }: FooterProps) {
           >
             Privacy
           </button>
+          <span aria-hidden="true" className="text-white/20">
+            ·
+          </span>
           <button
             type="button"
             onClick={() => onOpenDoc('disclosure')}
@@ -41,6 +47,9 @@ export function Footer({ lastChecked, onOpenDoc }: FooterProps) {
           >
             Disclosure
           </button>
+          <span aria-hidden="true" className="text-white/20">
+            ·
+          </span>
           <a
             href={SUBMIT_AI_MAILTO}
             className="text-xs font-medium text-[#10B981] transition-colors hover:text-emerald-300 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] rounded whitespace-nowrap shrink-0"

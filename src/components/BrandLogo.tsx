@@ -135,6 +135,47 @@ export function BrandMark({ size = 40, className = '' }: BrandMarkProps) {
   );
 }
 
+interface GhostMascotProps {
+  size?: number;
+  hopping?: boolean;
+  className?: string;
+}
+
+export function GhostMascot({
+  size = 48,
+  hopping = false,
+  className = '',
+}: GhostMascotProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="10 10 28 26"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className={`shrink-0 overflow-visible transition-transform duration-200 group-hover:scale-110 ${
+        hopping ? 'ghost-hop-active' : ''
+      } ${className}`}
+    >
+      <path
+        d="M12.8 22.3C12.8 16.22 17.81 11.3 24 11.3C30.19 11.3 35.2 16.22 35.2 22.3V28.3C35.2 30.4 33.2 31.3 30.6 31.3C27.7 31.3 25.9 32.3 24.85 33.7C24.42 34.25 23.58 34.25 23.15 33.7C22.1 32.3 20.3 31.3 17.4 31.3C14.8 31.3 12.8 30.4 12.8 28.3V22.3Z"
+        fill="#FFFFFF"
+      />
+      <rect x="10.8" y="19.6" width="2.2" height="5.5" rx="1.1" fill="#FFFFFF" />
+      <rect x="35.0" y="19.6" width="2.2" height="5.5" rx="1.1" fill="#FFFFFF" />
+      <rect x="15.2" y="19.7" width="17.6" height="8.6" rx="4.3" fill="#0B0D11" />
+      <circle
+        cx="24"
+        cy="24"
+        r="3.15"
+        fill="#10B981"
+        className="ghost-visor"
+      />
+    </svg>
+  );
+}
+
 interface BrandLockupProps {
   iconSize?: number;
 }

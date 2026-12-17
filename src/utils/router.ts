@@ -1,4 +1,4 @@
-import { RadarModel, ToolCategory } from '../types/radar';
+import { PromptContextChip, RadarModel } from '../types/radar';
 
 export interface RankedModel {
   model: RadarModel;
@@ -147,141 +147,63 @@ export function buildRadarSummary(
   ].join('\n');
 }
 
-export interface MadLibPreset {
-  label: string;
-  buildPrompt: (model: RadarModel) => string;
-}
+export const PROMPT_PRESET_CHIPS: PromptContextChip[] = [
+  'Web App',
+  'Automation',
+  'Creative',
+  'Research',
+];
 
-const CATEGORY_PRESETS: Record<ToolCategory, MadLibPreset[]> = {
-  'Coding & Agents': [
-    {
-      label: 'SaaS Web App',
-      buildPrompt: (m) =>
-        `Using ${m.name}, scaffold a responsive TypeScript SaaS Web App with clean dark-mode Tailwind UI, accessible forms, and zero paid external APIs.`,
-    },
-    {
-      label: 'Chrome Extension',
-      buildPrompt: (m) =>
-        `Using ${m.name}, build a Manifest V3 Chrome Extension with a crisp popup UI, local storage state, and zero external tracking.`,
-    },
-    {
-      label: 'Python Bot',
-      buildPrompt: (m) =>
-        `Using ${m.name}, write a modular Python automation bot with typed config, retry backoff, dry-run logging, and zero paid SaaS dependencies.`,
-    },
-    {
-      label: 'API Backend',
-      buildPrompt: (m) =>
-        `Using ${m.name}, design a clean REST API backend with Zod input validation, rate limiting, and structured JSON error handling.`,
-    },
-  ],
-  'Open Source & Dev': [
-    {
-      label: 'Local RAG Chat',
-      buildPrompt: (m) =>
-        `Configure ${m.name} to index a local folder of Markdown and PDF docs for private offline question answering with source citations.`,
-    },
-    {
-      label: 'CLI Automation',
-      buildPrompt: (m) =>
-        `Use ${m.name} to automate repetitive terminal diagnostics, git diff reviews, and structured changelog generation 100% locally.`,
-    },
-    {
-      label: 'Code Audit',
-      buildPrompt: (m) =>
-        `Run ${m.name} across this repository to flag security issues, dead dependencies, and race conditions with file-and-line evidence.`,
-    },
-    {
-      label: 'Self-Hosted API',
-      buildPrompt: (m) =>
-        `Expose ${m.name} as a private OpenAI-compatible localhost endpoint so local IDE agents run with zero cloud cost.`,
-    },
-  ],
-  'Chat & Research': [
-    {
-      label: 'PDF Study Brief',
-      buildPrompt: (m) =>
-        `In ${m.name}, synthesize these technical PDFs into a crisp 1-page study guide highlighting key claims, caveats, and exact page citations.`,
-    },
-    {
-      label: 'Compare Tools',
-      buildPrompt: (m) =>
-        `Ask ${m.name} to compare the top 3 open-source alternatives in 2026 across speed, privacy, hardware needs, and real free limits.`,
-    },
-    {
-      label: 'Literature Review',
-      buildPrompt: (m) =>
-        `Use ${m.name} to map primary papers, benchmark tables, and conflicting findings on [Topic] with direct source URLs.`,
-    },
-    {
-      label: 'Executive Memo',
-      buildPrompt: (m) =>
-        `Draft a concise, jargon-free 5-bullet decision memo in ${m.name} covering architecture risks, cost ($0), and next steps.`,
-    },
-  ],
-  'Image & Video': [
-    {
-      label: 'Product Shot',
-      buildPrompt: (m) =>
-        `[${m.name}] Minimalist matte-obsidian hardware product shot on slate stone, soft emerald rim lighting, 35mm lens, shallow depth of field.`,
-    },
-    {
-      label: 'App Icon & UI',
-      buildPrompt: (m) =>
-        `[${m.name}] Precision geometric app icon mark on dark charcoal glass, crisp high-contrast silhouette, zero text clutter.`,
-    },
-    {
-      label: 'YouTube Thumbnail',
-      buildPrompt: (m) =>
-        `[${m.name}] High-contrast dark-mode creator thumbnail with bold focal subject, clean negative space on left, dramatic studio rim light.`,
-    },
-    {
-      label: 'Cinematic B-Roll',
-      buildPrompt: (m) =>
-        `[${m.name}] Slow 24fps dolly-in camera movement through atmospheric misty neon street at dusk, steady horizon, natural film grain.`,
-    },
-  ],
-  'Music & Audio': [
-    {
-      label: 'Lo-Fi Beat',
-      buildPrompt: (m) =>
-        `[${m.name}] Warm analog lo-fi hip-hop beat, 88 BPM, dusty Rhodes chords, mellow sub-bass, crisp snare, instrumental focus loop.`,
-    },
-    {
-      label: 'Synthwave Hook',
-      buildPrompt: (m) =>
-        `[${m.name}] [Chorus] Driving 108 BPM midnight synthwave track, punchy analog bassline, bright arpeggio, emotive clean vocals.`,
-    },
-    {
-      label: 'Podcast Clean',
-      buildPrompt: (m) =>
-        `[${m.name}] Isolate spoken dialogue cleanly from room echo and background hum locally, then export normalized 48kHz WAV stems.`,
-    },
-    {
-      label: 'Product Voiceover',
-      buildPrompt: (m) =>
-        `[${m.name}] Calm, confident 20-second product launch narration: "Stop paying for bloated subscriptions—build faster with verified free tools."`,
-    },
-  ],
+const PRESET_REWRITES: Record<PromptContextChip, (model: RadarModel) => string> = {
+  'Web App': (model) => {
+    if (model.category === 'Image & Video') {
+      return `[${model.name}] Design minimalist matte-obsidian product artwork and UI visual assets for a modern Web App. High contrast, zero text clutter.`;
+    }
+    if (model.category === 'Music & Audio') {
+      return `[${model.name}] Produce a subtle 15-second ambient background loop and crisp UI confirmation stems for a modern Web App.`;
+    }
+    if (model.category === 'Chat & Research') {
+      return `Use ${model.name} to architect a $0/mo Web App stack with free-tier APIs, database boundaries, and static edge deployment steps.`;
+    }
+    return `Using ${model.name}, scaffold a responsive TypeScript Web App with clean dark-mode Tailwind UI, accessible controls, and zero paid external APIs.`;
+  },
+  Automation: (model) => {
+    if (model.category === 'Image & Video') {
+      return `[${model.name}] Create a consistent batch visual style template for an automated social and content publishing pipeline.`;
+    }
+    if (model.category === 'Music & Audio') {
+      return `[${model.name}] Generate normalized intro/outro audio stingers and spoken narration ready for automated podcast or video assembly.`;
+    }
+    return `Using ${model.name}, write an idempotent Automation script (CLI / Node.js or Python) with structured logging, dry-run mode, and retry backoff.`;
+  },
+  Creative: (model) => {
+    if (model.category === 'Image & Video') {
+      return `[${model.name}] Minimalist industrial hardware shot on obsidian slate, soft emerald rim lighting, 35mm lens, clean composition.`;
+    }
+    if (model.category === 'Music & Audio') {
+      return `[${model.name}] [Verse] Warm analog synthwave groove, 106 BPM, mellow sub-bass, crisp snare, clean studio hook.`;
+    }
+    return `Use ${model.name} to explore 5 bold Creative product concepts, interactive micro-flows, and crisp copywriting angles with zero fluff.`;
+  },
+  Research: (model) => {
+    if (model.category === 'Image & Video') {
+      return `[${model.name}] Generate clean isometric system architecture diagrams and editorial visuals illustrating a technical Research brief.`;
+    }
+    if (model.category === 'Music & Audio') {
+      return `[${model.name}] Clean background noise and transcribe interview audio locally for Research analysis with speaker separation.`;
+    }
+    return `In ${model.name}, compare the top 3 open-source options in 2026 across benchmarks, privacy, and real free-tier limits with primary citations.`;
+  },
 };
 
-export function getCategoryPresets(category: ToolCategory): MadLibPreset[] {
-  return CATEGORY_PRESETS[category];
-}
-
-export function synthesizeMadLibPrompt(
+export function synthesizeHorizonPrompt(
   model: RadarModel,
   rawQuery: string,
-  activePresetLabel: string | null
+  activePreset: PromptContextChip | null
 ): string {
   const cleanQuery = rawQuery.replace(/\.\.\.$/, '').trim();
-  const presets = CATEGORY_PRESETS[model.category];
-  const matchedPreset = activePresetLabel
-    ? presets.find((p) => p.label === activePresetLabel)
-    : undefined;
-
-  const basePrompt = matchedPreset
-    ? matchedPreset.buildPrompt(model)
+  const basePrompt = activePreset
+    ? PRESET_REWRITES[activePreset](model)
     : model.starterPrompt;
 
   if (!cleanQuery || model.name.toLowerCase().includes(cleanQuery.toLowerCase())) {
