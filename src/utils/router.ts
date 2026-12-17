@@ -1,4 +1,4 @@
-import { RadarModel } from '../types/radar';
+import { PromptContextChip, RadarModel } from '../types/radar';
 
 export interface RankedModel {
   model: RadarModel;
@@ -41,6 +41,7 @@ const STOP_WORDS = new Set([
   'limit',
   'subscription',
   'page',
+  'ship',
 ]);
 
 export function tokenizeQuery(query: string): string[] {
@@ -68,7 +69,8 @@ export function routeModels(models: RadarModel[], query: string): RankedModel[] 
   }
 
   const tokens = tokenizeQuery(trimmed);
-  const effectiveTokens = tokens.length > 0 ? tokens : trimmed.split(/\s+/).filter(Boolean);
+  const effectiveTokens =
+    tokens.length > 0 ? tokens : trimmed.split(/\s+/).filter(Boolean);
 
   const scored: RankedModel[] = [];
 
@@ -86,7 +88,8 @@ export function routeModels(models: RadarModel[], query: string): RankedModel[] 
 
     for (const token of effectiveTokens) {
       if (nameLower.includes(token)) score += 22;
-      if (model.keywords.some((kw) => kw.includes(token) || token.includes(kw))) score += 18;
+      if (model.keywords.some((kw) => kw.includes(token) || token.includes(kw)))
+        score += 18;
       if (purposeLower.includes(token)) score += 12;
       if (categoryLower.includes(token) || freeLower.includes(token)) score += 8;
     }
@@ -96,7 +99,7 @@ export function routeModels(models: RadarModel[], query: string): RankedModel[] 
     }
   }
 
-  // Sort: direct tool name searches rank first; otherwise 100% free (green) always ranks above capped free tiers (yellow), then by relevance score
+  // Direct tool name searches rank first; otherwise 100% free (green) always ranks above capped free tiers (yellow), then by relevance score
   return scored.sort((a, b) => {
     if (a.directNameMatch !== b.directNameMatch) {
       return a.directNameMatch ? -1 : 1;
@@ -128,7 +131,9 @@ export function buildRadarSummary(
   const trulyFreeCount = models.filter((m) => m.status === 'green').length;
   const cappedCount = models.filter((m) => m.status === 'yellow').length;
   const lines = models
-    .filter((m) => (activeCategory === 'All (Trending)' ? true : m.category === activeCategory))
+    .filter((m) =>
+      activeCategory === 'All' ? true : m.category === activeCategory
+    )
     .sort((a, b) => (a.status === b.status ? 0 : a.status === 'green' ? -1 : 1))
     .slice(0, 5)
     .map(
@@ -144,22 +149,61 @@ export function buildRadarSummary(
   ].join('\n');
 }
 
-const GENERIC_GOALS = new Set([
-  'write code',
-  'open source tools',
-  'generate images',
-  'make music',
-]);
+const CONTEXT_REWRITES: Record<PromptContextChip, (model: RadarModel) => string> = {
+  'Web App': (model) => {
+    if (model.category === 'Image & Video') {
+      return `Design crisp dark-mode hero artwork and UI icon assets for a modern Web App (${model.name}). High contrast, clean negative space, zero text clutter.`;
+    }
+    if (model.category === 'Music & Audio') {
+      return `Produce a clean 15-second subtle ambient background loop and crisp UI interaction stems for a modern Web App (${model.name}).`;
+    }
+    if (model.category === 'Chat & Research') {
+      return `Architect a zero-subscription Web App stack using verified 2026 free-tier APIs and edge hosting. Include schema, auth boundaries, and deployment checklist.`;
+    }
+    return `Scaffold a responsive React + TypeScript Web App with modular state hooks, accessible keyboard navigation, and zero paid external dependencies.`;
+  },
+  Automation: (model) => {
+    if (model.category === 'Image & Video') {
+      return `Create a consistent batch-friendly visual style template for an automated social & content publishing pipeline (${model.name}).`;
+    }
+    if (model.category === 'Music & Audio') {
+      return `Generate modular intro/outro audio stingers and normalized voiceover narration ready for automated podcast or video batch assembly.`;
+    }
+    return `Write a reliable, idempotent Automation script (CLI / Node.js or Python) with structured logging, dry-run mode, retry backoff, and zero paid SaaS dependencies.`;
+  },
+  Creative: (model) => {
+    if (model.category === 'Image & Video') {
+      return `Generate a high-craft Creative visual concept on matte obsidian slate with directional studio rim lighting, clean geometry, and filmic depth.`;
+    }
+    if (model.category === 'Music & Audio') {
+      return `Compose an expressive, original Creative track with warm analog textures, crisp percussion transients, and clean stereo separation.`;
+    }
+    return `Brainstorm 5 bold Creative product directions, interactive micro-experiences, and visual storytelling hooks tailored for maximum clarity and delight.`;
+  },
+  Research: (model) => {
+    if (model.category === 'Image & Video') {
+      return `Generate clean visual comparison diagrams and clear editorial illustrations explaining complex technical concepts for a Research brief.`;
+    }
+    if (model.category === 'Music & Audio') {
+      return `Clean and transcribe recorded interview audio locally for qualitative Research synthesis with timestamped speaker markers.`;
+    }
+    return `Conduct deep primary-source Research comparing 2026 open-source approaches, trade-offs, benchmarks, and real free-tier constraints with citations.`;
+  },
+};
 
-export function buildTailoredPrompt(model: RadarModel, rawQuery: string): string {
+export function synthesizePrompt(
+  model: RadarModel,
+  rawQuery: string,
+  contextChip: PromptContextChip | null
+): string {
   const cleanQuery = rawQuery.replace(/\.\.\.$/, '').trim();
-  if (!cleanQuery) return model.starterPrompt;
+  const basePrompt = contextChip
+    ? CONTEXT_REWRITES[contextChip](model)
+    : model.starterPrompt;
 
-  const lower = cleanQuery.toLowerCase();
-  if (GENERIC_GOALS.has(lower) || model.name.toLowerCase().includes(lower)) {
-    return model.starterPrompt;
+  if (!cleanQuery || model.name.toLowerCase().includes(cleanQuery.toLowerCase())) {
+    return basePrompt;
   }
 
-  return `Goal: ${cleanQuery}\n\n${model.starterPrompt}`;
+  return `Goal: ${cleanQuery}\n\n${basePrompt}`;
 }
-

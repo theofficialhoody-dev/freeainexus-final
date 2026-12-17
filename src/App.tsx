@@ -1,52 +1,45 @@
-import {
-  ArrowUpRight,
-  Check,
-  Compass,
-  Copy,
-  RotateCcw,
-  Search,
-  X,
-} from 'lucide-react';
+import { Check, RotateCcw, Search, X } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { ComplianceDocId, ComplianceModal } from './components/ComplianceModal';
+import { ExecutionConsole } from './components/ExecutionConsole';
 import { Footer } from './components/Footer';
 import { PaywallBanner } from './components/PaywallBanner';
 import { RecipesGrid } from './components/RecipesGrid';
 import { SponsorSlot } from './components/SponsorSlot';
-import { ToolCard } from './components/ToolCard';
 import { TopNav } from './components/TopNav';
 import rawModelsData from './data/models.json';
-import { FilterCategory, RadarDataset, RadarModel } from './types/radar';
+import {
+  DomainTriggerId,
+  PromptContextChip,
+  RadarDataset,
+  RadarModel,
+  ToolCategory,
+} from './types/radar';
 import {
   buildModelStatusSummary,
   buildRadarSummary,
-  buildTailoredPrompt,
   routeModels,
+  synthesizePrompt,
 } from './utils/router';
 
 const dataset = rawModelsData as RadarDataset;
 
-const CATEGORIES: FilterCategory[] = [
-  'All (Trending)',
-  '⚡ $0 Recipes',
-  'Coding & Agents',
-  'Open Source & Dev',
-  'Chat & Research',
-  'Image & Video',
-  'Music & Audio',
-];
-
-const ROUTER_GOALS = [
-  'Write Code',
-  'Open Source Tools',
-  'Generate Images',
-  'Make Music',
+const DOMAIN_TRIGGERS: {
+  id: DomainTriggerId;
+  label: string;
+  category: ToolCategory | null;
+}[] = [
+  { id: 'all', label: 'All', category: null },
+  { id: 'code', label: 'Code', category: 'Coding & Agents' },
+  { id: 'open-source', label: 'Open Source', category: 'Open Source & Dev' },
+  { id: 'visuals', label: 'Visuals', category: 'Image & Video' },
+  { id: 'audio', label: 'Audio', category: 'Music & Audio' },
 ];
 
 const ROTATING_EXAMPLES = [
-  'Build a full-stack web app with $0 subscription...',
-  'Analyze a 100-page PDF with zero limits...',
-  'Generate studio vocals with no credit card...',
+  'Build a full-stack app for $0...',
+  'Run private local AI offline...',
+  'Generate studio vocals free...',
 ];
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -76,21 +69,29 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 export default function App() {
   const [query, setQuery] = useState('');
-  const [activeCategory, setActiveCategory] =
-    useState<FilterCategory>('All (Trending)');
+  const [activeDomain, setActiveDomain] = useState<DomainTriggerId>('all');
+  const [showRecipes, setShowRecipes] = useState(false);
   const [noSignupOnly, setNoSignupOnly] = useState(false);
   const [alertIndex, setAlertIndex] = useState(0);
   const [exampleIndex, setExampleIndex] = useState(0);
 
+  const [selectedToolId, setSelectedToolId] = useState<string>(
+    dataset.models[0]?.id || ''
+  );
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [activeContext, setActiveContext] = useState<PromptContextChip | null>(
+    null
+  );
   const [editablePrompt, setEditablePrompt] = useState('');
+
   const [justShared, setJustShared] = useState(false);
-  const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
   const [activeComplianceDoc, setActiveComplianceDoc] =
     useState<ComplianceDocId | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const rowRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const showToast = (message = 'Copied. Ready to paste.') => {
     setToastText(message);
@@ -102,7 +103,7 @@ export default function App() {
     }, 2600);
   };
 
-  // Cycle rotating example prompts every 3.5s when search input is empty
+  // Cycle rotating real-world goals every 3.5s when input is empty
   useEffect(() => {
     if (query.trim() !== '') return;
     const interval = window.setInterval(() => {
@@ -111,8 +112,69 @@ export default function App() {
     return () => window.clearInterval(interval);
   }, [query]);
 
-  // Invisible power-user keyboard shortcuts:
-  // `/` focuses search, `Esc` clears search, `1`–`7` switch category tabs
+  const activeCategory: ToolCategory | null = useMemo(() => {
+    return (
+      DOMAIN_TRIGGERS.find((d) => d.id === activeDomain)?.category ?? null
+    );
+  }, [activeDomain]);
+
+  const rankedResults = useMemo(() => {
+    return routeModels(dataset.models, query);
+  }, [query]);
+
+  const filteredResults = useMemo(() => {
+    return rankedResults.filter(({ model }) => {
+      if (noSignupOnly && !model.noSignup) return false;
+      if (activeCategory && model.category !== activeCategory) return false;
+      return true;
+    });
+  }, [rankedResults, activeCategory, noSignupOnly]);
+
+  const freeAndOpenModels = useMemo(() => {
+    return filteredResults
+      .filter(({ model }) => model.status === 'green')
+      .map(({ model }) => model);
+  }, [filteredResults]);
+
+  const cappedTierModels = useMemo(() => {
+    return filteredResults
+      .filter(({ model }) => model.status === 'yellow')
+      .map(({ model }) => model);
+  }, [filteredResults]);
+
+  const orderedVisibleModels = useMemo(() => {
+    return [...freeAndOpenModels, ...cappedTierModels];
+  }, [freeAndOpenModels, cappedTierModels]);
+
+  // Keep active selection aligned with visible list (auto-picks top match on search/filter)
+  useEffect(() => {
+    if (orderedVisibleModels.length === 0) return;
+    const stillVisible = orderedVisibleModels.some(
+      (m) => m.id === selectedToolId
+    );
+    if (!stillVisible || query.trim() !== '') {
+      setSelectedToolId(orderedVisibleModels[0].id);
+    }
+  }, [orderedVisibleModels, selectedToolId, query]);
+
+  const activeTool: RadarModel | null = useMemo(() => {
+    if (orderedVisibleModels.length === 0) return null;
+    return (
+      orderedVisibleModels.find((m) => m.id === selectedToolId) ??
+      orderedVisibleModels[0]
+    );
+  }, [orderedVisibleModels, selectedToolId]);
+
+  // Sync editable prompt when active tool, query, or context synth chip changes
+  useEffect(() => {
+    if (!activeTool) {
+      setEditablePrompt('');
+      return;
+    }
+    setEditablePrompt(synthesizePrompt(activeTool, query, activeContext));
+  }, [activeTool, query, activeContext]);
+
+  // Keyboard navigation: `/` focuses search, `Esc` closes sheet/clears query, `↑` / `↓` steps list rows
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -126,64 +188,60 @@ export default function App() {
         return;
       }
 
-      if (e.key === 'Escape' && !activeComplianceDoc) {
-        setQuery('');
-        if (isTyping) {
-          (document.activeElement as HTMLElement)?.blur();
+      if (e.key === 'Escape') {
+        if (mobileSheetOpen) {
+          setMobileSheetOpen(false);
+          return;
+        }
+        if (!activeComplianceDoc) {
+          if (isTyping) {
+            (document.activeElement as HTMLElement)?.blur();
+          }
+          if (query.trim()) {
+            setQuery('');
+          }
         }
         return;
       }
 
-      if (!isTyping && ['1', '2', '3', '4', '5', '6', '7'].includes(e.key)) {
-        const idx = Number(e.key) - 1;
-        if (CATEGORIES[idx]) {
-          e.preventDefault();
-          setActiveCategory(CATEGORIES[idx]);
+      if (
+        !isTyping &&
+        !showRecipes &&
+        !activeComplianceDoc &&
+        orderedVisibleModels.length > 0 &&
+        (e.key === 'ArrowDown' || e.key === 'ArrowUp')
+      ) {
+        e.preventDefault();
+        const currentIndex = orderedVisibleModels.findIndex(
+          (m) => m.id === activeTool?.id
+        );
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
+        const nextIndex =
+          currentIndex === -1
+            ? 0
+            : (currentIndex + delta + orderedVisibleModels.length) %
+              orderedVisibleModels.length;
+        const nextModel = orderedVisibleModels[nextIndex];
+        if (nextModel) {
+          setSelectedToolId(nextModel.id);
+          rowRefs.current[nextModel.id]?.scrollIntoView({
+            block: 'nearest',
+            behavior: 'smooth',
+          });
         }
       }
     };
+
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeComplianceDoc]);
-
-  const rankedResults = useMemo(() => {
-    return routeModels(dataset.models, query);
-  }, [query]);
-
-  const filteredResults = useMemo(() => {
-    return rankedResults.filter(({ model }) => {
-      if (noSignupOnly && !model.noSignup) return false;
-      if (
-        activeCategory === 'All (Trending)' ||
-        activeCategory === '⚡ $0 Recipes'
-      ) {
-        return true;
-      }
-      return model.category === activeCategory;
-    });
-  }, [rankedResults, activeCategory, noSignupOnly]);
-
-  const topMatch = useMemo(() => {
-    if (!query.trim() || filteredResults.length === 0) return null;
-    return filteredResults[0].model;
-  }, [query, filteredResults]);
-
-  // Keep editable prompt synchronized & auto-tailored to active best match + user query
-  useEffect(() => {
-    if (!topMatch) {
-      setEditablePrompt('');
-      return;
-    }
-    setEditablePrompt(buildTailoredPrompt(topMatch, query));
-  }, [topMatch, query]);
-
-  const freeAndOpenResults = useMemo(() => {
-    return filteredResults.filter(({ model }) => model.status === 'green');
-  }, [filteredResults]);
-
-  const cappedTierResults = useMemo(() => {
-    return filteredResults.filter(({ model }) => model.status === 'yellow');
-  }, [filteredResults]);
+  }, [
+    activeComplianceDoc,
+    activeTool,
+    mobileSheetOpen,
+    orderedVisibleModels,
+    query,
+    showRecipes,
+  ]);
 
   const spotlightTool = useMemo(() => {
     return (
@@ -196,36 +254,33 @@ export default function App() {
     showToast(customToast || 'Copied. Ready to paste.');
   };
 
-  const handleRunExample = () => {
-    const cleanExample = ROTATING_EXAMPLES[exampleIndex]
-      .replace(/\.\.\.$/, '')
-      .trim();
-    if (activeCategory === '⚡ $0 Recipes') {
-      setActiveCategory('All (Trending)');
+  const handleCommandSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setShowRecipes(false);
+    if (!query.trim()) {
+      const cleanExample = ROTATING_EXAMPLES[exampleIndex]
+        .replace(/\.\.\.$/, '')
+        .trim();
+      setQuery(cleanExample);
+    } else if (activeTool) {
+      void handleCopyText(
+        editablePrompt || activeTool.starterPrompt,
+        `Prompt ready for ${activeTool.name}.`
+      );
     }
-    setNoSignupOnly(false);
-    setQuery(cleanExample);
   };
 
-  const handleRouterSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!query.trim()) {
-      handleRunExample();
-      return;
+  const handleSelectRow = (model: RadarModel) => {
+    setSelectedToolId(model.id);
+    if (window.innerWidth < 1024) {
+      setMobileSheetOpen(true);
     }
-    if (!topMatch) return;
-    await copyToClipboard(editablePrompt || topMatch.starterPrompt);
-    setCopiedPromptId(topMatch.id);
-    showToast(`Prompt copied — ready for ${topMatch.name}.`);
-    window.setTimeout(() => setCopiedPromptId(null), 1800);
   };
 
   const handleCopyAndLaunch = (model: RadarModel) => {
     const textToCopy = editablePrompt.trim() || model.starterPrompt;
     void copyToClipboard(textToCopy);
-    setCopiedPromptId(model.id);
     showToast(`Prompt copied — launching ${model.name}...`);
-    window.setTimeout(() => setCopiedPromptId(null), 1800);
   };
 
   const handleShareRadar = async () => {
@@ -234,7 +289,7 @@ export default function App() {
       dataset.tagline,
       dataset.lastChecked,
       dataset.models,
-      activeCategory
+      activeCategory || 'All'
     );
     await copyToClipboard(summary);
     setJustShared(true);
@@ -249,8 +304,63 @@ export default function App() {
     showToast('Copied. Ready to paste.');
   };
 
-  const isRecipesView = activeCategory === '⚡ $0 Recipes';
-  const showSplitSections = activeCategory === 'All (Trending)';
+  const handleResetFilters = () => {
+    setQuery('');
+    setActiveDomain('all');
+    setNoSignupOnly(false);
+    setShowRecipes(false);
+    setActiveContext(null);
+  };
+
+  const renderListRow = (model: RadarModel) => {
+    const isActive = activeTool?.id === model.id;
+    const isLiveFree = model.status === 'green';
+
+    return (
+      <button
+        key={model.id}
+        ref={(el) => {
+          rowRefs.current[model.id] = el;
+        }}
+        type="button"
+        onClick={() => handleSelectRow(model)}
+        aria-current={isActive ? 'true' : undefined}
+        className={`w-full cursor-pointer rounded-xl px-4 py-3.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+          isActive
+            ? 'border-l-2 border-[#10B981] bg-white/[0.06]'
+            : 'border-l-2 border-transparent hover:bg-white/[0.03]'
+        }`}
+      >
+        {/* Row Line 1: Status dot + Full tool name (never truncated) + compact freeReality */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                isLiveFree ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
+              }`}
+              aria-hidden="true"
+            />
+            <span className="font-display text-sm font-semibold leading-snug tracking-tight text-white sm:text-[15px]">
+              {model.name}
+            </span>
+          </div>
+
+          <span
+            className={`shrink-0 pt-0.5 font-mono text-[10px] font-medium tabular-nums tracking-wide whitespace-nowrap ${
+              isLiveFree ? 'text-[#10B981]' : 'text-[#F59E0B]'
+            }`}
+          >
+            {model.freeReality}
+          </span>
+        </div>
+
+        {/* Row Line 2: Single-line purpose description */}
+        <p className="mt-1 truncate pl-4.5 text-xs text-[#9CA3AF]">
+          {model.purpose}
+        </p>
+      </button>
+    );
+  };
 
   return (
     <div id="top" className="min-h-screen bg-[#0B0D11] text-white">
@@ -262,389 +372,296 @@ export default function App() {
           setAlertIndex((prev) => (prev + 1) % dataset.paywallAlerts.length)
         }
         onSelectTarget={(toolName) => {
-          setActiveCategory('All (Trending)');
+          setShowRecipes(false);
+          setActiveDomain('all');
           setNoSignupOnly(false);
           setQuery(toolName);
+          if (window.innerWidth < 1024) {
+            setMobileSheetOpen(true);
+          }
           inputRef.current?.focus();
         }}
       />
 
-      {/* Clean brand header with Verified Today heartbeat */}
+      {/* Existing Brand Header: Custom SVG radar-ghost logo, freeainexus., Verified Today, Share Status */}
       <TopNav
         brandName={dataset.brandName}
         justShared={justShared}
         onShareStatus={handleShareRadar}
       />
 
-      <main className="mx-auto max-w-[1120px] px-4 pb-20 pt-12 sm:px-6 sm:pt-16">
-        {/* Top Section: Headline + Self-Demonstrating Magic Router */}
-        <section
-          id="router"
-          className="relative mx-auto max-w-2xl text-center"
-        >
-          {/* Ultra-subtle radial emerald spotlight behind the Magic Router */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-10 left-1/2 h-72 w-[min(100%,44rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_50%_40%,rgba(16,185,129,0.12),rgba(16,185,129,0.03)_45%,transparent_72%)] blur-2xl"
-          />
-
-          <div className="relative z-10">
-            <h1 className="font-display text-3xl font-bold tracking-tight text-white text-balance sm:text-5xl sm:leading-[1.1]">
+      <main className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 sm:pt-10">
+        {/* Compact Hero Tagline */}
+        <div className="mb-6 flex flex-col justify-between gap-2 lg:flex-row lg:items-end">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-white text-balance sm:text-3xl">
               Stop hitting fake &lsquo;free&rsquo; paywalls. Find what&rsquo;s actually free in AI today.
             </h1>
-            <p className="mx-auto mt-3.5 max-w-xl text-sm leading-relaxed text-[#9CA3AF] sm:text-base">
+            <p className="mt-1.5 text-xs text-[#9CA3AF] sm:text-sm">
               {dataset.tagline}
             </p>
-
-            <form onSubmit={handleRouterSubmit} className="mt-7">
-              <label htmlFor="magic-router-input" className="sr-only">
-                What do you want to make?
-              </label>
-              <div className="overflow-hidden rounded-xl border border-[#1F2937] bg-[#0E1218]/90 shadow-[0_0_40px_-16px_rgba(16,185,129,0.22)] backdrop-blur-md transition-colors duration-150 focus-within:border-[#10B981]/70 focus-within:bg-[#10151D]">
-                <div className="flex items-center">
-                  <Search
-                    className="pointer-events-none ml-4 h-4 w-4 shrink-0 text-[#9CA3AF]"
-                    aria-hidden="true"
-                  />
-                  <input
-                    ref={inputRef}
-                    id="magic-router-input"
-                    type="text"
-                    value={query}
-                    onChange={(e) => {
-                      if (activeCategory === '⚡ $0 Recipes') {
-                        setActiveCategory('All (Trending)');
-                      }
-                      setQuery(e.target.value);
-                    }}
-                    placeholder={ROTATING_EXAMPLES[exampleIndex]}
-                    className="min-h-[52px] w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-white placeholder:text-[#9CA3AF]/65 focus:outline-none"
-                  />
-                  <div className="mr-2 flex shrink-0 items-center gap-1.5">
-                    {!query.trim() ? (
-                      <button
-                        type="button"
-                        onClick={handleRunExample}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-1 text-xs font-medium text-[#10B981] transition-colors hover:bg-[#10B981]/20 whitespace-nowrap shrink-0"
-                      >
-                        <span>Run Example →</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setQuery('')}
-                        aria-label="Clear search"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9CA3AF] transition-colors hover:bg-white/[0.08] hover:text-white"
-                      >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    )}
-
-                    <button
-                      type="submit"
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-semibold text-[#0B0D11] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
-                    >
-                      <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Route</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* 1-Tap Goal Chips inside bottom of Magic Router container */}
-                <div className="flex flex-wrap items-center gap-1.5 border-t border-[#1F2937] bg-white/[0.015] px-3.5 py-2.5">
-                  {ROUTER_GOALS.map((goal) => {
-                    const isActive =
-                      query.trim().toLowerCase() === goal.toLowerCase();
-                    return (
-                      <button
-                        key={goal}
-                        type="button"
-                        onClick={() => {
-                          setActiveCategory('All (Trending)');
-                          setQuery(isActive ? '' : goal);
-                        }}
-                        className={`rounded-full px-3 py-1 text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
-                          isActive
-                            ? 'bg-[#10B981] text-[#0B0D11] font-semibold'
-                            : 'border border-[#1F2937] bg-[#0B0D11]/70 text-[#9CA3AF] hover:border-[#374151] hover:text-white'
-                        }`}
-                      >
-                        {goal}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </form>
-
-            {/* Elevated One-Tap "Edit, Copy & Launch" Best Free Match Card */}
-            {topMatch && (
-              <div className="mt-4 rounded-xl border border-[#10B981]/45 bg-[#0E1519] p-4 text-left shadow-[0_12px_36px_-18px_rgba(16,185,129,0.3)] sm:p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <span
-                      className={`font-mono text-[11px] font-semibold ${
-                        topMatch.status === 'green'
-                          ? 'text-[#10B981]'
-                          : 'text-amber-400'
-                      }`}
-                    >
-                      {topMatch.status === 'green'
-                        ? '#1 100% Free Match'
-                        : '#1 Free Tier Match'}{' '}
-                      · {topMatch.freeReality}
-                    </span>
-                    <h2 className="mt-1 font-display text-lg font-semibold tracking-tight text-white">
-                      {topMatch.name}
-                    </h2>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#9CA3AF] sm:text-sm">
-                      {topMatch.purpose}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Inline-editable tailored starter prompt */}
-                <div className="mt-3.5">
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="best-match-prompt"
-                      className="font-mono text-[11px] font-medium text-[#9CA3AF]"
-                    >
-                      Tailored Starter Prompt (editable)
-                    </label>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await copyToClipboard(
-                          editablePrompt || topMatch.starterPrompt
-                        );
-                        setCopiedPromptId(topMatch.id);
-                        showToast('Prompt copied. Ready to paste.');
-                        window.setTimeout(() => setCopiedPromptId(null), 1800);
-                      }}
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11px] text-[#9CA3AF] transition-colors hover:bg-white/[0.06] hover:text-white"
-                    >
-                      {copiedPromptId === topMatch.id ? (
-                        <>
-                          <Check
-                            className="h-3 w-3 text-[#10B981]"
-                            aria-hidden="true"
-                          />
-                          <span className="text-[#10B981]">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" aria-hidden="true" />
-                          <span>Copy Only</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <textarea
-                    id="best-match-prompt"
-                    rows={3}
-                    value={editablePrompt}
-                    onChange={(e) => setEditablePrompt(e.target.value)}
-                    className="w-full resize-y rounded-lg border border-[#1F2937] bg-[#07090D] p-3 font-mono text-xs leading-relaxed text-white/95 focus:border-[#10B981]/60 focus:outline-none"
-                  />
-                </div>
-
-                {/* Signature Emerald 1-Click Copy + Launch Primary Action */}
-                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3">
-                  <span className="font-mono text-[11px] text-[#9CA3AF]">
-                    1 click copies your edited prompt and opens {topMatch.name}.
-                  </span>
-
-                  <a
-                    href={topMatch.affiliateUrl || topMatch.url}
-                    target="_blank"
-                    rel={
-                      topMatch.affiliateUrl
-                        ? 'noopener noreferrer sponsored'
-                        : 'noopener noreferrer'
-                    }
-                    onClick={() => handleCopyAndLaunch(topMatch)}
-                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-semibold text-[#0B0D11] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white whitespace-nowrap shrink-0"
-                  >
-                    <span>Copy Prompt &amp; Open {topMatch.name}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
-            )}
           </div>
-        </section>
+          <p className="hidden font-mono text-[11px] text-[#9CA3AF]/70 lg:block whitespace-nowrap">
+            Press <span className="text-white">/</span> to search ·{' '}
+            <span className="text-white">↑ ↓</span> to inspect
+          </p>
+        </div>
 
-        {/* Seamless Radar Spotlight / Sponsor Slot */}
-        <SponsorSlot spotlightTool={spotlightTool} />
+        {/* 1. UNIFIED COMMAND LENS BAR (TOP) */}
+        <form onSubmit={handleCommandSubmit} className="relative">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-x-4 -top-4 h-24 rounded-full bg-[radial-gradient(ellipse_at_50%_50%,rgba(16,185,129,0.12),transparent_70%)] blur-xl"
+          />
 
-        {/* Category Filter Tabs + No Sign-Up Toggle & Clean S-Pen Card Grid */}
-        <section id="directory" className="mt-10">
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <div
-              role="tablist"
-              aria-label="Filter verified free tools"
-              className="flex flex-wrap items-center justify-center gap-2"
-            >
-              {CATEGORIES.map((category) => {
-                const isActive = activeCategory === category;
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveCategory(category)}
-                    className={`inline-flex min-h-[40px] items-center rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap shrink-0 ${
-                      isActive
-                        ? 'bg-white text-[#0B0D11] font-semibold'
-                        : 'border border-[#1F2937] bg-white/[0.025] text-[#9CA3AF] hover:border-[#374151] hover:text-white'
-                    }`}
-                  >
-                    {category}
-                  </button>
-                );
-              })}
+          <div className="relative flex flex-col justify-between gap-2 rounded-2xl border border-white/[0.08] bg-[#11141B]/90 px-4 py-2 shadow-xl backdrop-blur-2xl transition-colors focus-within:border-[#10B981]/50 lg:flex-row lg:items-center lg:gap-6">
+            {/* Left: Live Rotating Intent Search Input */}
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <Search
+                className="h-4 w-4 shrink-0 text-[#9CA3AF]"
+                aria-hidden="true"
+              />
+              <label htmlFor="command-lens-input" className="sr-only">
+                Search free AI tools or describe your goal
+              </label>
+              <input
+                ref={inputRef}
+                id="command-lens-input"
+                type="text"
+                value={query}
+                onChange={(e) => {
+                  setShowRecipes(false);
+                  setQuery(e.target.value);
+                }}
+                placeholder={ROTATING_EXAMPLES[exampleIndex]}
+                className="min-h-[44px] w-full min-w-0 bg-transparent text-sm text-white placeholder:text-[#9CA3AF]/65 focus:outline-none"
+              />
+              {query.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Clear search"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#9CA3AF] transition-colors hover:bg-white/[0.08] hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              ) : (
+                <kbd className="hidden shrink-0 rounded border border-white/[0.1] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-[#9CA3AF]/75 sm:inline-block">
+                  /
+                </kbd>
+              )}
             </div>
 
-            <button
-              type="button"
-              aria-pressed={noSignupOnly}
-              onClick={() => {
-                const next = !noSignupOnly;
-                setNoSignupOnly(next);
-                if (next && activeCategory === '⚡ $0 Recipes') {
-                  setActiveCategory('All (Trending)');
-                }
-              }}
-              className={`inline-flex min-h-[40px] items-center rounded-full border px-4 py-2 text-xs sm:text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap shrink-0 ${
-                noSignupOnly
-                  ? 'border-[#10B981]/60 bg-[#10B981]/15 text-[#10B981] font-semibold'
-                  : 'border-[#1F2937] bg-white/[0.025] text-[#9CA3AF] hover:border-[#374151] hover:text-white'
-              }`}
-            >
-              ⚡ No Sign-Up
-            </button>
-          </div>
-
-          {isRecipesView ? (
-            <RecipesGrid onCopyPrompt={handleCopyText} />
-          ) : filteredResults.length > 0 ? (
-            showSplitSections ? (
-              <div className="mt-8 space-y-10">
-                {freeAndOpenResults.length > 0 && (
-                  <div>
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
+            {/* Right: Inline Domain Triggers + Mode Switches */}
+            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-white/[0.07] pt-2 lg:border-t-0 lg:border-l lg:pl-6 lg:pt-0">
+              <div
+                role="group"
+                aria-label="Filter by domain"
+                className="flex items-center gap-4"
+              >
+                {DOMAIN_TRIGGERS.map((domain) => {
+                  const isActive = !showRecipes && activeDomain === domain.id;
+                  return (
+                    <button
+                      key={domain.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        setShowRecipes(false);
+                        setActiveDomain(domain.id);
+                      }}
+                      className={`relative py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:text-[#10B981] ${
+                        isActive
+                          ? 'text-white'
+                          : 'text-[#9CA3AF] hover:text-white'
+                      }`}
+                    >
+                      <span>{domain.label}</span>
+                      {isActive && (
                         <span
-                          className="h-2 w-2 rounded-full bg-[#10B981]"
                           aria-hidden="true"
+                          className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
                         />
-                        <h2 className="font-display text-sm font-semibold tracking-tight text-white sm:text-base">
-                          100% Free &amp; Open Source
-                        </h2>
-                      </div>
-                      <span className="font-mono text-xs text-[#10B981]">
-                        {freeAndOpenResults.length} verified
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  aria-pressed={showRecipes}
+                  onClick={() => setShowRecipes((prev) => !prev)}
+                  className={`relative py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:text-[#10B981] ${
+                    showRecipes
+                      ? 'text-[#10B981]'
+                      : 'text-[#9CA3AF] hover:text-white'
+                  }`}
+                >
+                  <span>⚡ $0 Recipes</span>
+                  {showRecipes && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
+                    />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={noSignupOnly}
+                  onClick={() => {
+                    setShowRecipes(false);
+                    setNoSignupOnly((prev) => !prev);
+                  }}
+                  className={`relative py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:text-[#10B981] ${
+                    noSignupOnly && !showRecipes
+                      ? 'text-[#10B981]'
+                      : 'text-[#9CA3AF] hover:text-white'
+                  }`}
+                >
+                  <span>No Sign-Up</span>
+                  {noSignupOnly && !showRecipes && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
+                    />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        {/* 2. MAIN STAGE: $0 RECIPES PIPELINE VIEW OR 2-PANE SPLIT WORKBENCH */}
+        <section id="workbench" className="mt-8">
+          {showRecipes ? (
+            <RecipesGrid onCopyPrompt={handleCopyText} />
+          ) : orderedVisibleModels.length > 0 ? (
+            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+              {/* LEFT PANE (lg:col-span-5 — Compact Radar List) */}
+              <div className="space-y-6 lg:col-span-5">
+                {freeAndOpenModels.length > 0 && (
+                  <div>
+                    <div className="mb-2 flex items-center justify-between px-4">
+                      <h2 className="font-mono text-[11px] font-semibold tracking-wider text-[#10B981] uppercase">
+                        100% FREE &amp; OPEN SOURCE
+                      </h2>
+                      <span className="font-mono text-[11px] tabular-nums text-[#9CA3AF]">
+                        {freeAndOpenModels.length}
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                      {freeAndOpenResults.map(({ model }, index) => (
-                        <ToolCard
-                          key={model.id}
-                          model={model}
-                          accentEmeraldBorder
-                          isTopMatch={Boolean(query.trim()) && index === 0}
-                          onCopyText={handleCopyText}
-                          onShareCard={handleShareCard}
-                        />
-                      ))}
+                    <div className="space-y-1">
+                      {freeAndOpenModels.map((model) => renderListRow(model))}
                     </div>
                   </div>
                 )}
 
-                {freeAndOpenResults.length > 0 &&
-                  cappedTierResults.length > 0 && (
-                    <div className="border-t border-[#1F2937]" />
-                  )}
-
-                {cappedTierResults.length > 0 && (
+                {cappedTierModels.length > 0 && (
                   <div>
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-2 w-2 rounded-full bg-amber-400"
-                          aria-hidden="true"
-                        />
-                        <h2 className="font-display text-sm font-semibold tracking-tight text-[#9CA3AF] sm:text-base">
-                          Capped Free Tiers (Daily / Monthly Limits)
-                        </h2>
-                      </div>
-                      <span className="font-mono text-xs text-amber-400/90">
-                        {cappedTierResults.length} capped
+                    <div className="mb-2 flex items-center justify-between px-4">
+                      <h2 className="font-mono text-[11px] font-semibold tracking-wider text-[#F59E0B] uppercase">
+                        CAPPED FREE TIERS
+                      </h2>
+                      <span className="font-mono text-[11px] tabular-nums text-[#9CA3AF]">
+                        {cappedTierModels.length}
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                      {cappedTierResults.map(({ model }, index) => (
-                        <ToolCard
-                          key={model.id}
-                          model={model}
-                          isTopMatch={
-                            Boolean(query.trim()) &&
-                            freeAndOpenResults.length === 0 &&
-                            index === 0
-                          }
-                          onCopyText={handleCopyText}
-                          onShareCard={handleShareCard}
-                        />
-                      ))}
+                    <div className="space-y-1">
+                      {cappedTierModels.map((model) => renderListRow(model))}
                     </div>
                   </div>
                 )}
               </div>
-            ) : (
-              <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredResults.map(({ model }, index) => (
-                  <ToolCard
-                    key={model.id}
-                    model={model}
-                    accentEmeraldBorder={model.status === 'green'}
-                    isTopMatch={Boolean(query.trim()) && index === 0}
+
+              {/* RIGHT PANE (lg:col-span-7 — Sticky Live Execution Console) */}
+              <div className="hidden lg:col-span-7 lg:block lg:sticky lg:top-20">
+                {activeTool && (
+                  <ExecutionConsole
+                    model={activeTool}
+                    editablePrompt={editablePrompt}
+                    activeContext={activeContext}
+                    onChangePrompt={setEditablePrompt}
+                    onToggleContext={(chip) =>
+                      setActiveContext((prev) => (prev === chip ? null : chip))
+                    }
+                    onResetPrompt={() => {
+                      setActiveContext(null);
+                      setEditablePrompt(activeTool.starterPrompt);
+                    }}
+                    onCopyAndLaunch={handleCopyAndLaunch}
                     onCopyText={handleCopyText}
                     onShareCard={handleShareCard}
                   />
-                ))}
+                )}
               </div>
-            )
+            </div>
           ) : (
-            <div className="mt-10 rounded-xl border border-[#1F2937] bg-white/[0.02] px-6 py-12 text-center">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#11141B] px-6 py-14 text-center">
               <p className="text-sm text-[#9CA3AF]">
                 No verified free tools matched
-                {query.trim() ? ` “${query}”` : ''} in {activeCategory}
-                {noSignupOnly ? ' with No Sign-Up Required' : ''}.
+                {query.trim() ? ` “${query}”` : ''}
+                {activeCategory ? ` in ${activeCategory}` : ''}
+                {noSignupOnly ? ' with No Sign-Up' : ''}.
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  setQuery('');
-                  setNoSignupOnly(false);
-                  setActiveCategory('All (Trending)');
-                }}
-                className="mt-4 inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-[#0B0D11] transition-colors hover:bg-white/90"
+                onClick={handleResetFilters}
+                className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-semibold text-[#0B0D11] transition-opacity hover:opacity-90"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Show All Tools</span>
+                <span>Reset Workbench</span>
               </button>
             </div>
           )}
         </section>
+
+        {/* Seamless Radar Pick Spotlight (Preserved) */}
+        <div className="mt-12">
+          <SponsorSlot spotlightTool={spotlightTool} />
+        </div>
       </main>
 
       <Footer
         lastChecked={dataset.lastChecked}
         onOpenDoc={(doc) => setActiveComplianceDoc(doc)}
       />
+
+      {/* 4. MOBILE SLIDE-UP EXECUTION SHEET (< lg) */}
+      {mobileSheetOpen && activeTool && !showRecipes && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${activeTool.name} execution console`}
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/75 backdrop-blur-sm lg:hidden"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setMobileSheetOpen(false);
+            }
+          }}
+        >
+          <div className="max-h-[88vh] w-full overflow-y-auto rounded-t-2xl bg-[#0B0D11] p-2 shadow-2xl">
+            <ExecutionConsole
+              model={activeTool}
+              editablePrompt={editablePrompt}
+              activeContext={activeContext}
+              onChangePrompt={setEditablePrompt}
+              onToggleContext={(chip) =>
+                setActiveContext((prev) => (prev === chip ? null : chip))
+              }
+              onResetPrompt={() => {
+                setActiveContext(null);
+                setEditablePrompt(activeTool.starterPrompt);
+              }}
+              onCopyAndLaunch={handleCopyAndLaunch}
+              onCopyText={handleCopyText}
+              onShareCard={handleShareCard}
+              onCloseMobileSheet={() => setMobileSheetOpen(false)}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Interactive Compliance Modal */}
       <ComplianceModal
@@ -664,7 +681,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-lg border border-[#1F2937] bg-[#12161E] px-4 py-2.5 text-xs font-medium text-white shadow-xl"
+          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-[#11141B]/95 px-4 py-2.5 text-xs font-medium text-white shadow-2xl backdrop-blur-xl"
         >
           <Check className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
           <span>{toastText}</span>

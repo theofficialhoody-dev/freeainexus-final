@@ -5,10 +5,18 @@ export type ToolCategory =
   | 'Image & Video'
   | 'Music & Audio';
 
-export type FilterCategory =
-  | 'All (Trending)'
-  | '⚡ $0 Recipes'
-  | ToolCategory;
+export type DomainTriggerId =
+  | 'all'
+  | 'code'
+  | 'open-source'
+  | 'visuals'
+  | 'audio';
+
+export type PromptContextChip =
+  | 'Web App'
+  | 'Automation'
+  | 'Creative'
+  | 'Research';
 
 export type LiveStatus = 'green' | 'yellow';
 
