@@ -92,6 +92,29 @@
   z-index: 2;
 }
 
+/* Minimal obsidian scrollbar for the viewport-locked Left Radar Stream */
+.radar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.radar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.radar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.radar-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+.radar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(16, 185, 129, 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .status-ping {
     animation: none;

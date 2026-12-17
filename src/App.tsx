@@ -78,6 +78,7 @@ export default function App() {
   const [selectedToolId, setSelectedToolId] = useState<string>(
     dataset.models[0]?.id || ''
   );
+  const [isConsoleLocking, setIsConsoleLocking] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [activeContext, setActiveContext] = useState<PromptContextChip | null>(
     null
@@ -91,6 +92,8 @@ export default function App() {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const lockTimerRef = useRef<number | null>(null);
+  const prevActiveToolRef = useRef<string | null>(null);
   const rowRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const showToast = (message = 'Copied. Ready to paste.') => {
@@ -164,6 +167,22 @@ export default function App() {
       orderedVisibleModels[0]
     );
   }, [orderedVisibleModels, selectedToolId]);
+
+  // Subtle emerald border/glow lock transition when a new tool is selected
+  useEffect(() => {
+    const currentId = activeTool?.id ?? null;
+    if (!currentId) return;
+    if (prevActiveToolRef.current && prevActiveToolRef.current !== currentId) {
+      setIsConsoleLocking(true);
+      if (lockTimerRef.current) {
+        window.clearTimeout(lockTimerRef.current);
+      }
+      lockTimerRef.current = window.setTimeout(() => {
+        setIsConsoleLocking(false);
+      }, 240);
+    }
+    prevActiveToolRef.current = currentId;
+  }, [activeTool?.id]);
 
   // Sync editable prompt when active tool, query, or context synth chip changes
   useEffect(() => {
@@ -325,7 +344,7 @@ export default function App() {
         type="button"
         onClick={() => handleSelectRow(model)}
         aria-current={isActive ? 'true' : undefined}
-        className={`w-full cursor-pointer rounded-xl px-4 py-3.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+        className={`block w-full cursor-pointer overflow-hidden rounded-xl px-4 py-3.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
           isActive
             ? 'border-l-2 border-[#10B981] bg-white/[0.06]'
             : 'border-l-2 border-transparent hover:bg-white/[0.03]'
@@ -354,8 +373,8 @@ export default function App() {
           </span>
         </div>
 
-        {/* Row Line 2: Single-line purpose description */}
-        <p className="mt-1 truncate pl-4.5 text-xs text-[#9CA3AF]">
+        {/* Row Line 2: Clean single-line description truncated with proper right breathing room */}
+        <p className="mt-1 w-full truncate pl-[18px] pr-1 text-xs text-[#9CA3AF]">
           {model.purpose}
         </p>
       </button>
@@ -390,158 +409,155 @@ export default function App() {
         onShareStatus={handleShareRadar}
       />
 
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 sm:pt-10">
-        {/* Compact Hero Tagline */}
-        <div className="mb-6 flex flex-col justify-between gap-2 lg:flex-row lg:items-end">
-          <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-white text-balance sm:text-3xl">
+      <main className="mx-auto max-w-7xl overflow-x-clip px-4 pb-16 pt-5 sm:px-6 sm:pt-7">
+        {/* Hero & Command Lens Backdrop with Concentric Emerald Sonar Glow */}
+        <section aria-label="Command workbench header" className="relative">
+          {/* Ultra-subtle concentric emerald sonar glow + faint 1px circular rings */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-12 left-1/2 -z-0 flex h-[320px] w-[680px] -translate-x-1/2 items-center justify-center"
+          >
+            <div className="absolute h-64 w-[520px] rounded-full bg-[radial-gradient(ellipse_at_50%_50%,rgba(16,185,129,0.14),rgba(16,185,129,0.03)_48%,transparent_72%)] blur-2xl" />
+            <div className="absolute h-[260px] w-[260px] rounded-full border border-[#10B981]/[0.08]" />
+            <div className="absolute h-[410px] w-[410px] rounded-full border border-[#10B981]/[0.04]" />
+          </div>
+
+          <div className="relative z-10 mx-auto max-w-3xl text-center">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-white text-balance sm:text-4xl sm:leading-[1.12]">
               Stop hitting fake &lsquo;free&rsquo; paywalls. Find what&rsquo;s actually free in AI today.
             </h1>
-            <p className="mt-1.5 text-xs text-[#9CA3AF] sm:text-sm">
+            <p className="mx-auto mt-2 max-w-2xl text-xs leading-relaxed text-[#9CA3AF] sm:text-sm">
               {dataset.tagline}
             </p>
           </div>
-          <p className="hidden font-mono text-[11px] text-[#9CA3AF]/70 lg:block whitespace-nowrap">
-            Press <span className="text-white">/</span> to search ·{' '}
-            <span className="text-white">↑ ↓</span> to inspect
-          </p>
-        </div>
 
-        {/* 1. UNIFIED COMMAND LENS BAR (TOP) */}
-        <form onSubmit={handleCommandSubmit} className="relative">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-4 -top-4 h-24 rounded-full bg-[radial-gradient(ellipse_at_50%_50%,rgba(16,185,129,0.12),transparent_70%)] blur-xl"
-          />
-
-          <div className="relative flex flex-col justify-between gap-2 rounded-2xl border border-white/[0.08] bg-[#11141B]/90 px-4 py-2 shadow-xl backdrop-blur-2xl transition-colors focus-within:border-[#10B981]/50 lg:flex-row lg:items-center lg:gap-6">
-            {/* Left: Live Rotating Intent Search Input */}
-            <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <Search
-                className="h-4 w-4 shrink-0 text-[#9CA3AF]"
-                aria-hidden="true"
-              />
-              <label htmlFor="command-lens-input" className="sr-only">
-                Search free AI tools or describe your goal
-              </label>
-              <input
-                ref={inputRef}
-                id="command-lens-input"
-                type="text"
-                value={query}
-                onChange={(e) => {
-                  setShowRecipes(false);
-                  setQuery(e.target.value);
-                }}
-                placeholder={ROTATING_EXAMPLES[exampleIndex]}
-                className="min-h-[44px] w-full min-w-0 bg-transparent text-sm text-white placeholder:text-[#9CA3AF]/65 focus:outline-none"
-              />
-              {query.trim() ? (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  aria-label="Clear search"
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#9CA3AF] transition-colors hover:bg-white/[0.08] hover:text-white"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              ) : (
-                <kbd className="hidden shrink-0 rounded border border-white/[0.1] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-[#9CA3AF]/75 sm:inline-block">
-                  /
-                </kbd>
-              )}
-            </div>
-
-            {/* Right: Inline Domain Triggers + Mode Switches */}
-            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-white/[0.07] pt-2 lg:border-t-0 lg:border-l lg:pl-6 lg:pt-0">
-              <div
-                role="group"
-                aria-label="Filter by domain"
-                className="flex items-center gap-4"
-              >
-                {DOMAIN_TRIGGERS.map((domain) => {
-                  const isActive = !showRecipes && activeDomain === domain.id;
-                  return (
-                    <button
-                      key={domain.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => {
-                        setShowRecipes(false);
-                        setActiveDomain(domain.id);
-                      }}
-                      className={`relative py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:text-[#10B981] ${
-                        isActive
-                          ? 'text-white'
-                          : 'text-[#9CA3AF] hover:text-white'
-                      }`}
-                    >
-                      <span>{domain.label}</span>
-                      {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  aria-pressed={showRecipes}
-                  onClick={() => setShowRecipes((prev) => !prev)}
-                  className={`relative py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:text-[#10B981] ${
-                    showRecipes
-                      ? 'text-[#10B981]'
-                      : 'text-[#9CA3AF] hover:text-white'
-                  }`}
-                >
-                  <span>⚡ $0 Recipes</span>
-                  {showRecipes && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
-                    />
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={noSignupOnly}
-                  onClick={() => {
+          {/* 1. UNIFIED COMMAND LENS BAR (TOP) */}
+          <form onSubmit={handleCommandSubmit} className="relative z-10 mt-5">
+            <div className="flex flex-col justify-between gap-2 rounded-2xl border border-white/[0.08] bg-[#11141B]/90 px-4 py-1.5 shadow-xl backdrop-blur-2xl transition-colors focus-within:border-[#10B981]/50 lg:flex-row lg:items-center lg:gap-6">
+              {/* Left: Live Rotating Intent Search Input */}
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <Search
+                  className="h-4 w-4 shrink-0 text-[#9CA3AF]"
+                  aria-hidden="true"
+                />
+                <label htmlFor="command-lens-input" className="sr-only">
+                  Search free AI tools or describe your goal
+                </label>
+                <input
+                  ref={inputRef}
+                  id="command-lens-input"
+                  type="text"
+                  value={query}
+                  onChange={(e) => {
                     setShowRecipes(false);
-                    setNoSignupOnly((prev) => !prev);
+                    setQuery(e.target.value);
                   }}
-                  className={`relative py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:text-[#10B981] ${
-                    noSignupOnly && !showRecipes
-                      ? 'text-[#10B981]'
-                      : 'text-[#9CA3AF] hover:text-white'
-                  }`}
+                  placeholder={ROTATING_EXAMPLES[exampleIndex]}
+                  className="min-h-[42px] w-full min-w-0 bg-transparent text-sm text-white placeholder:text-[#9CA3AF]/65 focus:outline-none"
+                />
+                {query.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label="Clear search"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#9CA3AF] transition-colors hover:bg-white/[0.08] hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              {/* Right: Inline Domain Triggers + Mode Switches */}
+              <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-white/[0.07] pt-1.5 lg:border-t-0 lg:border-l lg:pl-6 lg:pt-0">
+                <div
+                  role="group"
+                  aria-label="Filter by domain"
+                  className="flex items-center gap-4"
                 >
-                  <span>No Sign-Up</span>
-                  {noSignupOnly && !showRecipes && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
-                    />
-                  )}
-                </button>
+                  {DOMAIN_TRIGGERS.map((domain) => {
+                    const isActive = !showRecipes && activeDomain === domain.id;
+                    return (
+                      <button
+                        key={domain.id}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          setShowRecipes(false);
+                          setActiveDomain(domain.id);
+                        }}
+                        className={`relative py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:text-[#10B981] ${
+                          isActive
+                            ? 'text-white'
+                            : 'text-[#9CA3AF] hover:text-white'
+                        }`}
+                      >
+                        <span>{domain.label}</span>
+                        {isActive && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-4">
+                  <button
+                    type="button"
+                    aria-pressed={showRecipes}
+                    onClick={() => setShowRecipes((prev) => !prev)}
+                    className={`relative py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:text-[#10B981] ${
+                      showRecipes
+                        ? 'text-[#10B981]'
+                        : 'text-[#9CA3AF] hover:text-white'
+                    }`}
+                  >
+                    <span>⚡ $0 Recipes</span>
+                    {showRecipes && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
+                      />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={noSignupOnly}
+                    onClick={() => {
+                      setShowRecipes(false);
+                      setNoSignupOnly((prev) => !prev);
+                    }}
+                    className={`relative py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:text-[#10B981] ${
+                      noSignupOnly && !showRecipes
+                        ? 'text-[#10B981]'
+                        : 'text-[#9CA3AF] hover:text-white'
+                    }`}
+                  >
+                    <span>No Sign-Up</span>
+                    {noSignupOnly && !showRecipes && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]"
+                      />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </form>
+          </form>
+        </section>
 
-        {/* 2. MAIN STAGE: $0 RECIPES PIPELINE VIEW OR 2-PANE SPLIT WORKBENCH */}
-        <section id="workbench" className="mt-8">
+        {/* 2. MAIN STAGE: $0 RECIPES PIPELINE VIEW OR VIEWPORT-LOCKED 2-PANE WORKBENCH */}
+        <section id="workbench" className="mt-6">
           {showRecipes ? (
             <RecipesGrid onCopyPrompt={handleCopyText} />
           ) : orderedVisibleModels.length > 0 ? (
             <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-              {/* LEFT PANE (lg:col-span-5 — Compact Radar List) */}
-              <div className="space-y-6 lg:col-span-5">
+              {/* LEFT PANE (lg:col-span-5 — Viewport-Locked Scrollable Radar Stream) */}
+              <div className="radar-scroll space-y-5 lg:col-span-5 lg:max-h-[640px] lg:overflow-y-auto lg:pr-2">
                 {freeAndOpenModels.length > 0 && (
                   <div>
                     <div className="mb-2 flex items-center justify-between px-4">
@@ -575,13 +591,14 @@ export default function App() {
                 )}
               </div>
 
-              {/* RIGHT PANE (lg:col-span-7 — Sticky Live Execution Console) */}
-              <div className="hidden lg:col-span-7 lg:block lg:sticky lg:top-20">
+              {/* RIGHT PANE (lg:col-span-7 — Matching-Height Live Execution Console) */}
+              <div className="hidden lg:col-span-7 lg:block">
                 {activeTool && (
                   <ExecutionConsole
                     model={activeTool}
                     editablePrompt={editablePrompt}
                     activeContext={activeContext}
+                    isLocking={isConsoleLocking}
                     onChangePrompt={setEditablePrompt}
                     onToggleContext={(chip) =>
                       setActiveContext((prev) => (prev === chip ? null : chip))
@@ -617,8 +634,8 @@ export default function App() {
           )}
         </section>
 
-        {/* Seamless Radar Pick Spotlight (Preserved) */}
-        <div className="mt-12">
+        {/* 4. RADAR PICK Spotlight Aligned Flush Below the 2-Pane Workbench */}
+        <div className="mt-8">
           <SponsorSlot spotlightTool={spotlightTool} />
         </div>
       </main>
@@ -628,7 +645,7 @@ export default function App() {
         onOpenDoc={(doc) => setActiveComplianceDoc(doc)}
       />
 
-      {/* 4. MOBILE SLIDE-UP EXECUTION SHEET (< lg) */}
+      {/* Mobile Slide-Up Execution Sheet (< lg) */}
       {mobileSheetOpen && activeTool && !showRecipes && (
         <div
           role="dialog"
@@ -646,6 +663,7 @@ export default function App() {
               model={activeTool}
               editablePrompt={editablePrompt}
               activeContext={activeContext}
+              isLocking={isConsoleLocking}
               onChangePrompt={setEditablePrompt}
               onToggleContext={(chip) =>
                 setActiveContext((prev) => (prev === chip ? null : chip))
