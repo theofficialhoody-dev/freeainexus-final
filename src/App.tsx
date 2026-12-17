@@ -1,4 +1,4 @@
-import { Check, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowUpRight, Check, RotateCcw, Search, X } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { GhostMascot } from './components/BrandLogo';
@@ -71,6 +71,20 @@ async function copyToClipboard(text: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+function getTwoWordSpecTag(model: RadarModel): string {
+  if (model.noSignup) return 'NO SIGN-UP';
+  const reality = model.freeReality.toUpperCase();
+  if (reality.includes('LOCAL')) return 'LOCAL AI';
+  if (reality.includes('SELF-HOSTED')) return 'SELF HOSTED';
+  if (reality.includes('DAY')) return 'DAILY CAP';
+  if (reality.includes('WK')) return 'WEEKLY CAP';
+  if (reality.includes('MO')) return 'MONTHLY CAP';
+  if (reality.includes('4 HRS')) return 'RATE CAP';
+  if (reality.includes('OPEN SOURCE')) return 'OPEN SOURCE';
+  if (reality.includes('NO CARD')) return 'NO CARD';
+  return model.status === 'green' ? '100% FREE' : 'FREE TIER';
 }
 
 export default function App() {
@@ -537,77 +551,210 @@ export default function App() {
               />
             </div>
           ) : indexedModels.length > 0 ? (
-            <div className="divide-y divide-white/[0.06]">
-              {indexedModels.map((model, idx) => {
-                const isActive = activeTool.id === model.id;
-                const isLiveFree = model.status === 'green';
-                const rowNumber = String(idx + 1).padStart(2, '0');
+            <div className="mt-6">
+              {(() => {
+                const flagships = indexedModels.slice(0, 3);
+                const remaining = indexedModels.slice(3);
 
                 return (
-                  <button
-                    key={model.id}
-                    type="button"
-                    onClick={() => handleSelectRow(model)}
-                    className={`group flex w-full flex-col gap-2 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] md:grid md:grid-cols-[3rem_minmax(0,15rem)_minmax(0,1fr)_auto] md:items-baseline md:gap-6 ${
-                      isActive
-                        ? 'bg-[#10B981]/[0.04]'
-                        : 'hover:bg-white/[0.02]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 font-mono text-xs tabular-nums">
-                      <span
-                        className={
-                          isActive ? 'text-[#10B981]' : 'text-[#9CA3AF]/60'
-                        }
-                      >
-                        {rowNumber}
-                      </span>
-                      <span
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                          isLiveFree ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
-                        }`}
-                        aria-hidden="true"
-                      />
+                  <>
+                    {/* Top Tier — 3 Asymmetric Flagship Engines */}
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                      {flagships.map((model, idx) => {
+                        const isActive = activeTool.id === model.id;
+                        const isLiveFree = model.status === 'green';
+                        const isLead = idx === 0;
+                        const colSpanClass =
+                          flagships.length === 1
+                            ? 'lg:col-span-12'
+                            : flagships.length === 2
+                              ? 'lg:col-span-6'
+                              : isLead
+                                ? 'lg:col-span-6'
+                                : 'lg:col-span-3';
+                        const launchUrl = model.affiliateUrl || model.url;
+                        const rankLabel = String(idx + 1).padStart(2, '0');
+
+                        return (
+                          <div
+                            key={model.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => handleSelectRow(model)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleSelectRow(model);
+                              }
+                            }}
+                            className={`group flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border bg-[#0D1016]/80 p-6 backdrop-blur-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${colSpanClass} ${
+                              isActive
+                                ? 'border-[#10B981]/60 shadow-[0_0_32px_-10px_rgba(16,185,129,0.35)]'
+                                : 'border-white/10 hover:border-[#10B981]/60'
+                            }`}
+                          >
+                            <div>
+                              {/* Top Header + 1-Tap Direct Fire CTA */}
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px] tracking-wider uppercase">
+                                  <span
+                                    className={`h-2 w-2 shrink-0 rounded-full ${
+                                      isLiveFree ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="text-[#9CA3AF]/70 tabular-nums">
+                                    {rankLabel}
+                                  </span>
+                                  <span
+                                    className={
+                                      isLiveFree ? 'text-[#10B981]' : 'text-[#F59E0B]'
+                                    }
+                                  >
+                                    {getTwoWordSpecTag(model)}
+                                  </span>
+                                </div>
+
+                                <a
+                                  href={launchUrl}
+                                  target="_blank"
+                                  rel={
+                                    model.affiliateUrl
+                                      ? 'noopener noreferrer sponsored'
+                                      : 'noopener noreferrer'
+                                  }
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void copyToClipboard(model.starterPrompt);
+                                    trackLaunch();
+                                    showToast(
+                                      `Prompt copied — launching ${model.name}...`
+                                    );
+                                  }}
+                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#10B981] transition-colors hover:bg-[#10B981] hover:text-[#06080B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
+                                >
+                                  <span>Copy &amp; Launch</span>
+                                  <ArrowUpRight
+                                    className="h-3 w-3 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                </a>
+                              </div>
+
+                              {/* Tool Name + Purpose */}
+                              <h3
+                                className={`mt-3 font-display font-bold tracking-tight transition-colors ${
+                                  isLead ? 'text-xl sm:text-2xl' : 'text-lg'
+                                } ${
+                                  isActive
+                                    ? 'text-[#10B981]'
+                                    : 'text-white group-hover:text-[#10B981]'
+                                }`}
+                              >
+                                {model.name}
+                              </h3>
+                              <p className="mt-1.5 text-xs leading-relaxed text-[#9CA3AF] sm:text-sm">
+                                {model.purpose}
+                              </p>
+                            </div>
+
+                            {/* Live Monospace Starter-Prompt Preview */}
+                            <div className="rounded-xl border border-white/[0.07] bg-[#06080B]/85 px-3.5 py-2.5">
+                              <p className="mb-1 font-mono text-[9.5px] tracking-widest text-[#9CA3AF]/60 uppercase">
+                                Starter Prompt
+                              </p>
+                              <p className="font-mono text-xs leading-relaxed text-white/85 whitespace-pre-wrap break-words">
+                                {model.starterPrompt}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
 
-                    <div className="flex flex-wrap items-baseline gap-2">
-                      <span
-                        className={`font-display text-base font-semibold tracking-tight transition-colors ${
-                          isActive
-                            ? 'text-[#10B981]'
-                            : 'text-white group-hover:text-[#10B981]'
-                        }`}
-                      >
-                        {model.name}
-                      </span>
-                      {model.noSignup && (
-                        <span className="font-mono text-[10px] tracking-wider text-[#9CA3AF]/70 uppercase">
-                          · NO SIGN-UP
-                        </span>
-                      )}
-                    </div>
+                    {/* Lower Tier — Compact Mission Control Telemetry Tiles */}
+                    {remaining.length > 0 && (
+                      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                        {remaining.map((model) => {
+                          const isActive = activeTool.id === model.id;
+                          const isLiveFree = model.status === 'green';
+                          const launchUrl = model.affiliateUrl || model.url;
 
-                    <p className="text-sm leading-relaxed text-[#9CA3AF]">
-                      {model.purpose}
-                    </p>
+                          return (
+                            <div
+                              key={model.id}
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => handleSelectRow(model)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  handleSelectRow(model);
+                                }
+                              }}
+                              className={`group flex cursor-pointer items-center justify-between gap-3 rounded-xl border bg-[#0B0E14]/70 p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                                isActive
+                                  ? 'border-[#10B981]/60 bg-[#10B981]/[0.06]'
+                                  : 'border-white/10 hover:border-white/20'
+                              }`}
+                            >
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span
+                                  className={`h-2 w-2 shrink-0 rounded-full ${
+                                    isLiveFree
+                                      ? 'bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.65)]'
+                                      : 'bg-[#F59E0B] shadow-[0_0_8px_rgba(245,158,11,0.5)]'
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <div className="min-w-0">
+                                  <div
+                                    className={`font-display text-sm font-semibold leading-snug tracking-tight transition-colors break-words ${
+                                      isActive
+                                        ? 'text-[#10B981]'
+                                        : 'text-white group-hover:text-[#10B981]'
+                                    }`}
+                                  >
+                                    {model.name}
+                                  </div>
+                                  <div className="mt-0.5 font-mono text-[10px] tracking-wider text-[#9CA3AF]/80 uppercase">
+                                    {getTwoWordSpecTag(model)}
+                                  </div>
+                                </div>
+                              </div>
 
-                    <div className="flex items-center gap-3 md:justify-end">
-                      <span
-                        className={`font-mono text-xs font-medium tabular-nums ${
-                          isLiveFree ? 'text-[#10B981]' : 'text-[#F59E0B]'
-                        }`}
-                      >
-                        {model.freeReality}
-                      </span>
-                      {isActive && (
-                        <span className="font-mono text-[10px] tracking-wider text-[#10B981] uppercase">
-                          ACTIVE
-                        </span>
-                      )}
-                    </div>
-                  </button>
+                              <a
+                                href={launchUrl}
+                                target="_blank"
+                                rel={
+                                  model.affiliateUrl
+                                    ? 'noopener noreferrer sponsored'
+                                    : 'noopener noreferrer'
+                                }
+                                aria-label={`Quick launch ${model.name}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void copyToClipboard(model.starterPrompt);
+                                  trackLaunch();
+                                  showToast(
+                                    `Prompt copied — launching ${model.name}...`
+                                  );
+                                }}
+                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[#9CA3AF] opacity-70 transition-all hover:border-[#10B981]/50 hover:text-[#10B981] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                              >
+                                <ArrowUpRight
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                              </a>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
                 );
-              })}
+              })()}
             </div>
           ) : (
             <div className="py-12 text-center">
