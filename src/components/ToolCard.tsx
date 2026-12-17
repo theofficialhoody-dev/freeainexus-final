@@ -5,6 +5,7 @@ import { RadarModel } from '../types/radar';
 interface ToolCardProps {
   model: RadarModel;
   isTopMatch?: boolean;
+  accentEmeraldBorder?: boolean;
   onCopyText: (text: string) => Promise<void> | void;
   onShareCard: (model: RadarModel) => Promise<void> | void;
 }
@@ -12,6 +13,7 @@ interface ToolCardProps {
 export function ToolCard({
   model,
   isTopMatch = false,
+  accentEmeraldBorder = false,
   onCopyText,
   onShareCard,
 }: ToolCardProps) {
@@ -59,7 +61,7 @@ export function ToolCard({
         isTopMatch
           ? 'border-[#10B981]/60 bg-[#11161D]'
           : 'border-[#1F2937] bg-white/[0.025] hover:border-[#374151] hover:bg-white/[0.04]'
-      }`}
+      } ${accentEmeraldBorder ? 'border-l-2 border-l-[#10B981]' : ''}`}
     >
       {/* Interactive Surface Body (Tap-to-Expand S-Pen Drawer) */}
       <div
@@ -71,9 +73,9 @@ export function ToolCard({
         className="cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
       >
         {/* 1. Tool/Model Name + small live green/yellow status dot */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
-            <h3 className="font-display text-base sm:text-lg font-semibold tracking-tight text-white truncate">
+            <h3 className="font-display text-base sm:text-lg font-semibold leading-snug tracking-tight text-white">
               {model.name}
             </h3>
             <ChevronDown
@@ -151,7 +153,7 @@ export function ToolCard({
                 )}
               </button>
             </div>
-            <p className="rounded-lg border border-[#1F2937] bg-[#0B0D11]/80 p-2.5 font-mono text-[11px] leading-relaxed text-white/90">
+            <p className="rounded-lg border border-[#1F2937] bg-[#07090D] p-2.5 font-mono text-[11px] leading-relaxed text-white/90">
               {model.starterPrompt}
             </p>
           </div>
@@ -191,7 +193,7 @@ export function ToolCard({
                 </button>
               </div>
             </div>
-            <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-[#1F2937] bg-[#0B0D11]/80 p-2.5 font-mono text-[11px] leading-relaxed text-[#10B981]">
+            <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-[#1F2937] bg-[#07090D] p-2.5 font-mono text-[11px] leading-relaxed text-[#10B981]">
               {model.setupSnippet}
             </pre>
           </div>

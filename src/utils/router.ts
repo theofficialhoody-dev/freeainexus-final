@@ -33,6 +33,14 @@ const STOP_WORDS = new Set([
   'tools',
   'build',
   'generate',
+  'zero',
+  'no',
+  'card',
+  'credit',
+  'limits',
+  'limit',
+  'subscription',
+  'page',
 ]);
 
 export function tokenizeQuery(query: string): string[] {
@@ -135,3 +143,23 @@ export function buildRadarSummary(
     ...lines,
   ].join('\n');
 }
+
+const GENERIC_GOALS = new Set([
+  'write code',
+  'open source tools',
+  'generate images',
+  'make music',
+]);
+
+export function buildTailoredPrompt(model: RadarModel, rawQuery: string): string {
+  const cleanQuery = rawQuery.replace(/\.\.\.$/, '').trim();
+  if (!cleanQuery) return model.starterPrompt;
+
+  const lower = cleanQuery.toLowerCase();
+  if (GENERIC_GOALS.has(lower) || model.name.toLowerCase().includes(lower)) {
+    return model.starterPrompt;
+  }
+
+  return `Goal: ${cleanQuery}\n\n${model.starterPrompt}`;
+}
+

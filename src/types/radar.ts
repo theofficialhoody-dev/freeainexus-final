@@ -7,6 +7,7 @@ export type ToolCategory =
 
 export type FilterCategory =
   | 'All (Trending)'
+  | '⚡ $0 Recipes'
   | ToolCategory;
 
 export type LiveStatus = 'green' | 'yellow';
@@ -24,6 +25,7 @@ export interface RadarModel {
   starterPrompt: string;
   setupSnippet: string;
   keywords: string[];
+  noSignup?: boolean;
   affiliateUrl?: string;
 }
 
@@ -39,4 +41,21 @@ export interface RadarDataset {
   lastChecked: string;
   paywallAlerts: PaywallAlert[];
   models: RadarModel[];
+}
+
+export interface RecipeStep {
+  stepNumber: 1 | 2 | 3;
+  toolName: string;
+  role: string;
+  url: string;
+  prompt: string;
+  freeNote: string;
+}
+
+export interface ZeroCostRecipe {
+  id: string;
+  title: string;
+  badge: string;
+  summary: string;
+  steps: [RecipeStep, RecipeStep, RecipeStep];
 }
