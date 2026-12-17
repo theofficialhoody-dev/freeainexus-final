@@ -15,7 +15,7 @@ interface SponsorSlotProps {
 }
 
 const SPONSOR_INQUIRY_HREF =
-  'mailto:sponsor@freeainexus.com?subject=Spotlight%20Sponsor%20-%20freeainexus.';
+  'mailto:sponsor@freeainexus.com?subject=Sponsor%20Spotlight%20-%20freeainexus.';
 
 export function SponsorSlot({
   spotlightTool,
@@ -33,10 +33,10 @@ export function SponsorSlot({
   return (
     <aside
       aria-label={isSponsored ? 'Sponsored placement' : 'Radar Pick spotlight'}
-      className="mx-auto w-full max-w-7xl"
+      className="mx-auto w-full max-w-4xl"
     >
-      <div className="w-full rounded-2xl border border-white/[0.08] bg-[#11141B]/80 px-5 py-4 sm:px-6">
-        {/* Top Header Row */}
+      <div className="w-full rounded-2xl border border-white/[0.08] bg-[#11141B]/80 px-5 py-4 backdrop-blur-xl sm:px-6">
+        {/* Top Header Row: RADAR PICK left, Sponsor Spotlight right */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
           <div className="flex items-center gap-2.5">
             <span className="shrink-0 rounded border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-[#9CA3AF]">
@@ -51,7 +51,7 @@ export function SponsorSlot({
             href={SPONSOR_INQUIRY_HREF}
             className="text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-[#10B981] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] rounded whitespace-nowrap"
           >
-            Feature your AI →
+            Sponsor Spotlight →
           </a>
         </div>
 

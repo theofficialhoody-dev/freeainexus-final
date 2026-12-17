@@ -5,18 +5,13 @@ interface FooterProps {
   onOpenDoc: (doc: ComplianceDocId) => void;
 }
 
-const SUBMIT_MAILTO =
-  'mailto:hello@freeainexus.com?subject=' +
-  encodeURIComponent('freeainexus. — Submit a Free Tool / Report Paywall') +
-  '&body=' +
-  encodeURIComponent(
-    'Tool Name:\nOfficial Free URL:\nCategory:\nFree-Tier Limits (no card?):\n'
-  );
+const SUBMIT_AI_MAILTO =
+  'mailto:hello@freeainexus.com?subject=Submit%20an%20AI%20-%20freeainexus.';
 
 export function Footer({ lastChecked, onOpenDoc }: FooterProps) {
   return (
     <footer className="border-t border-[#1F2937] bg-[#0B0D11] py-8">
-      <div className="mx-auto flex max-w-[1120px] flex-col items-start justify-between gap-4 px-4 text-xs text-[#9CA3AF] md:flex-row md:items-center sm:px-6">
+      <div className="mx-auto flex max-w-4xl flex-col items-start justify-between gap-4 px-4 text-xs text-[#9CA3AF] md:flex-row md:items-center sm:px-6">
         <p className="font-mono tabular-nums">
           freeainexus. Verified: {lastChecked} • Automated Uptime &amp; Free-Tier Checks
         </p>
@@ -47,10 +42,10 @@ export function Footer({ lastChecked, onOpenDoc }: FooterProps) {
             Disclosure
           </button>
           <a
-            href={SUBMIT_MAILTO}
+            href={SUBMIT_AI_MAILTO}
             className="text-xs font-medium text-[#10B981] transition-colors hover:text-emerald-300 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] rounded whitespace-nowrap shrink-0"
           >
-            Submit a Tool
+            Submit an AI
           </a>
         </nav>
       </div>
