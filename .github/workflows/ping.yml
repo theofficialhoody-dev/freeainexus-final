@@ -1,0 +1,52 @@
+name: Nexus Radar Ping
+
+on:
+  schedule:
+    - cron: "0 */6 * * *" # Runs automatically every 6 hours
+  workflow_dispatch: # Allows manual 1-click runs anytime
+
+permissions:
+  contents: write
+
+jobs:
+  ping-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Ping endpoints and update models.json
+        run: |
+          node -e '
+          const fs = require("fs");
+          const file = "src/data/models.json";
+          const data = JSON.parse(fs.readFileSync(file, "utf8"));
+          const today = new Date().toISOString().split("T")[0];
+
+          (async () => {
+            for (const item of data.models) {
+              try {
+                const res = await fetch(item.url, { method: "HEAD", signal: AbortSignal.timeout(8000) });
+                if (!res.ok && res.status !== 403 && res.status !== 405) {
+                  item.status = "yellow";
+                  item.statusText = "Check Endpoint • Slow/Limited";
+                }
+              } catch (e) {
+                item.status = "yellow";
+                item.statusText = "Endpoint Unreachable";
+              }
+            }
+            data.lastChecked = today;
+            fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
+          })();
+          '
+
+      - name: Commit updated status
+        run: |
+          git config user.name "freeainexus-bot"
+          git config user.email "bot@freeainexus.com"
+          git add src/data/models.json
+          git diff --staged --quiet || (git commit -m "chore: update radar status" && git push)

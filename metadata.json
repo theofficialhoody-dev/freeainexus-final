@@ -1,0 +1,6 @@
+{
+  "name": "FreeTier Radar",
+  "description": "Live free-tier AI model radar, intent router, and paywall watch directory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
