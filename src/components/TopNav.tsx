@@ -2,6 +2,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { PaywallAlert } from '../types/radar';
 import { BrandMark } from './BrandLogo';
+import { SupportButton } from './SupportButton';
 
 interface TopNavProps {
   brandName: string;
@@ -68,10 +69,10 @@ export function TopNav({
         </span>
       </a>
 
-      {/* Top-Right: Crisp Retina CSS Glass Telemetry Pill + Share */}
+      {/* Top-Right: Crisp Retina CSS Glass Telemetry Pill + Support + Share */}
       <div
         ref={telemetryRef}
-        className="relative flex flex-wrap items-center gap-3 sm:gap-4"
+        className="relative flex flex-wrap items-center gap-2.5 sm:gap-3"
       >
         <button
           type="button"
@@ -91,6 +92,8 @@ export function TopNav({
             <span className="hidden sm:inline"> · 0 PAYWALLS</span>
           </span>
         </button>
+
+        <SupportButton placement="header" />
 
         <button
           type="button"

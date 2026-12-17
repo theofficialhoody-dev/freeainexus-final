@@ -1,4 +1,5 @@
 import { ComplianceDocId } from './ComplianceModal';
+import { SupportButton } from './SupportButton';
 
 interface FooterProps {
   lastChecked: string;
@@ -10,7 +11,7 @@ const SUBMIT_AI_MAILTO =
 
 export function Footer({ lastChecked, onOpenDoc }: FooterProps) {
   return (
-    <footer className="px-4 sm:px-6">
+    <footer className="relative z-40 px-4 sm:px-6">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-white/[0.06] py-6 text-xs text-[#9CA3AF] sm:flex-row">
         <p className="font-mono tabular-nums">
           freeainexus. · Verified {lastChecked}
@@ -56,6 +57,10 @@ export function Footer({ lastChecked, onOpenDoc }: FooterProps) {
           >
             Submit an AI
           </a>
+          <span aria-hidden="true" className="text-white/20">
+            ·
+          </span>
+          <SupportButton placement="footer" />
         </nav>
       </div>
     </footer>
