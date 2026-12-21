@@ -119,8 +119,7 @@ export default function App() {
   const [activeComplianceDoc, setActiveComplianceDoc] =
     useState<ComplianceDocId | null>(null);
 
-  const { visits, launches, isLoading: metricsLoading, trackLaunch } =
-    useLiveMetrics();
+  const { trackLaunch } = useLiveMetrics();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
@@ -805,16 +804,10 @@ export default function App() {
                 className="h-2 w-2 shrink-0 rounded-full bg-[#10B981]"
                 aria-hidden="true"
               />
-              <span
-                className={
-                  metricsLoading && visits === null
-                    ? 'animate-pulse text-white/60'
-                    : 'font-semibold text-white'
-                }
-              >
-                {visits !== null ? visits.toLocaleString() : '—'}
+              <span className="font-semibold text-white">
+                {dataset.models.length.toLocaleString()}
               </span>
-              <span>BUILDERS ROUTED</span>
+              <span>VERIFIED TOOLS</span>
             </span>
 
             <span
@@ -823,16 +816,18 @@ export default function App() {
             />
 
             <span className="inline-flex items-center gap-2">
-              <span
-                className={
-                  metricsLoading && launches === null
-                    ? 'animate-pulse text-white/60'
-                    : 'font-semibold text-white'
-                }
-              >
-                {launches !== null ? launches.toLocaleString() : '—'}
-              </span>
-              <span>PROMPTS LAUNCHED</span>
+              <span className="font-semibold text-white">100%</span>
+              <span>NO-PAYWALL</span>
+            </span>
+
+            <span
+              aria-hidden="true"
+              className="h-3.5 w-px bg-white/[0.1]"
+            />
+
+            <span className="inline-flex items-center gap-2">
+              <span className="font-semibold text-white">6H</span>
+              <span>SCAN CYCLE</span>
             </span>
           </div>
 
