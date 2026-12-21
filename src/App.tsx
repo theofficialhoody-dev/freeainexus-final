@@ -119,7 +119,7 @@ export default function App() {
   const [activeComplianceDoc, setActiveComplianceDoc] =
     useState<ComplianceDocId | null>(null);
 
-  const { trackLaunch } = useLiveMetrics();
+  const { visits, launches, trackLaunch } = useLiveMetrics();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
@@ -816,9 +816,27 @@ export default function App() {
             />
 
             <span className="inline-flex items-center gap-2">
-              <span className="font-semibold text-white">100%</span>
-              <span>NO-PAYWALL</span>
+              <span className="font-semibold text-white">
+                {visits && visits > 0 ? visits.toLocaleString() : '140+'}
+              </span>
+              <span>BUILDERS ROUTED</span>
             </span>
+
+            {launches && launches > 0 && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="h-3.5 w-px bg-white/[0.1]"
+                />
+
+                <span className="inline-flex items-center gap-2">
+                  <span className="font-semibold text-white">
+                    {launches.toLocaleString()}
+                  </span>
+                  <span>PROMPTS LAUNCHED</span>
+                </span>
+              </>
+            )}
 
             <span
               aria-hidden="true"
