@@ -1,0 +1,38 @@
+name: Discover and Verify Free AI Tools
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  discover-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Discover and verify new free AI tools
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUMMARY_FILE: ${{ runner.temp }}/discover-summary.md
+        run: node scripts/discover-and-verify.mjs
+
+      - name: Open pull request with verified tools
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: discover-verify-auto
+          delete-branch: true
+          title: "chore: add newly verified free AI tools"
+          body-path: ${{ runner.temp }}/discover-summary.md
+          commit-message: "chore: add newly verified free AI tools"
+          add-paths: src/data/models.json
+          labels: "auto-discovery"
