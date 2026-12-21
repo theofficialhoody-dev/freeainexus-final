@@ -1,6 +1,7 @@
 import { ArrowUpRight, Check, ChevronDown, Copy, Share2 } from 'lucide-react';
 import { KeyboardEvent, useState } from 'react';
 import { RadarModel } from '../types/radar';
+import { getSetupBadge, getUseCaseTag, isWebReady } from '../utils/router';
 
 interface ToolCardProps {
   model: RadarModel;
@@ -57,7 +58,7 @@ export function ToolCard({
 
   return (
     <article
-      className={`flex flex-col justify-between rounded-xl border p-5 backdrop-blur-md transition-colors duration-150 ${
+      className={`flex h-full flex-col justify-between rounded-xl border p-5 backdrop-blur-md transition-colors duration-150 ${
         isTopMatch
           ? 'border-[#10B981]/60 bg-[#11161D]'
           : 'border-[#1F2937] bg-white/[0.025] hover:border-[#374151] hover:bg-white/[0.04]'
@@ -109,9 +110,23 @@ export function ToolCard({
         </div>
 
         {/* 2. Plain-English Purpose tagline */}
-        <p className="mt-2.5 text-sm leading-relaxed text-[#9CA3AF]">
+        <p className="mt-2.5 line-clamp-2 text-xs text-[#9CA3AF]">
           {model.purpose}
         </p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] font-medium text-[#9CA3AF]">
+            {getUseCaseTag(model)}
+          </span>
+          <span
+            className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${
+              isWebReady(model)
+                ? 'border-[#10B981]/30 bg-[#10B981]/[0.07] text-[#10B981]'
+                : 'border-white/10 bg-white/[0.04] text-[#9CA3AF]'
+            }`}
+          >
+            {getSetupBadge(model)}
+          </span>
+        </div>
 
         {/* 3. Honest "Free Tier Reality" pill badge */}
         <div className="mt-4">

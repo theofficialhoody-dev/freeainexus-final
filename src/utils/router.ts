@@ -196,6 +196,34 @@ const PRESET_REWRITES: Record<PromptContextChip, (model: RadarModel) => string> 
   },
 };
 
+export function isWebReady(model: RadarModel): boolean {
+  const setup = model.setupSnippet || '';
+  const devRe =
+    /npx|pip |npm |yarn |brew |curl |git |docker|python|ollama|code --|lms |\.\/|wget|apt |cargo|install|download|server |serve\b|localhost|:\d{4}|API_KEY|api[_ ]?key|export .*KEY/i;
+  return !devRe.test(setup);
+}
+
+export function getUseCaseTag(model: RadarModel): string {
+  switch (model.category) {
+    case 'Coding & Agents':
+      return 'Coding & Agents';
+    case 'Open Source & Dev':
+      return 'Coding & Agents';
+    case 'Chat & Research':
+      return 'Chat & Writing';
+    case 'Image & Video':
+      return 'Image & Video';
+    case 'Music & Audio':
+      return 'Audio';
+    default:
+      return model.category;
+  }
+}
+
+export function getSetupBadge(model: RadarModel): string {
+  return isWebReady(model) ? 'No-Setup Web' : 'Dev / API';
+}
+
 export function synthesizeHorizonPrompt(
   model: RadarModel,
   rawQuery: string,

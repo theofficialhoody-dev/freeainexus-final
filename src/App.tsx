@@ -14,6 +14,9 @@ import { PromptContextChip, RadarDataset, RadarModel } from './types/radar';
 import {
   buildModelStatusSummary,
   buildRadarSummary,
+  getSetupBadge,
+  getUseCaseTag,
+  isWebReady,
   routeModels,
   synthesizeHorizonPrompt,
 } from './utils/router';
@@ -34,6 +37,8 @@ const HORIZON_INTENTS: HorizonIntent[] = [
 
 type IndexFilterId =
   | 'all'
+  | 'beginner-friendly'
+  | 'just-added'
   | 'ai-agents'
   | '100-free'
   | 'open-source'
@@ -43,6 +48,8 @@ type IndexFilterId =
 
 const INDEX_FILTERS: { id: IndexFilterId; label: string }[] = [
   { id: 'all', label: `All (${dataset.models.length})` },
+  { id: 'beginner-friendly', label: 'Beginner Friendly' },
+  { id: 'just-added', label: 'Just Added' },
   { id: 'ai-agents', label: 'AI Agents' },
   { id: '100-free', label: '100% Free Only' },
   { id: 'open-source', label: 'Open Source' },
@@ -121,6 +128,10 @@ export default function App() {
 
   const { visits, launches, trackLaunch } = useLiveMetrics();
 
+  const [knownIds, setKnownIds] = useState<Set<string>>(() => new Set<string>());
+  const [hasLoadedKnown, setHasLoadedKnown] = useState(false);
+  const [spotlightCopied, setSpotlightCopied] = useState(false);
+
   const inputRef = useRef<HTMLInputElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -196,6 +207,30 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeComplianceDoc, query]);
 
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem('freeainexus_known_ids');
+      const prev = raw
+        ? new Set<string>(raw.split(',').filter(Boolean))
+        : new Set<string>();
+      setKnownIds(prev);
+    } catch {
+      setKnownIds(new Set<string>());
+    }
+    setHasLoadedKnown(true);
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        'freeainexus_known_ids',
+        dataset.models.map((m) => m.id).join(',')
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   const searchRanked = useMemo(() => {
     return routeModels(dataset.models, query);
   }, [query]);
@@ -210,10 +245,22 @@ export default function App() {
     triggerSonarPulse();
   }, [query, searchRanked]);
 
+  const latestAdditions = useMemo(() => {
+    if (!hasLoadedKnown) return dataset.models.slice(-3);
+    if (knownIds.size === 0) return dataset.models.slice(-3);
+    const fresh = dataset.models.filter((m) => !knownIds.has(m.id));
+    if (fresh.length === 0) return dataset.models.slice(-3);
+    return fresh.slice(0, 3);
+  }, [knownIds, hasLoadedKnown]);
+
   const indexedModels = useMemo(() => {
     return searchRanked
       .filter(({ model }) => {
         if (noSignupOnly && !model.noSignup) return false;
+        if (activeFilter === 'beginner-friendly' && !isWebReady(model))
+          return false;
+        if (activeFilter === 'just-added' && !latestAdditions.some((m) => m.id === model.id))
+          return false;
         if (activeFilter === 'ai-agents' && model.category !== 'Coding & Agents')
           return false;
         if (activeFilter === '100-free' && model.status !== 'green')
@@ -230,13 +277,18 @@ export default function App() {
         return true;
       })
       .map(({ model }) => model);
-  }, [searchRanked, activeFilter, noSignupOnly]);
+  }, [searchRanked, activeFilter, noSignupOnly, latestAdditions]);
 
   const activeTool: RadarModel = useMemo(() => {
     return (
       dataset.models.find((m) => m.id === selectedToolId) ?? dataset.models[0]
     );
   }, [selectedToolId]);
+
+  const spotlightMatch: RadarModel = useMemo(() => {
+    if (query.trim() && searchRanked.length > 0) return searchRanked[0].model;
+    return activeTool;
+  }, [query, searchRanked, activeTool]);
 
   // Zero-contradiction spotlight: never show the same AI active in ExecutionConsole
   const spotlightTool: RadarModel = useMemo(() => {
@@ -306,6 +358,20 @@ export default function App() {
     activateTool(model);
     triggerOpticalConduitPulse();
     scrollToLens();
+  };
+
+  const handleOpenToolDetails = (model: RadarModel) => {
+    activateTool(model);
+    triggerOpticalConduitPulse();
+    scrollToLens();
+  };
+
+  const handleSpotlightCopy = async () => {
+    const text = synthesizeHorizonPrompt(spotlightMatch, query, null);
+    await copyToClipboard(text);
+    setSpotlightCopied(true);
+    window.setTimeout(() => setSpotlightCopied(false), 1800);
+    showToast('Copied. Ready to paste.');
   };
 
   const handleCopyAndLaunch = (model: RadarModel) => {
@@ -468,6 +534,40 @@ export default function App() {
               )}
             </div>
           </form>
+
+          {/* 1-Click Goal Match Spotlight */}
+          <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-[#10B981]/30 bg-[#0D1016]/80 p-4 text-left backdrop-blur-xl">
+            <p className="font-mono text-[10px] tracking-widest text-[#10B981] uppercase">
+              Best $0 Match for Your Goal
+            </p>
+            <h3 className="mt-1 font-display text-lg font-bold tracking-tight text-white">
+              {spotlightMatch.name}
+            </h3>
+            <p className="mt-1 line-clamp-2 text-xs text-[#9CA3AF]">
+              {spotlightMatch.purpose}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSpotlightCopy}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#10B981] transition-colors hover:bg-[#10B981] hover:text-[#06080B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+              >
+                {spotlightCopied ? 'Copied!' : 'Copy Starter Prompt'}
+              </button>
+              <a
+                href={spotlightMatch.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  trackLaunch();
+                  showToast(`Launching ${spotlightMatch.name}...`);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-[#0B0D11] transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+              >
+                Open Free Tool ↗
+              </a>
+            </div>
+          </div>
         </section>
 
         {/* 3. SPATIAL LIVING-TOKEN PROMPT CHAMBER */}
@@ -495,6 +595,24 @@ export default function App() {
           aria-label="Verified free AI architectural index"
           className="mx-auto mt-14 max-w-6xl"
         >
+          {/* Radar Pulse — Just Added strip for returning visitors */}
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#10B981]/20 bg-[#10B981]/[0.04] px-3.5 py-2.5">
+            <span className="font-mono text-[10.5px] font-semibold tracking-widest text-[#10B981] uppercase">
+              Radar Pulse · Latest Additions
+            </span>
+            <span className="text-[#9CA3AF]/40">·</span>
+            {latestAdditions.slice(0, 3).map((model) => (
+              <button
+                key={model.id}
+                type="button"
+                onClick={() => handleOpenToolDetails(model)}
+                className="inline-flex items-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[#10B981] transition-colors hover:bg-[#10B981] hover:text-[#06080B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+              >
+                {model.name}
+              </button>
+            ))}
+          </div>
+
           {/* Whisper-Quiet Filter Triggers */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-3.5">
             <nav
@@ -596,7 +714,7 @@ export default function App() {
                                 handleSelectRow(model);
                               }
                             }}
-                            className={`group flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border bg-[#0D1016]/80 p-6 backdrop-blur-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${colSpanClass} ${
+                            className={`group flex h-full cursor-pointer flex-col justify-between gap-4 rounded-2xl border bg-[#0D1016]/80 p-6 backdrop-blur-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${colSpanClass} ${
                               isActive
                                 ? 'border-[#10B981]/60 shadow-[0_0_32px_-10px_rgba(16,185,129,0.35)]'
                                 : 'border-white/10 hover:border-[#10B981]/60'
@@ -662,9 +780,23 @@ export default function App() {
                               >
                                 {model.name}
                               </h3>
-                              <p className="mt-1.5 text-xs leading-relaxed text-[#9CA3AF] sm:text-sm">
+                              <p className="mt-1.5 line-clamp-2 text-xs text-[#9CA3AF]">
                                 {model.purpose}
                               </p>
+                              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                                <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] font-medium text-[#9CA3AF]">
+                                  {getUseCaseTag(model)}
+                                </span>
+                                <span
+                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${
+                                    isWebReady(model)
+                                      ? 'border-[#10B981]/30 bg-[#10B981]/[0.07] text-[#10B981]'
+                                      : 'border-white/10 bg-white/[0.04] text-[#9CA3AF]'
+                                  }`}
+                                >
+                                  {getSetupBadge(model)}
+                                </span>
+                              </div>
                             </div>
 
                             {/* Live Monospace Starter-Prompt Preview */}
@@ -701,7 +833,7 @@ export default function App() {
                                   handleSelectRow(model);
                                 }
                               }}
-                              className={`group flex cursor-pointer items-center justify-between gap-3 rounded-xl border bg-[#0B0E14]/70 p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                              className={`group flex h-full cursor-pointer items-center justify-between gap-3 rounded-xl border bg-[#0B0E14]/70 p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
                                 isActive
                                   ? 'border-[#10B981]/60 bg-[#10B981]/[0.06]'
                                   : 'border-white/10 hover:border-white/20'
@@ -728,6 +860,23 @@ export default function App() {
                                   </div>
                                   <div className="mt-0.5 font-mono text-[10px] tracking-wider text-[#9CA3AF]/80 uppercase">
                                     {getTwoWordSpecTag(model)}
+                                  </div>
+                                  <p className="mt-1 line-clamp-2 text-xs text-[#9CA3AF]">
+                                    {model.purpose}
+                                  </p>
+                                  <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                                    <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] font-medium text-[#9CA3AF]">
+                                      {getUseCaseTag(model)}
+                                    </span>
+                                    <span
+                                      className={`inline-flex items-center rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-medium ${
+                                        isWebReady(model)
+                                          ? 'border-[#10B981]/30 bg-[#10B981]/[0.07] text-[#10B981]'
+                                          : 'border-white/10 bg-white/[0.04] text-[#9CA3AF]'
+                                      }`}
+                                    >
+                                      {getSetupBadge(model)}
+                                    </span>
                                   </div>
                                 </div>
                               </div>
