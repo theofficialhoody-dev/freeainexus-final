@@ -31,7 +31,7 @@
       "url": "https://freebuff.com",
       "actionType": "copy-setup",
       "noSignup": true,
-      "starterPrompt": "Inspect this repository's structure and propose a minimal plan to add responsive dark-mode navigation without breaking tests.",
+      "starterPrompt": "Help me build a clean, simple personal habit tracker webpage I can open right in my browser.",
       "setupSnippet": "npx freebuff",
       "keywords": [
         "freebuff",
@@ -63,7 +63,7 @@
       "url": "https://aistudio.google.com",
       "actionType": "copy-setup",
       "noSignup": false,
-      "starterPrompt": "Analyze this TypeScript module for race conditions and return a clean refactored version with strict type safety.",
+      "starterPrompt": "Turn this messy article into 5 clear bullet points and highlight the main takeaway I should remember.",
       "setupSnippet": "npm install @google/genai && export GEMINI_API_KEY=\"your_free_ai_studio_key\"",
       "keywords": [
         "gemini",
@@ -90,7 +90,7 @@
       "url": "https://cline.bot",
       "actionType": "copy-setup",
       "noSignup": false,
-      "starterPrompt": "Read package.json and scaffold a clean API client wrapper with retry logic and typed error handling.",
+      "starterPrompt": "Explain this topic to me like I'm a complete beginner, using one simple real-life example.",
       "setupSnippet": "code --install-extension saoudrizwan.claude-dev\n# Provider: OpenRouter -> Model: meta-llama/llama-3.3-70b-instruct:free",
       "keywords": [
         "cline",
@@ -271,7 +271,7 @@
       "url": "https://notebooklm.google.com",
       "actionType": "share-status",
       "noSignup": false,
-      "starterPrompt": "Cross-reference all uploaded sources and list the 5 strongest claims with exact page citations.",
+      "starterPrompt": "Turn my uploaded notes and PDFs into a simple 5-point study guide with exact page numbers.",
       "setupSnippet": "Upload PDFs, Docs, or YouTube URLs to notebooklm.google.com and request cited summaries.",
       "keywords": [
         "notebooklm",
@@ -300,7 +300,7 @@
       "url": "https://duck.ai",
       "actionType": "share-status",
       "noSignup": true,
-      "starterPrompt": "Explain OAuth 2.0 PKCE flow in plain English with a concise sequence checklist.",
+      "starterPrompt": "Help me write a polite, confident email reply declining a meeting while keeping things warm.",
       "setupSnippet": "Open duck.ai in any browser—no login or tracking cookies required.",
       "keywords": [
         "duck",
@@ -325,7 +325,7 @@
       "url": "https://chat.deepseek.com",
       "actionType": "share-status",
       "noSignup": false,
-      "starterPrompt": "Walk through edge cases first, then design the minimal SQL schema for a multi-tenant SaaS app.",
+      "starterPrompt": "Explain this topic to me like I'm a complete beginner, step by step, without any jargon.",
       "setupSnippet": "Enable DeepThink (R1) on chat.deepseek.com for step-by-step technical reasoning.",
       "keywords": [
         "deepseek",
@@ -350,7 +350,7 @@
       "url": "https://www.perplexity.ai",
       "actionType": "share-status",
       "noSignup": false,
-      "starterPrompt": "Compare the top open-source vector databases in 2026 with benchmark citations and free hosting limits.",
+      "starterPrompt": "Give me an honest, cited summary of the best free budgeting apps right now, with links I can check.",
       "setupSnippet": "Compare [Topic A] vs [Topic B] in 2026 using primary docs and cite exact URLs.",
       "keywords": [
         "perplexity",
@@ -1526,7 +1526,7 @@
       "url": "https://chatgpt.com",
       "actionType": "share-status",
       "noSignup": true,
-      "starterPrompt": "Act as a ruthless technical editor and tighten this architecture proposal into three crisp bullet points.",
+      "starterPrompt": "Turn this messy article into 5 clear bullet points and suggest one smart follow-up question.",
       "setupSnippet": "Open chatgpt.com directly in browser—basic text chat works with zero payment card.",
       "keywords": [
         "chatgpt",
@@ -1572,7 +1572,7 @@
       "url": "https://gemini.google.com",
       "actionType": "share-status",
       "noSignup": false,
-      "starterPrompt": "Draft a structured project timeline from my Google Docs notes and flag conflicting milestones.",
+      "starterPrompt": "Help me plan a relaxed 3-day weekend trip on a tight budget, including where to eat and what to skip.",
       "setupSnippet": "Visit gemini.google.com with a personal Google account and enable Docs/Drive extensions.",
       "keywords": [
         "gemini",

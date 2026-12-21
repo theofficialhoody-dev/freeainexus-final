@@ -157,42 +157,42 @@ export const PROMPT_PRESET_CHIPS: PromptContextChip[] = [
 const PRESET_REWRITES: Record<PromptContextChip, (model: RadarModel) => string> = {
   'Web App': (model) => {
     if (model.category === 'Image & Video') {
-      return `[${model.name}] Design minimalist matte-obsidian product artwork and UI visual assets for a modern Web App. High contrast, zero text clutter.`;
+      return `Design clean, modern hero artwork and icons for a simple personal website using ${model.name}.`;
     }
     if (model.category === 'Music & Audio') {
-      return `[${model.name}] Produce a subtle 15-second ambient background loop and crisp UI confirmation stems for a modern Web App.`;
+      return `Create a calm, welcoming 15-second background music loop for a personal website using ${model.name}.`;
     }
     if (model.category === 'Chat & Research') {
-      return `Use ${model.name} to architect a $0/mo Web App stack with free-tier APIs, database boundaries, and static edge deployment steps.`;
+      return `Help me plan a simple website idea in ${model.name} with a clear checklist of pages, features, and free hosting options.`;
     }
-    return `Using ${model.name}, scaffold a responsive TypeScript Web App with clean dark-mode Tailwind UI, accessible controls, and zero paid external APIs.`;
+    return `Help me build a clean, easy-to-use personal webpage with ${model.name} that works great on both phone and desktop.`;
   },
   Automation: (model) => {
     if (model.category === 'Image & Video') {
-      return `[${model.name}] Create a consistent batch visual style template for an automated social and content publishing pipeline.`;
+      return `Create a repeatable visual template in ${model.name} so my social posts and thumbnails always look cohesive.`;
     }
     if (model.category === 'Music & Audio') {
-      return `[${model.name}] Generate normalized intro/outro audio stingers and spoken narration ready for automated podcast or video assembly.`;
+      return `Create a crisp intro clip and clean spoken narration in ${model.name} ready to drop into my next video or podcast.`;
     }
-    return `Using ${model.name}, write an idempotent Automation script (CLI / Node.js or Python) with structured logging, dry-run mode, and retry backoff.`;
+    return `Help me turn a repetitive weekly task into a simple step-by-step checklist or helper script using ${model.name}.`;
   },
   Creative: (model) => {
     if (model.category === 'Image & Video') {
-      return `[${model.name}] Minimalist industrial hardware shot on obsidian slate, soft emerald rim lighting, 35mm lens, clean composition.`;
+      return `Minimalist matte-obsidian product photo on a clean desk, soft natural side light, calm editorial mood.`;
     }
     if (model.category === 'Music & Audio') {
-      return `[${model.name}] [Verse] Warm analog synthwave groove, 106 BPM, mellow sub-bass, crisp snare, clean studio hook.`;
+      return `[Verse] Warm relaxed lo-fi beat, mellow piano chords, gentle rhythm, clean and uplifting vibe.`;
     }
-    return `Use ${model.name} to explore 5 bold Creative product concepts, interactive micro-flows, and crisp copywriting angles with zero fluff.`;
+    return `Brainstorm 5 fresh, original ideas and short headlines with ${model.name}—keep the tone natural, clear, and human.`;
   },
   Research: (model) => {
     if (model.category === 'Image & Video') {
-      return `[${model.name}] Generate clean isometric system architecture diagrams and editorial visuals illustrating a technical Research brief.`;
+      return `Create a clean, easy-to-read visual diagram explaining how this topic works for a complete beginner.`;
     }
     if (model.category === 'Music & Audio') {
-      return `[${model.name}] Clean background noise and transcribe interview audio locally for Research analysis with speaker separation.`;
+      return `Clean up background noise from this recording and turn it into a clear, readable transcript.`;
     }
-    return `In ${model.name}, compare the top 3 open-source options in 2026 across benchmarks, privacy, and real free-tier limits with primary citations.`;
+    return `In ${model.name}, explain the pros and cons of the top 3 free options in plain English, with clear links to verify.`;
   },
 };
 
@@ -203,21 +203,61 @@ export function isWebReady(model: RadarModel): boolean {
   return !devRe.test(setup);
 }
 
-export function getUseCaseTag(model: RadarModel): string {
+export function getOutcomeCategoryLabel(model: RadarModel): string {
   switch (model.category) {
-    case 'Coding & Agents':
-      return 'Coding & Agents';
-    case 'Open Source & Dev':
-      return 'Coding & Agents';
     case 'Chat & Research':
-      return 'Chat & Writing';
+      return 'Write & Research';
+    case 'Coding & Agents':
+      return 'Build & Code';
     case 'Image & Video':
-      return 'Image & Video';
+      return 'Images & Video';
     case 'Music & Audio':
-      return 'Audio';
+      return 'Music & Voice';
+    case 'Open Source & Dev':
+      return 'Open Source';
     default:
       return model.category;
   }
+}
+
+export function getAccessIndicator(model: RadarModel): {
+  label: 'No Sign-Up' | '100% Free' | 'Free Tier';
+  isUnlimited: boolean;
+} {
+  if (model.noSignup) {
+    return { label: 'No Sign-Up', isUnlimited: true };
+  }
+  if (model.status === 'green') {
+    return { label: '100% Free', isUnlimited: true };
+  }
+  return { label: 'Free Tier', isUnlimited: false };
+}
+
+export function getFreeTierBadge(model: RadarModel): {
+  label: string;
+  tone: 'emerald' | 'amber';
+} {
+  if (model.noSignup) {
+    return { label: 'No Sign-Up', tone: 'emerald' };
+  }
+  if (model.status === 'green') {
+    return { label: '100% Free', tone: 'emerald' };
+  }
+  const reality = model.freeReality.toUpperCase();
+  if (reality.includes('/DAY') || reality.includes('DAILY')) {
+    return { label: 'Daily Cap', tone: 'amber' };
+  }
+  if (reality.includes('/WK') || reality.includes('WEEKLY')) {
+    return { label: 'Weekly Cap', tone: 'amber' };
+  }
+  if (reality.includes('/MO') || reality.includes('MONTHLY')) {
+    return { label: 'Monthly Cap', tone: 'amber' };
+  }
+  return { label: 'Free Tier', tone: 'amber' };
+}
+
+export function getUseCaseTag(model: RadarModel): string {
+  return getOutcomeCategoryLabel(model);
 }
 
 export function getSetupBadge(model: RadarModel): string {

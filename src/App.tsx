@@ -1,21 +1,25 @@
-import { ArrowUpRight, Check, RotateCcw, Search, X } from 'lucide-react';
+import { Check, RotateCcw, Search, X } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { GhostMascot } from './components/BrandLogo';
 import { ComplianceDocId, ComplianceModal } from './components/ComplianceModal';
 import { ExecutionConsole } from './components/ExecutionConsole';
 import { Footer } from './components/Footer';
+import { LiveTelemetryBar } from './components/LiveTelemetryBar';
 import { RecipesGrid } from './components/RecipesGrid';
 import { SponsorSlot } from './components/SponsorSlot';
+import { ToolCard } from './components/ToolCard';
+import { ToolDetailModal } from './components/ToolDetailModal';
 import { TopNav } from './components/TopNav';
+import { HUMAN_GOALS, HumanGoal, shuffleGoals } from './data/humanGoals';
 import rawModelsData from './data/models.json';
 import { useLiveMetrics } from './hooks/useLiveMetrics';
 import { PromptContextChip, RadarDataset, RadarModel } from './types/radar';
 import {
   buildModelStatusSummary,
   buildRadarSummary,
+  getFreeTierBadge,
   getSetupBadge,
-  getUseCaseTag,
   isWebReady,
   routeModels,
   synthesizeHorizonPrompt,
@@ -23,39 +27,57 @@ import {
 
 const dataset = rawModelsData as RadarDataset;
 
-interface HorizonIntent {
-  label: string;
-  toolId: string;
-}
+const ITEMS_PER_PAGE = 12;
 
-const HORIZON_INTENTS: HorizonIntent[] = [
-  { label: 'Build an App', toolId: 'freebuff' },
-  { label: 'Run Local AI', toolId: 'ollama' },
-  { label: 'Generate Art', toolId: 'google-whisk-imagefx' },
-  { label: 'Make a Song', toolId: 'riffusion' },
-];
+function getPaginationItems(
+  currentPage: number,
+  totalPages: number
+): (number | 'ellipsis')[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const items: (number | 'ellipsis')[] = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  if (start > 2) {
+    items.push('ellipsis');
+  }
+  for (let p = start; p <= end; p++) {
+    items.push(p);
+  }
+  if (end < totalPages - 1) {
+    items.push('ellipsis');
+  }
+  items.push(totalPages);
+  return items;
+}
 
 type IndexFilterId =
   | 'all'
-  | 'beginner-friendly'
-  | 'just-added'
-  | 'ai-agents'
-  | '100-free'
+  | 'beginner-basics'
+  | 'write-research'
+  | 'build-code'
+  | 'images-video'
+  | 'music-voice'
   | 'open-source'
-  | 'visuals'
-  | 'audio'
-  | 'recipes';
+  | 'just-added'
+  | 'no-signup';
 
-const INDEX_FILTERS: { id: IndexFilterId; label: string }[] = [
+const INDEX_FILTERS: {
+  id: IndexFilterId;
+  label: string;
+  featured?: boolean;
+}[] = [
   { id: 'all', label: `All (${dataset.models.length})` },
-  { id: 'beginner-friendly', label: 'Beginner Friendly' },
-  { id: 'just-added', label: 'Just Added' },
-  { id: 'ai-agents', label: 'AI Agents' },
-  { id: '100-free', label: '100% Free Only' },
+  { id: 'beginner-basics', label: 'Beginner Basics', featured: true },
+  { id: 'write-research', label: 'Write & Research' },
+  { id: 'build-code', label: 'Build & Code' },
+  { id: 'images-video', label: 'Images & Video' },
+  { id: 'music-voice', label: 'Music & Voice' },
   { id: 'open-source', label: 'Open Source' },
-  { id: 'visuals', label: 'Visuals' },
-  { id: 'audio', label: 'Audio' },
-  { id: 'recipes', label: '⚡ $0 Recipes' },
+  { id: 'just-added', label: 'Just Added' },
+  { id: 'no-signup', label: 'No Sign-Up' },
 ];
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -82,30 +104,24 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-function getTwoWordSpecTag(model: RadarModel): string {
-  if (model.noSignup) return 'NO SIGN-UP';
-  const reality = model.freeReality.toUpperCase();
-  if (reality.includes('LOCAL')) return 'LOCAL AI';
-  if (reality.includes('SELF-HOSTED')) return 'SELF HOSTED';
-  if (reality.includes('DAY')) return 'DAILY CAP';
-  if (reality.includes('WK')) return 'WEEKLY CAP';
-  if (reality.includes('MO')) return 'MONTHLY CAP';
-  if (reality.includes('4 HRS')) return 'RATE CAP';
-  if (reality.includes('OPEN SOURCE')) return 'OPEN SOURCE';
-  if (reality.includes('NO CARD')) return 'NO CARD';
-  return model.status === 'green' ? '100% FREE' : 'FREE TIER';
-}
-
 export default function App() {
   const [query, setQuery] = useState('');
-  const [intentIndex, setIntentIndex] = useState(0);
+  const [goalDeck, setGoalDeck] = useState<HumanGoal[]>(() =>
+    shuffleGoals(HUMAN_GOALS)
+  );
+  const [goalIndex, setGoalIndex] = useState(0);
+  const [useGoalSpotlight, setUseGoalSpotlight] = useState(true);
   const [activeFilter, setActiveFilter] = useState<IndexFilterId>('all');
-  const [noSignupOnly, setNoSignupOnly] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showAllPages, setShowAllPages] = useState(false);
+  const [showRecipes, setShowRecipes] = useState(false);
   const [alertIndex, setAlertIndex] = useState(0);
 
+  const initialGoal = goalDeck[0] ?? HUMAN_GOALS[0];
   const [selectedToolId, setSelectedToolId] = useState<string>(
-    HORIZON_INTENTS[0].toolId
+    initialGoal.primaryToolId
   );
+  const [modalModel, setModalModel] = useState<RadarModel | null>(null);
   const [sonarPulse, setSonarPulse] = useState(false);
   const [sonarShockwave, setSonarShockwave] = useState(false);
   const [conduitNonce, setConduitNonce] = useState(0);
@@ -114,11 +130,7 @@ export default function App() {
     null
   );
   const [editablePrompt, setEditablePrompt] = useState<string>(
-    () =>
-      dataset.models.find((m) => m.id === HORIZON_INTENTS[0].toolId)
-        ?.starterPrompt ||
-      dataset.models[0]?.starterPrompt ||
-      ''
+    () => initialGoal.starterPrompt
   );
 
   const [justShared, setJustShared] = useState(false);
@@ -130,10 +142,10 @@ export default function App() {
 
   const [knownIds, setKnownIds] = useState<Set<string>>(() => new Set<string>());
   const [hasLoadedKnown, setHasLoadedKnown] = useState(false);
-  const [spotlightCopied, setSpotlightCopied] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
+  const directoryGridRef = useRef<HTMLDivElement>(null);
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
   const conduitTimerRef = useRef<number | null>(null);
@@ -193,7 +205,7 @@ export default function App() {
         return;
       }
 
-      if (e.key === 'Escape' && !activeComplianceDoc) {
+      if (e.key === 'Escape' && !activeComplianceDoc && !modalModel) {
         if (isTyping) {
           (document.activeElement as HTMLElement)?.blur();
         }
@@ -205,7 +217,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeComplianceDoc, query]);
+  }, [activeComplianceDoc, modalModel, query]);
 
   useEffect(() => {
     try {
@@ -235,49 +247,85 @@ export default function App() {
     return routeModels(dataset.models, query);
   }, [query]);
 
-  // Auto-lock #1 match into the Living-Token Chamber when typing a goal
+  // Auto-lock #1 match into the single Hero Featured Spotlight Card when typing
   useEffect(() => {
     if (!query.trim() || searchRanked.length === 0) return;
     const matchedModel = searchRanked[0].model;
+    setUseGoalSpotlight(false);
     setSelectedToolId(matchedModel.id);
     setActivePreset(null);
     setEditablePrompt(matchedModel.starterPrompt);
     triggerSonarPulse();
   }, [query, searchRanked]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+    setShowAllPages(false);
+  }, [query, activeFilter]);
+
   const latestAdditions = useMemo(() => {
-    if (!hasLoadedKnown) return dataset.models.slice(-3);
-    if (knownIds.size === 0) return dataset.models.slice(-3);
+    if (!hasLoadedKnown || knownIds.size === 0) {
+      return dataset.models.slice(-6);
+    }
     const fresh = dataset.models.filter((m) => !knownIds.has(m.id));
-    if (fresh.length === 0) return dataset.models.slice(-3);
-    return fresh.slice(0, 3);
+    if (fresh.length === 0) return dataset.models.slice(-6);
+    return fresh;
   }, [knownIds, hasLoadedKnown]);
 
   const indexedModels = useMemo(() => {
-    return searchRanked
+    const filtered = searchRanked
       .filter(({ model }) => {
-        if (noSignupOnly && !model.noSignup) return false;
-        if (activeFilter === 'beginner-friendly' && !isWebReady(model))
-          return false;
-        if (activeFilter === 'just-added' && !latestAdditions.some((m) => m.id === model.id))
-          return false;
-        if (activeFilter === 'ai-agents' && model.category !== 'Coding & Agents')
-          return false;
-        if (activeFilter === '100-free' && model.status !== 'green')
-          return false;
-        if (
-          activeFilter === 'open-source' &&
-          model.category !== 'Open Source & Dev'
-        )
-          return false;
-        if (activeFilter === 'visuals' && model.category !== 'Image & Video')
-          return false;
-        if (activeFilter === 'audio' && model.category !== 'Music & Audio')
-          return false;
+        if (activeFilter === 'beginner-basics') return isWebReady(model);
+        if (activeFilter === 'write-research') {
+          return model.category === 'Chat & Research';
+        }
+        if (activeFilter === 'build-code') {
+          return model.category === 'Coding & Agents';
+        }
+        if (activeFilter === 'images-video') {
+          return model.category === 'Image & Video';
+        }
+        if (activeFilter === 'music-voice') {
+          return model.category === 'Music & Audio';
+        }
+        if (activeFilter === 'open-source') {
+          return model.category === 'Open Source & Dev';
+        }
+        if (activeFilter === 'just-added') {
+          return latestAdditions.some((m) => m.id === model.id);
+        }
+        if (activeFilter === 'no-signup') {
+          return Boolean(model.noSignup);
+        }
         return true;
       })
       .map(({ model }) => model);
-  }, [searchRanked, activeFilter, noSignupOnly, latestAdditions]);
+
+    // Curate top 3 everyday browser picks for All and Beginner Basics
+    if ((activeFilter === 'all' || activeFilter === 'beginner-basics') && !query.trim()) {
+      const priority =
+        activeFilter === 'all'
+          ? ['notebooklm', 'google-gemini-web', 'perplexity-free']
+          : [
+              'notebooklm',
+              'google-gemini-web',
+              'perplexity-free',
+              'chatgpt-free',
+              'duck-ai',
+              'deepseek-chat',
+            ];
+      return [...filtered].sort((a, b) => {
+        const ai = priority.indexOf(a.id);
+        const bi = priority.indexOf(b.id);
+        if (ai !== -1 || bi !== -1) {
+          return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+        }
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [searchRanked, activeFilter, latestAdditions, query]);
 
   const activeTool: RadarModel = useMemo(() => {
     return (
@@ -285,12 +333,7 @@ export default function App() {
     );
   }, [selectedToolId]);
 
-  const spotlightMatch: RadarModel = useMemo(() => {
-    if (query.trim() && searchRanked.length > 0) return searchRanked[0].model;
-    return activeTool;
-  }, [query, searchRanked, activeTool]);
-
-  // Zero-contradiction spotlight: never show the same AI active in ExecutionConsole
+  // Zero-contradiction spotlight strip: never show the same AI active in hero spotlight
   const spotlightTool: RadarModel = useMemo(() => {
     if (activeTool.id !== 'freebuff') {
       return (
@@ -305,15 +348,11 @@ export default function App() {
     );
   }, [activeTool.id]);
 
-  // Always reset prompt immediately to activeTool.starterPrompt whenever activeTool changes
-  useEffect(() => {
-    setActivePreset(null);
-    setEditablePrompt(activeTool.starterPrompt);
-  }, [activeTool.id, activeTool.starterPrompt]);
-
-  const activeIntent = HORIZON_INTENTS[intentIndex];
+  const activeGoal = goalDeck[goalIndex] ?? HUMAN_GOALS[0];
+  const activeGoalSpotlight = useGoalSpotlight ? activeGoal : null;
 
   const activateTool = (model: RadarModel) => {
+    setUseGoalSpotlight(false);
     setSelectedToolId(model.id);
     setActivePreset(null);
     setEditablePrompt(model.starterPrompt);
@@ -321,14 +360,24 @@ export default function App() {
   };
 
   const handleCycleIntent = () => {
-    const nextIdx = (intentIndex + 1) % HORIZON_INTENTS.length;
-    const nextIntent = HORIZON_INTENTS[nextIdx];
-    const targetModel =
-      dataset.models.find((m) => m.id === nextIntent.toolId) ?? dataset.models[0];
+    const currentId = goalDeck[goalIndex]?.id;
+    let deck = goalDeck;
+    let nextIdx = goalIndex + 1;
 
-    setIntentIndex(nextIdx);
+    if (nextIdx >= deck.length) {
+      deck = shuffleGoals(HUMAN_GOALS, currentId);
+      setGoalDeck(deck);
+      nextIdx = 0;
+    }
+
+    const nextGoal = deck[nextIdx] ?? HUMAN_GOALS[0];
+    setGoalIndex(nextIdx);
+    setUseGoalSpotlight(true);
     setQuery('');
-    activateTool(targetModel);
+    setSelectedToolId(nextGoal.primaryToolId);
+    setActivePreset(null);
+    setEditablePrompt(nextGoal.starterPrompt);
+    triggerSonarPulse();
     triggerOpticalConduitPulse();
   };
 
@@ -354,44 +403,34 @@ export default function App() {
     showToast(customToast || 'Copied. Ready to paste.');
   };
 
-  const handleSelectRow = (model: RadarModel) => {
-    activateTool(model);
-    triggerOpticalConduitPulse();
-    scrollToLens();
-  };
-
-  const handleOpenToolDetails = (model: RadarModel) => {
-    activateTool(model);
-    triggerOpticalConduitPulse();
-    scrollToLens();
-  };
-
-  const handleSpotlightCopy = async () => {
-    const text = synthesizeHorizonPrompt(spotlightMatch, query, null);
-    await copyToClipboard(text);
-    setSpotlightCopied(true);
-    window.setTimeout(() => setSpotlightCopied(false), 1800);
-    showToast('Copied. Ready to paste.');
-  };
-
   const handleCopyAndLaunch = (model: RadarModel) => {
-    const textToCopy = editablePrompt.trim() || model.starterPrompt;
+    const textToCopy =
+      editablePrompt.trim() ||
+      activeGoalSpotlight?.starterPrompt ||
+      model.starterPrompt;
     void copyToClipboard(textToCopy);
     trackLaunch();
     showToast(`Prompt copied — launching ${model.name}...`);
   };
 
+  const handleLaunchStackStep = (model: RadarModel) => {
+    trackLaunch();
+    showToast(`Opening ${model.name}...`);
+  };
+
   const handleShareRadar = async () => {
     const categoryScope =
-      activeFilter === 'ai-agents'
+      activeFilter === 'build-code'
         ? 'Coding & Agents'
         : activeFilter === 'open-source'
           ? 'Open Source & Dev'
-          : activeFilter === 'visuals'
-            ? 'Image & Video'
-            : activeFilter === 'audio'
-              ? 'Music & Audio'
-              : 'All';
+          : activeFilter === 'write-research'
+            ? 'Chat & Research'
+            : activeFilter === 'images-video'
+              ? 'Image & Video'
+              : activeFilter === 'music-voice'
+                ? 'Music & Audio'
+                : 'All';
     const summary = buildRadarSummary(
       dataset.brandName,
       dataset.tagline,
@@ -412,12 +451,39 @@ export default function App() {
     showToast('Copied. Ready to paste.');
   };
 
+  const flagships = indexedModels.slice(0, 3);
+  const remainingModels = indexedModels.slice(3);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(remainingModels.length / ITEMS_PER_PAGE)
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const visibleModels = showAllPages
+    ? remainingModels
+    : remainingModels.slice(
+        (safePage - 1) * ITEMS_PER_PAGE,
+        safePage * ITEMS_PER_PAGE
+      );
+  const paginationItems = getPaginationItems(safePage, totalPages);
+
+  const handlePageChange = (page: number) => {
+    const clamped = Math.max(1, Math.min(page, totalPages));
+    setShowAllPages(false);
+    setCurrentPage(clamped);
+    window.requestAnimationFrame(() => {
+      directoryGridRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+  };
+
   return (
     <div
       id="top"
       className="relative min-h-screen overflow-x-clip bg-gradient-to-b from-[#080A0E] to-[#0B0D11] text-white"
     >
-      {/* Centered Symmetrical Background Radar Field + Shockwave Conduit */}
+      {/* Centered Symmetrical Background Radar Field */}
       <AmbientRadarField
         models={dataset.models}
         pulse={sonarPulse}
@@ -425,7 +491,7 @@ export default function App() {
         shockwaveNonce={conduitNonce}
       />
 
-      {/* 1. FRAMELESS CORNER TELEMETRY WITH LIQUIDGLASS TELEMETRY PILL */}
+      {/* Top Navigation */}
       <TopNav
         brandName={dataset.brandName}
         verifiedCount={dataset.models.length}
@@ -451,59 +517,64 @@ export default function App() {
         onShareStatus={handleShareRadar}
       />
 
-      <main className="relative z-10 px-4 pb-12 pt-14 sm:px-6 sm:pt-16">
-        {/* 2. GHOST-TO-RADAR OPTICAL CONDUIT HERO */}
+      <main className="relative z-10 px-4 pb-16 pt-16 sm:px-6 sm:pt-20">
+        {/* 1. PURE HERO STAGE WITH SUBTLE RADIAL VIGNETTE */}
         <section
           aria-label="Interactive Ghost Mascot goal selector"
-          className="mx-auto max-w-5xl text-center"
+          className="relative mx-auto max-w-6xl text-center"
         >
-          <p className="mb-5 inline-flex items-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-3.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-[#10B981] sm:text-xs">
-            Verified 100% Free AI Tools, Coding Agents &amp; Open-Source
+          {/* Subtle dark vignette so glowing radar nodes shine through cleanly */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-x-8 -inset-y-10 -z-10 rounded-full bg-[radial-gradient(ellipse_62%_56%_at_50%_46%,rgba(8,10,14,0.72)_0%,rgba(8,10,14,0.34)_52%,transparent_80%)]"
+          />
+
+          <p className="mb-6 inline-flex items-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-3.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-[#10B981] backdrop-blur-md sm:text-xs">
+            VERIFIED 100% FREE AI TOOLS, CODING AGENTS &amp; OPEN-SOURCE
           </p>
 
-          <h1 className="font-display text-[clamp(1.9rem,4.2vw,3.4rem)] font-bold leading-[1.25] tracking-tight text-white text-center">
-            <span>I want to </span>
-
+          {/* Stationary Smoked-Glass Pulse Medallion */}
+          <div className="mx-auto mb-4 flex flex-col items-center">
             <button
               type="button"
               onClick={handleCycleIntent}
-              aria-label={`Current goal: ${activeIntent.label}. Tap me to cycle goals.`}
-              className="group relative inline-flex cursor-pointer items-center gap-3 align-middle focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] rounded-lg"
+              aria-label={`Current goal: ${activeGoal.label}. Tap to shuffle another free goal or $0 tool stack.`}
+              className="group relative flex h-[88px] w-[88px] cursor-pointer items-center justify-center rounded-full border border-[#10B981]/40 bg-[#0B0D11]/50 shadow-[0_0_32px_rgba(16,185,129,0.22)] backdrop-blur-xl transition-all duration-200 hover:border-[#10B981] hover:shadow-[0_0_42px_rgba(16,185,129,0.4)] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
             >
-              <span className="relative inline-flex shrink-0 items-center justify-center">
-                <span className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 font-mono text-[11px] font-medium tracking-wider text-[#10B981] uppercase whitespace-nowrap animate-pulse">
-                  TAP ME ↻
-                </span>
-                {ghostHopping && (
-                  <span
-                    key={`ripple-${conduitNonce}`}
-                    aria-hidden="true"
-                    className="ghost-ripple-emit pointer-events-none absolute inset-0 rounded-full border border-[#10B981]"
-                  />
-                )}
-                <GhostMascot
-                  key={`ghost-${conduitNonce}`}
-                  size={48}
-                  hopping={ghostHopping}
+              {ghostHopping && (
+                <span
+                  key={`ripple-${conduitNonce}`}
+                  aria-hidden="true"
+                  className="ghost-ripple-emit pointer-events-none absolute inset-0 rounded-full border border-[#10B981]"
                 />
-              </span>
-
-              <span className="border-b-2 border-[#10B981]/40 pb-0.5 text-[#10B981] transition-all group-hover:border-[#10B981]">
-                {activeIntent.label}
-              </span>
+              )}
+              <GhostMascot
+                key={`ghost-${conduitNonce}`}
+                size={62}
+                hopping={ghostHopping}
+              />
             </button>
+            <span className="mt-2 font-mono text-[10px] tracking-[0.2em] text-[#10B981]/80 uppercase">
+              TAP TO SHUFFLE ↻
+            </span>
+          </div>
 
+          <h1 className="font-display text-center text-[clamp(1.3rem,3.3vw,3.05rem)] font-bold leading-[1.2] tracking-tight text-white sm:whitespace-nowrap">
+            <span>I want to </span>
+            <span className="text-[#10B981] drop-shadow-[0_0_20px_rgba(16,185,129,0.3)]">
+              {activeGoal.label}
+            </span>
             <span> for $0.</span>
           </h1>
 
-          {/* Frameless Bottom-Bordered Custom Goal Input */}
+          {/* Frameless Bottom-Bordered Search Bar */}
           <form
             onSubmit={handleInlineSubmit}
-            className="mx-auto mt-7 max-w-xl"
+            className="mx-auto mt-8 max-w-xl"
           >
-            <div className="flex items-center gap-3 border-b border-white/[0.14] pb-2.5 transition-colors focus-within:border-[#10B981]">
+            <div className="flex items-center gap-3 border-b border-white/[0.16] pb-3 transition-colors focus-within:border-[#10B981]">
               <Search
-                className="h-4 w-4 shrink-0 text-[#9CA3AF]/70"
+                className="h-4 w-4 shrink-0 text-[#9CA3AF]/75"
                 aria-hidden="true"
               />
               <label htmlFor="horizon-goal-input" className="sr-only">
@@ -515,66 +586,34 @@ export default function App() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Or type any goal directly..."
-                className="w-full min-w-0 bg-transparent text-sm text-white placeholder:text-[#9CA3AF]/60 focus:outline-none sm:text-base"
+                placeholder="Tell us what you want to do..."
+                className="w-full min-w-0 bg-transparent text-sm text-white placeholder:text-[#9CA3AF]/65 focus:outline-none sm:text-base"
               />
               {query.trim() ? (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  aria-label="Clear goal"
+                  aria-label="Clear search"
                   className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#9CA3AF] transition-colors hover:text-white"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               ) : (
-                <kbd className="hidden shrink-0 font-mono text-[11px] text-[#9CA3AF]/60 sm:inline-block">
+                <kbd className="hidden shrink-0 font-mono text-[11px] text-[#9CA3AF]/55 sm:inline-block">
                   /
                 </kbd>
               )}
             </div>
           </form>
-
-          {/* 1-Click Goal Match Spotlight */}
-          <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-[#10B981]/30 bg-[#0D1016]/80 p-4 text-left backdrop-blur-xl">
-            <p className="font-mono text-[10px] tracking-widest text-[#10B981] uppercase">
-              Best $0 Match for Your Goal
-            </p>
-            <h3 className="mt-1 font-display text-lg font-bold tracking-tight text-white">
-              {spotlightMatch.name}
-            </h3>
-            <p className="mt-1 line-clamp-2 text-xs text-[#9CA3AF]">
-              {spotlightMatch.purpose}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleSpotlightCopy}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#10B981] transition-colors hover:bg-[#10B981] hover:text-[#06080B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-              >
-                {spotlightCopied ? 'Copied!' : 'Copy Starter Prompt'}
-              </button>
-              <a
-                href={spotlightMatch.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => {
-                  trackLaunch();
-                  showToast(`Launching ${spotlightMatch.name}...`);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-[#0B0D11] transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-              >
-                Open Free Tool ↗
-              </a>
-            </div>
-          </div>
         </section>
 
-        {/* 3. SPATIAL LIVING-TOKEN PROMPT CHAMBER */}
+        {/* 2. ONE UNIFIED HERO FEATURED SPOTLIGHT CARD (ZERO DUPLICATION) */}
         <div className="mt-10 sm:mt-12">
           <ExecutionConsole
             ref={lensRef}
             model={activeTool}
+            activeGoal={activeGoalSpotlight}
+            allModels={dataset.models}
             editablePrompt={editablePrompt}
             activePreset={activePreset}
             isLocking={sonarPulse || sonarShockwave}
@@ -582,55 +621,49 @@ export default function App() {
             onSelectPreset={handleSelectPreset}
             onResetPrompt={() => {
               setActivePreset(null);
-              setEditablePrompt(activeTool.starterPrompt);
+              setEditablePrompt(
+                activeGoalSpotlight?.starterPrompt || activeTool.starterPrompt
+              );
             }}
             onCopyAndLaunch={handleCopyAndLaunch}
+            onLaunchStackStep={handleLaunchStackStep}
             onCopyText={handleCopyText}
             onShareCard={handleShareCard}
           />
         </div>
 
-        {/* 4. SWISS-GRID ARCHITECTURAL BLUEPRINT INDEX */}
+        {/* 3. OUTCOME-DRIVEN DIRECTORY */}
         <section
-          aria-label="Verified free AI architectural index"
-          className="mx-auto mt-14 max-w-6xl"
+          aria-label="Verified free AI directory"
+          className="mx-auto mt-20 max-w-6xl"
         >
-          {/* Radar Pulse — Just Added strip for returning visitors */}
-          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#10B981]/20 bg-[#10B981]/[0.04] px-3.5 py-2.5">
-            <span className="font-mono text-[10.5px] font-semibold tracking-widest text-[#10B981] uppercase">
-              Radar Pulse · Latest Additions
-            </span>
-            <span className="text-[#9CA3AF]/40">·</span>
-            {latestAdditions.slice(0, 3).map((model) => (
-              <button
-                key={model.id}
-                type="button"
-                onClick={() => handleOpenToolDetails(model)}
-                className="inline-flex items-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[#10B981] transition-colors hover:bg-[#10B981] hover:text-[#06080B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-              >
-                {model.name}
-              </button>
-            ))}
-          </div>
-
-          {/* Whisper-Quiet Filter Triggers */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-3.5">
+          {/* Outcome-First Filter Pills */}
+          <div className="flex flex-col gap-4 border-b border-white/[0.07] pb-5 lg:flex-row lg:items-center lg:justify-between">
             <nav
-              aria-label="Filter verified free AI directory"
-              className="flex flex-wrap items-center gap-x-6 gap-y-2"
+              aria-label="Filter AI tools by outcome"
+              className="flex flex-wrap items-center gap-2"
             >
               {INDEX_FILTERS.map((filter) => {
-                const isActive = activeFilter === filter.id;
+                const isActive = !showRecipes && activeFilter === filter.id;
+                const isFeatured = Boolean(filter.featured);
+
                 return (
                   <button
                     key={filter.id}
                     type="button"
                     aria-pressed={isActive}
-                    onClick={() => setActiveFilter(filter.id)}
-                    className={`relative pb-1 font-mono text-xs transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                    onClick={() => {
+                      setShowRecipes(false);
+                      setActiveFilter(filter.id);
+                      setCurrentPage(1);
+                      setShowAllPages(false);
+                    }}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
                       isActive
-                        ? 'font-semibold text-white after:absolute after:inset-x-0 after:-bottom-[15px] after:h-[2px] after:bg-[#10B981]'
-                        : 'text-[#9CA3AF] hover:text-white'
+                        ? 'border-[#10B981] bg-[#10B981] text-[#06080B]'
+                        : isFeatured
+                          ? 'border-[#10B981]/40 bg-[#10B981]/10 text-[#10B981] hover:border-[#10B981]/70 hover:bg-[#10B981]/15'
+                          : 'border-white/[0.1] bg-white/[0.025] text-[#D1D5DB] hover:border-white/25 hover:text-white'
                     }`}
                   >
                     {filter.label}
@@ -640,291 +673,198 @@ export default function App() {
 
               <button
                 type="button"
-                aria-pressed={noSignupOnly}
-                onClick={() => {
-                  setNoSignupOnly((prev) => !prev);
-                  if (activeFilter === 'recipes') {
-                    setActiveFilter('all');
-                  }
-                }}
-                className={`relative inline-flex items-center gap-1.5 pb-1 font-mono text-xs transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
-                  noSignupOnly && activeFilter !== 'recipes'
-                    ? 'font-semibold text-[#10B981] after:absolute after:inset-x-0 after:-bottom-[15px] after:h-[2px] after:bg-[#10B981]'
-                    : 'text-[#9CA3AF] hover:text-white'
+                aria-pressed={showRecipes}
+                onClick={() => setShowRecipes((prev) => !prev)}
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                  showRecipes
+                    ? 'border-[#10B981] bg-[#10B981] text-[#06080B]'
+                    : 'border-white/[0.1] bg-white/[0.025] text-[#9CA3AF] hover:border-white/25 hover:text-white'
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    noSignupOnly ? 'bg-[#10B981]' : 'bg-white/25'
-                  }`}
-                />
-                <span>No Sign-Up</span>
+                $0 Recipes
               </button>
             </nav>
 
-            {activeFilter !== 'recipes' && (
-              <span className="font-mono text-[11px] tabular-nums text-[#9CA3AF]/75">
-                {indexedModels.length} READY
+            {!showRecipes && (
+              <span className="shrink-0 font-mono text-xs tabular-nums text-[#9CA3AF]/75">
+                {indexedModels.length} tools
               </span>
             )}
           </div>
 
-          {activeFilter === 'recipes' ? (
-            <div className="mt-2">
+          {showRecipes ? (
+            <div className="mt-6">
               <RecipesGrid
                 onCopyPrompt={handleCopyText}
                 onLaunchRecipeStep={trackLaunch}
               />
             </div>
           ) : indexedModels.length > 0 ? (
-            <div className="mt-6">
-              {(() => {
-                const flagships = indexedModels.slice(0, 3);
-                const remaining = indexedModels.slice(3);
-
-                return (
-                  <>
-                    {/* Top Tier — 3 Asymmetric Flagship Engines */}
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                      {flagships.map((model, idx) => {
-                        const isActive = activeTool.id === model.id;
-                        const isLiveFree = model.status === 'green';
-                        const isLead = idx === 0;
-                        const colSpanClass =
-                          flagships.length === 1
-                            ? 'lg:col-span-12'
-                            : flagships.length === 2
-                              ? 'lg:col-span-6'
-                              : isLead
-                                ? 'lg:col-span-6'
-                                : 'lg:col-span-3';
-                        const launchUrl = model.affiliateUrl || model.url;
-                        const rankLabel = String(idx + 1).padStart(2, '0');
-
-                        return (
-                          <div
-                            key={model.id}
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => handleSelectRow(model)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                handleSelectRow(model);
-                              }
-                            }}
-                            className={`group flex h-full cursor-pointer flex-col justify-between gap-4 rounded-2xl border bg-[#0D1016]/80 p-6 backdrop-blur-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${colSpanClass} ${
-                              isActive
-                                ? 'border-[#10B981]/60 shadow-[0_0_32px_-10px_rgba(16,185,129,0.35)]'
-                                : 'border-white/10 hover:border-[#10B981]/60'
+            <div className="mt-8 space-y-6">
+              {/* Top Curated Shelf — 3 Spacious Smoked-Glass Outcome Cards */}
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                {flagships.map((model) => {
+                  const freeBadge = getFreeTierBadge(model);
+                  const setupLabel = getSetupBadge(model);
+                  const webReady = isWebReady(model);
+                  return (
+                    <button
+                      key={model.id}
+                      type="button"
+                      onClick={() => setModalModel(model)}
+                      className="group flex h-full w-full flex-col justify-between gap-5 rounded-2xl border border-white/[0.08] border-t-white/[0.15] bg-[#0B0D11]/25 p-6 text-left backdrop-blur-xl transition-all duration-200 hover:border-[#10B981]/45 hover:bg-[#0B0D11]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="font-display text-xl font-bold leading-snug tracking-tight text-white transition-colors group-hover:text-[#10B981]">
+                            {model.name}
+                          </h3>
+                          <span
+                            className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-medium whitespace-nowrap ${
+                              freeBadge.tone === 'emerald'
+                                ? 'border-[#10B981]/30 bg-[#10B981]/[0.09] text-[#10B981]'
+                                : 'border-amber-400/25 bg-amber-400/[0.07] text-amber-300'
                             }`}
                           >
-                            <div>
-                              {/* Top Header + 1-Tap Direct Fire CTA */}
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px] tracking-wider uppercase">
-                                  <span
-                                    className={`h-2 w-2 shrink-0 rounded-full ${
-                                      isLiveFree ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
-                                    }`}
-                                    aria-hidden="true"
-                                  />
-                                  <span className="text-[#9CA3AF]/70 tabular-nums">
-                                    {rankLabel}
-                                  </span>
-                                  <span
-                                    className={
-                                      isLiveFree ? 'text-[#10B981]' : 'text-[#F59E0B]'
-                                    }
-                                  >
-                                    {getTwoWordSpecTag(model)}
-                                  </span>
-                                </div>
+                            {freeBadge.label}
+                          </span>
+                        </div>
 
-                                <a
-                                  href={launchUrl}
-                                  target="_blank"
-                                  rel={
-                                    model.affiliateUrl
-                                      ? 'noopener noreferrer sponsored'
-                                      : 'noopener noreferrer'
-                                  }
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    void copyToClipboard(model.starterPrompt);
-                                    trackLaunch();
-                                    showToast(
-                                      `Prompt copied — launching ${model.name}...`
-                                    );
-                                  }}
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#10B981] transition-colors hover:bg-[#10B981] hover:text-[#06080B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
-                                >
-                                  <span>Copy &amp; Launch</span>
-                                  <ArrowUpRight
-                                    className="h-3 w-3 shrink-0"
-                                    aria-hidden="true"
-                                  />
-                                </a>
-                              </div>
+                        <p className="mt-2.5 text-sm leading-relaxed text-[#CBD5E1]">
+                          {model.purpose}
+                        </p>
+                      </div>
 
-                              {/* Tool Name + Purpose */}
-                              <h3
-                                className={`mt-3 font-display font-bold tracking-tight transition-colors ${
-                                  isLead ? 'text-xl sm:text-2xl' : 'text-lg'
-                                } ${
-                                  isActive
-                                    ? 'text-[#10B981]'
-                                    : 'text-white group-hover:text-[#10B981]'
+                      <div className="space-y-4">
+                        <p className="rounded-xl border border-white/[0.08] bg-[#0B0D11]/30 px-4 py-3 text-xs leading-relaxed text-white/90 backdrop-blur-md">
+                          “{model.starterPrompt}”
+                        </p>
+                        <div className="flex items-center justify-between gap-3 text-xs">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${
+                              webReady
+                                ? 'border-[#10B981]/25 bg-[#10B981]/[0.08] text-[#10B981]'
+                                : 'border-white/[0.1] bg-white/[0.04] text-[#9CA3AF]'
+                            }`}
+                          >
+                            {setupLabel}
+                          </span>
+                          <span className="font-medium text-[#10B981]">
+                            Explore →
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 3-Column Crystal Smoked-Glass Directory Grid + Classic Numbered Pagination */}
+              {visibleModels.length > 0 && (
+                <div
+                  ref={directoryGridRef}
+                  className="scroll-mt-8 space-y-6"
+                >
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {visibleModels.map((model) => (
+                      <ToolCard
+                        key={model.id}
+                        model={model}
+                        onSelect={(selected) => setModalModel(selected)}
+                        onLaunch={(launched) => {
+                          trackLaunch();
+                          showToast(`Opening ${launched.name}...`);
+                        }}
+                      />
+                    ))}
+                  </div>
+
+                  {totalPages > 1 && (
+                    <nav
+                      aria-label="Directory pagination"
+                      className="flex flex-wrap items-center justify-center gap-1.5 pt-2 sm:gap-2"
+                    >
+                      {!showAllPages && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={safePage === 1}
+                            onClick={() => handlePageChange(safePage - 1)}
+                            className="inline-flex h-9 items-center justify-center rounded-xl border border-white/10 bg-[#0B0D11]/25 px-3 font-mono text-xs font-medium text-[#D1D5DB] backdrop-blur-xl transition-all hover:border-[#10B981]/45 hover:bg-[#0B0D11]/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/10 disabled:hover:bg-[#0B0D11]/25 disabled:hover:text-[#D1D5DB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
+                          >
+                            ← Prev
+                          </button>
+
+                          {paginationItems.map((item, idx) =>
+                            item === 'ellipsis' ? (
+                              <span
+                                key={`ellipsis-${idx}`}
+                                aria-hidden="true"
+                                className="inline-flex h-9 w-7 items-center justify-center font-mono text-xs text-[#9CA3AF]"
+                              >
+                                …
+                              </span>
+                            ) : (
+                              <button
+                                key={item}
+                                type="button"
+                                aria-current={
+                                  safePage === item ? 'page' : undefined
+                                }
+                                onClick={() => handlePageChange(item)}
+                                className={`inline-flex h-9 min-w-[36px] items-center justify-center rounded-xl border px-2.5 font-mono text-xs font-medium tabular-nums backdrop-blur-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                                  safePage === item
+                                    ? 'border-[#10B981] bg-[#10B981] text-[#06080B]'
+                                    : 'border-white/10 bg-[#0B0D11]/25 text-[#D1D5DB] hover:border-[#10B981]/45 hover:bg-[#0B0D11]/40 hover:text-white'
                                 }`}
                               >
-                                {model.name}
-                              </h3>
-                              <p className="mt-1.5 line-clamp-2 text-xs text-[#9CA3AF]">
-                                {model.purpose}
-                              </p>
-                              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                                <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] font-medium text-[#9CA3AF]">
-                                  {getUseCaseTag(model)}
-                                </span>
-                                <span
-                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${
-                                    isWebReady(model)
-                                      ? 'border-[#10B981]/30 bg-[#10B981]/[0.07] text-[#10B981]'
-                                      : 'border-white/10 bg-white/[0.04] text-[#9CA3AF]'
-                                  }`}
-                                >
-                                  {getSetupBadge(model)}
-                                </span>
-                              </div>
-                            </div>
+                                {item}
+                              </button>
+                            )
+                          )}
 
-                            {/* Live Monospace Starter-Prompt Preview */}
-                            <div className="rounded-xl border border-white/[0.07] bg-[#06080B]/85 px-3.5 py-2.5">
-                              <p className="mb-1 font-mono text-[9.5px] tracking-widest text-[#9CA3AF]/60 uppercase">
-                                Starter Prompt
-                              </p>
-                              <p className="font-mono text-xs leading-relaxed text-white/85 whitespace-pre-wrap break-words">
-                                {model.starterPrompt}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          <button
+                            type="button"
+                            disabled={safePage === totalPages}
+                            onClick={() => handlePageChange(safePage + 1)}
+                            className="inline-flex h-9 items-center justify-center rounded-xl border border-white/10 bg-[#0B0D11]/25 px-3 font-mono text-xs font-medium text-[#D1D5DB] backdrop-blur-xl transition-all hover:border-[#10B981]/45 hover:bg-[#0B0D11]/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/10 disabled:hover:bg-[#0B0D11]/25 disabled:hover:text-[#D1D5DB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
+                          >
+                            Next →
+                          </button>
+                        </>
+                      )}
 
-                    {/* Lower Tier — Compact Mission Control Telemetry Tiles */}
-                    {remaining.length > 0 && (
-                      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                        {remaining.map((model) => {
-                          const isActive = activeTool.id === model.id;
-                          const isLiveFree = model.status === 'green';
-                          const launchUrl = model.affiliateUrl || model.url;
-
-                          return (
-                            <div
-                              key={model.id}
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => handleSelectRow(model)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  handleSelectRow(model);
-                                }
-                              }}
-                              className={`group flex h-full cursor-pointer items-center justify-between gap-3 rounded-xl border bg-[#0B0E14]/70 p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
-                                isActive
-                                  ? 'border-[#10B981]/60 bg-[#10B981]/[0.06]'
-                                  : 'border-white/10 hover:border-white/20'
-                              }`}
-                            >
-                              <div className="flex min-w-0 items-center gap-2.5">
-                                <span
-                                  className={`h-2 w-2 shrink-0 rounded-full ${
-                                    isLiveFree
-                                      ? 'bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.65)]'
-                                      : 'bg-[#F59E0B] shadow-[0_0_8px_rgba(245,158,11,0.5)]'
-                                  }`}
-                                  aria-hidden="true"
-                                />
-                                <div className="min-w-0">
-                                  <div
-                                    className={`font-display text-sm font-semibold leading-snug tracking-tight transition-colors break-words ${
-                                      isActive
-                                        ? 'text-[#10B981]'
-                                        : 'text-white group-hover:text-[#10B981]'
-                                    }`}
-                                  >
-                                    {model.name}
-                                  </div>
-                                  <div className="mt-0.5 font-mono text-[10px] tracking-wider text-[#9CA3AF]/80 uppercase">
-                                    {getTwoWordSpecTag(model)}
-                                  </div>
-                                  <p className="mt-1 line-clamp-2 text-xs text-[#9CA3AF]">
-                                    {model.purpose}
-                                  </p>
-                                  <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                                    <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] font-medium text-[#9CA3AF]">
-                                      {getUseCaseTag(model)}
-                                    </span>
-                                    <span
-                                      className={`inline-flex items-center rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-medium ${
-                                        isWebReady(model)
-                                          ? 'border-[#10B981]/30 bg-[#10B981]/[0.07] text-[#10B981]'
-                                          : 'border-white/10 bg-white/[0.04] text-[#9CA3AF]'
-                                      }`}
-                                    >
-                                      {getSetupBadge(model)}
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-
-                              <a
-                                href={launchUrl}
-                                target="_blank"
-                                rel={
-                                  model.affiliateUrl
-                                    ? 'noopener noreferrer sponsored'
-                                    : 'noopener noreferrer'
-                                }
-                                aria-label={`Quick launch ${model.name}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void copyToClipboard(model.starterPrompt);
-                                  trackLaunch();
-                                  showToast(
-                                    `Prompt copied — launching ${model.name}...`
-                                  );
-                                }}
-                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[#9CA3AF] opacity-70 transition-all hover:border-[#10B981]/50 hover:text-[#10B981] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
-                              >
-                                <ArrowUpRight
-                                  className="h-3.5 w-3.5"
-                                  aria-hidden="true"
-                                />
-                              </a>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (showAllPages) {
+                            handlePageChange(1);
+                          } else {
+                            setShowAllPages(true);
+                          }
+                        }}
+                        className="ml-1 inline-flex h-9 items-center justify-center rounded-xl border border-white/10 bg-[#0B0D11]/25 px-3.5 font-mono text-xs font-medium text-[#9CA3AF] backdrop-blur-xl transition-all hover:border-[#10B981]/45 hover:bg-[#0B0D11]/40 hover:text-[#10B981] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
+                      >
+                        {showAllPages
+                          ? 'Back to Pages'
+                          : `Show All (${remainingModels.length})`}
+                      </button>
+                    </nav>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
-            <div className="py-12 text-center">
+            <div className="py-16 text-center">
               <p className="text-sm text-[#9CA3AF]">
-                No verified free AIs matched this filter.
+                No verified free tools matched your search or filter.
               </p>
               <button
                 type="button"
                 onClick={() => {
                   setQuery('');
                   setActiveFilter('all');
-                  setNoSignupOnly(false);
+                  setShowRecipes(false);
                 }}
                 className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#10B981] transition-opacity hover:opacity-85"
               >
@@ -935,79 +875,36 @@ export default function App() {
           )}
         </section>
 
-        {/* 5. ZERO-CONTRADICTION SPOTLIGHT STRIP */}
-        <div className="mt-14">
+        {/* Zero-Contradiction Spotlight Strip */}
+        <div className="mt-16">
           <SponsorSlot spotlightTool={spotlightTool} />
         </div>
       </main>
 
-      {/* REAL LIVE UTILIZATION TELEMETRY BAR (ARCHITECTURAL HORIZON CHASSIS) */}
-      <section
-        aria-label="Live freeainexus utilization telemetry"
-        className="px-4 sm:px-6"
-      >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-white/[0.06] py-3.5 font-mono text-[11px] tabular-nums tracking-wider text-[#9CA3AF]">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <span className="inline-flex items-center gap-2">
-              <span
-                className="h-2 w-2 shrink-0 rounded-full bg-[#10B981]"
-                aria-hidden="true"
-              />
-              <span className="font-semibold text-white">
-                {dataset.models.length.toLocaleString()}
-              </span>
-              <span>VERIFIED TOOLS</span>
-            </span>
-
-            <span
-              aria-hidden="true"
-              className="h-3.5 w-px bg-white/[0.1]"
-            />
-
-            <span className="inline-flex items-center gap-2">
-              <span className="font-semibold text-white">
-                {visits && visits > 0 ? visits.toLocaleString() : '140+'}
-              </span>
-              <span>BUILDERS ROUTED</span>
-            </span>
-
-            {launches && launches > 0 && (
-              <>
-                <span
-                  aria-hidden="true"
-                  className="h-3.5 w-px bg-white/[0.1]"
-                />
-
-                <span className="inline-flex items-center gap-2">
-                  <span className="font-semibold text-white">
-                    {launches.toLocaleString()}
-                  </span>
-                  <span>PROMPTS LAUNCHED</span>
-                </span>
-              </>
-            )}
-
-            <span
-              aria-hidden="true"
-              className="h-3.5 w-px bg-white/[0.1]"
-            />
-
-            <span className="inline-flex items-center gap-2">
-              <span className="font-semibold text-white">6H</span>
-              <span>SCAN CYCLE</span>
-            </span>
-          </div>
-
-          <span className="text-[10px] tracking-widest text-[#9CA3AF]/60 uppercase">
-            LIVE TELEMETRY
-          </span>
-        </div>
-      </section>
+      {/* REAL LIVE UTILIZATION TELEMETRY BAR (MISSION-CONTROL INSTRUMENT) */}
+      <LiveTelemetryBar
+        verifiedCount={dataset.models.length}
+        visits={visits}
+        launches={launches}
+        lastChecked={dataset.lastChecked}
+      />
 
       {/* WHISPER-QUIET HORIZON FOOTER */}
       <Footer
         lastChecked={dataset.lastChecked}
         onOpenDoc={(doc) => setActiveComplianceDoc(doc)}
+      />
+
+      {/* Full Tool Detail Modal (opens cleanly from any card) */}
+      <ToolDetailModal
+        model={modalModel}
+        onClose={() => setModalModel(null)}
+        onCopyText={handleCopyText}
+        onShareCard={handleShareCard}
+        onLaunch={(model) => {
+          trackLaunch();
+          showToast(`Opening ${model.name}...`);
+        }}
       />
 
       {/* Interactive Compliance Modal */}

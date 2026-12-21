@@ -65,7 +65,7 @@ export function TopNav({
         <BrandMark size={34} />
         <span className="inline-flex items-baseline font-display text-[21px] leading-none tracking-[-0.045em] lowercase sm:text-[24px]">
           <span className="font-bold text-white">freeai</span>
-          <span className="font-medium text-[#9CA3AF]">nexus.</span>
+          <span className="font-medium text-[#9CA3AF]">nexus</span>
         </span>
       </a>
 
