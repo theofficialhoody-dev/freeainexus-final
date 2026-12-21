@@ -14,7 +14,7 @@ export function Footer({ lastChecked, onOpenDoc }: FooterProps) {
     <footer className="relative z-40 px-4 sm:px-6">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-white/[0.06] py-6 text-xs text-[#9CA3AF] sm:flex-row">
         <p className="font-mono tabular-nums">
-          freeainexus. · Verified {lastChecked}
+          FreeAI Nexus · Verified {lastChecked}
         </p>
 
         <nav

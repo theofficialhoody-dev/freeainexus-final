@@ -34,6 +34,7 @@ const HORIZON_INTENTS: HorizonIntent[] = [
 
 type IndexFilterId =
   | 'all'
+  | 'ai-agents'
   | '100-free'
   | 'open-source'
   | 'visuals'
@@ -42,6 +43,7 @@ type IndexFilterId =
 
 const INDEX_FILTERS: { id: IndexFilterId; label: string }[] = [
   { id: 'all', label: `All (${dataset.models.length})` },
+  { id: 'ai-agents', label: 'AI Agents' },
   { id: '100-free', label: '100% Free Only' },
   { id: 'open-source', label: 'Open Source' },
   { id: 'visuals', label: 'Visuals' },
@@ -213,6 +215,8 @@ export default function App() {
     return searchRanked
       .filter(({ model }) => {
         if (noSignupOnly && !model.noSignup) return false;
+        if (activeFilter === 'ai-agents' && model.category !== 'Coding & Agents')
+          return false;
         if (activeFilter === '100-free' && model.status !== 'green')
           return false;
         if (
@@ -314,13 +318,15 @@ export default function App() {
 
   const handleShareRadar = async () => {
     const categoryScope =
-      activeFilter === 'open-source'
-        ? 'Open Source & Dev'
-        : activeFilter === 'visuals'
-          ? 'Image & Video'
-          : activeFilter === 'audio'
-            ? 'Music & Audio'
-            : 'All';
+      activeFilter === 'ai-agents'
+        ? 'Coding & Agents'
+        : activeFilter === 'open-source'
+          ? 'Open Source & Dev'
+          : activeFilter === 'visuals'
+            ? 'Image & Video'
+            : activeFilter === 'audio'
+              ? 'Music & Audio'
+              : 'All';
     const summary = buildRadarSummary(
       dataset.brandName,
       dataset.tagline,
@@ -386,6 +392,10 @@ export default function App() {
           aria-label="Interactive Ghost Mascot goal selector"
           className="mx-auto max-w-5xl text-center"
         >
+          <p className="mb-5 inline-flex items-center rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-3.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-[#10B981] sm:text-xs">
+            Verified 100% Free AI Tools, Coding Agents &amp; Open-Source
+          </p>
+
           <h1 className="font-display text-[clamp(1.9rem,4.2vw,3.4rem)] font-bold leading-[1.25] tracking-tight text-white text-center">
             <span>I want to </span>
 
