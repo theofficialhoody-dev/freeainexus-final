@@ -1,4 +1,4 @@
-import { Check, RotateCcw, Search, X } from 'lucide-react';
+import { Check, ChevronDown, RotateCcw, Search, X } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { GhostMascot } from './components/BrandLogo';
@@ -6,7 +6,6 @@ import { ComplianceDocId, ComplianceModal } from './components/ComplianceModal';
 import { ExecutionConsole } from './components/ExecutionConsole';
 import { Footer } from './components/Footer';
 import { LiveTelemetryBar } from './components/LiveTelemetryBar';
-import { RecipesGrid } from './components/RecipesGrid';
 import { SponsorSlot } from './components/SponsorSlot';
 import { ToolCard } from './components/ToolCard';
 import { ToolDetailModal } from './components/ToolDetailModal';
@@ -59,10 +58,9 @@ type IndexFilterId =
   | 'write-research'
   | 'build-code'
   | 'images-video'
-  | 'music-voice'
-  | 'open-source'
-  | 'just-added'
-  | 'no-signup';
+  | 'music-voice';
+
+type AttributeFilterId = 'no-signup' | 'open-source' | 'unlimited' | 'just-added';
 
 const INDEX_FILTERS: {
   id: IndexFilterId;
@@ -75,9 +73,13 @@ const INDEX_FILTERS: {
   { id: 'build-code', label: 'Build & Code' },
   { id: 'images-video', label: 'Images & Video' },
   { id: 'music-voice', label: 'Music & Voice' },
-  { id: 'open-source', label: 'Open Source' },
-  { id: 'just-added', label: 'Just Added' },
+];
+
+const ATTRIBUTE_FILTERS: { id: AttributeFilterId; label: string }[] = [
   { id: 'no-signup', label: 'No Sign-Up' },
+  { id: 'open-source', label: 'Open Source' },
+  { id: 'unlimited', label: 'Unlimited $0' },
+  { id: 'just-added', label: 'Just Added' },
 ];
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -112,9 +114,12 @@ export default function App() {
   const [goalIndex, setGoalIndex] = useState(0);
   const [useGoalSpotlight, setUseGoalSpotlight] = useState(true);
   const [activeFilter, setActiveFilter] = useState<IndexFilterId>('all');
+  const [activeAttributes, setActiveAttributes] = useState<Set<AttributeFilterId>>(
+    () => new Set<AttributeFilterId>()
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [showAllPages, setShowAllPages] = useState(false);
-  const [showRecipes, setShowRecipes] = useState(false);
   const [alertIndex, setAlertIndex] = useState(0);
 
   const initialGoal = goalDeck[0] ?? HUMAN_GOALS[0];
@@ -146,6 +151,7 @@ export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
   const directoryGridRef = useRef<HTMLDivElement>(null);
+  const filtersPopoverRef = useRef<HTMLDivElement>(null);
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
   const conduitTimerRef = useRef<number | null>(null);
@@ -261,7 +267,30 @@ export default function App() {
   useEffect(() => {
     setCurrentPage(1);
     setShowAllPages(false);
-  }, [query, activeFilter]);
+  }, [query, activeFilter, activeAttributes]);
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        filtersPopoverRef.current &&
+        !filtersPopoverRef.current.contains(e.target as Node)
+      ) {
+        setFiltersOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setFiltersOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [filtersOpen]);
 
   const latestAdditions = useMemo(() => {
     if (!hasLoadedKnown || knownIds.size === 0) {
@@ -275,34 +304,63 @@ export default function App() {
   const indexedModels = useMemo(() => {
     const filtered = searchRanked
       .filter(({ model }) => {
-        if (activeFilter === 'beginner-basics') return isWebReady(model);
-        if (activeFilter === 'write-research') {
-          return model.category === 'Chat & Research';
+        if (activeFilter === 'beginner-basics' && !isWebReady(model)) {
+          return false;
         }
-        if (activeFilter === 'build-code') {
-          return model.category === 'Coding & Agents';
+        if (
+          activeFilter === 'write-research' &&
+          model.category !== 'Chat & Research'
+        ) {
+          return false;
         }
-        if (activeFilter === 'images-video') {
-          return model.category === 'Image & Video';
+        if (
+          activeFilter === 'build-code' &&
+          model.category !== 'Coding & Agents'
+        ) {
+          return false;
         }
-        if (activeFilter === 'music-voice') {
-          return model.category === 'Music & Audio';
+        if (
+          activeFilter === 'images-video' &&
+          model.category !== 'Image & Video'
+        ) {
+          return false;
         }
-        if (activeFilter === 'open-source') {
-          return model.category === 'Open Source & Dev';
+        if (
+          activeFilter === 'music-voice' &&
+          model.category !== 'Music & Audio'
+        ) {
+          return false;
         }
-        if (activeFilter === 'just-added') {
-          return latestAdditions.some((m) => m.id === model.id);
+
+        if (activeAttributes.has('no-signup') && !model.noSignup) {
+          return false;
         }
-        if (activeFilter === 'no-signup') {
-          return Boolean(model.noSignup);
+        if (
+          activeAttributes.has('open-source') &&
+          model.category !== 'Open Source & Dev'
+        ) {
+          return false;
         }
+        if (activeAttributes.has('unlimited') && model.status !== 'green') {
+          return false;
+        }
+        if (
+          activeAttributes.has('just-added') &&
+          !latestAdditions.some((m) => m.id === model.id)
+        ) {
+          return false;
+        }
+
         return true;
       })
       .map(({ model }) => model);
 
     // Curate top 3 everyday browser picks for All and Beginner Basics
-    if ((activeFilter === 'all' || activeFilter === 'beginner-basics') && !query.trim()) {
+    if (
+      (activeFilter === 'all' || activeFilter === 'beginner-basics') &&
+      activeAttributes.size === 0 &&
+      !query.trim()
+    ) {
       const priority =
         activeFilter === 'all'
           ? ['notebooklm', 'google-gemini-web', 'perplexity-free']
@@ -325,7 +383,7 @@ export default function App() {
     }
 
     return filtered;
-  }, [searchRanked, activeFilter, latestAdditions, query]);
+  }, [searchRanked, activeFilter, activeAttributes, latestAdditions, query]);
 
   const activeTool: RadarModel = useMemo(() => {
     return (
@@ -422,7 +480,7 @@ export default function App() {
     const categoryScope =
       activeFilter === 'build-code'
         ? 'Coding & Agents'
-        : activeFilter === 'open-source'
+        : activeAttributes.has('open-source')
           ? 'Open Source & Dev'
           : activeFilter === 'write-research'
             ? 'Chat & Research'
@@ -637,14 +695,14 @@ export default function App() {
           aria-label="Verified free AI directory"
           className="mx-auto mt-20 max-w-6xl"
         >
-          {/* Outcome-First Filter Pills */}
-          <div className="flex flex-col gap-4 border-b border-white/[0.07] pb-5 lg:flex-row lg:items-center lg:justify-between">
+          {/* Clean 1-Row Primary Filter Bar + Smoked-Glass Filters Popover */}
+          <div className="relative z-20 flex flex-col gap-3 border-b border-white/[0.07] pb-5 lg:flex-row lg:items-center lg:justify-between">
             <nav
               aria-label="Filter AI tools by outcome"
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-wrap items-center gap-2 lg:flex-nowrap"
             >
               {INDEX_FILTERS.map((filter) => {
-                const isActive = !showRecipes && activeFilter === filter.id;
+                const isActive = activeFilter === filter.id;
                 const isFeatured = Boolean(filter.featured);
 
                 return (
@@ -653,12 +711,11 @@ export default function App() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => {
-                      setShowRecipes(false);
                       setActiveFilter(filter.id);
                       setCurrentPage(1);
                       setShowAllPages(false);
                     }}
-                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                    className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
                       isActive
                         ? 'border-[#10B981] bg-[#10B981] text-[#06080B]'
                         : isFeatured
@@ -670,36 +727,103 @@ export default function App() {
                   </button>
                 );
               })}
-
-              <button
-                type="button"
-                aria-pressed={showRecipes}
-                onClick={() => setShowRecipes((prev) => !prev)}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
-                  showRecipes
-                    ? 'border-[#10B981] bg-[#10B981] text-[#06080B]'
-                    : 'border-white/[0.1] bg-white/[0.025] text-[#9CA3AF] hover:border-white/25 hover:text-white'
-                }`}
-              >
-                $0 Recipes
-              </button>
             </nav>
 
-            {!showRecipes && (
+            <div className="flex shrink-0 items-center justify-between gap-3 lg:justify-end">
+              <div ref={filtersPopoverRef} className="relative">
+                <button
+                  type="button"
+                  aria-expanded={filtersOpen}
+                  aria-haspopup="true"
+                  onClick={() => setFiltersOpen((prev) => !prev)}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap backdrop-blur-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                    activeAttributes.size > 0 || filtersOpen
+                      ? 'border-[#10B981]/45 bg-[#0B0D11]/45 text-white'
+                      : 'border-white/[0.1] bg-[#0B0D11]/25 text-[#D1D5DB] hover:border-white/25 hover:bg-[#0B0D11]/40 hover:text-white'
+                  }`}
+                >
+                  {activeAttributes.size > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.85)]"
+                    />
+                  )}
+                  <span>Filters</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 text-[#9CA3AF] transition-transform duration-150 ${
+                      filtersOpen ? 'rotate-180 text-[#10B981]' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {filtersOpen && (
+                  <div
+                    role="group"
+                    aria-label="Additional filter options"
+                    className="support-popover-enter absolute left-0 top-full z-40 mt-2 w-52 rounded-2xl border border-white/15 bg-[#0D1016]/95 p-2 shadow-[0_20px_50px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl lg:left-auto lg:right-0"
+                  >
+                    <div className="space-y-1">
+                      {ATTRIBUTE_FILTERS.map((attr) => {
+                        const checked = activeAttributes.has(attr.id);
+                        return (
+                          <button
+                            key={attr.id}
+                            type="button"
+                            aria-pressed={checked}
+                            onClick={() => {
+                              setActiveAttributes((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(attr.id)) {
+                                  next.delete(attr.id);
+                                } else {
+                                  next.add(attr.id);
+                                }
+                                return next;
+                              });
+                            }}
+                            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                              checked
+                                ? 'bg-[#10B981]/15 text-[#10B981]'
+                                : 'text-[#D1D5DB] hover:bg-white/[0.06] hover:text-white'
+                            }`}
+                          >
+                            <span>{attr.label}</span>
+                            <span
+                              aria-hidden="true"
+                              className={`flex h-4 w-4 items-center justify-center rounded border transition-colors ${
+                                checked
+                                  ? 'border-[#10B981] bg-[#10B981] text-[#06080B]'
+                                  : 'border-white/20 bg-transparent'
+                              }`}
+                            >
+                              {checked && <Check className="h-3 w-3 stroke-[3]" />}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {activeAttributes.size > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveAttributes(new Set())}
+                        className="mt-2 w-full border-t border-white/[0.08] px-3 pt-2 pb-1 text-center font-mono text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-[#10B981]"
+                      >
+                        Clear Filters
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <span className="shrink-0 font-mono text-xs tabular-nums text-[#9CA3AF]/75">
                 {indexedModels.length} tools
               </span>
-            )}
+            </div>
           </div>
 
-          {showRecipes ? (
-            <div className="mt-6">
-              <RecipesGrid
-                onCopyPrompt={handleCopyText}
-                onLaunchRecipeStep={trackLaunch}
-              />
-            </div>
-          ) : indexedModels.length > 0 ? (
+          {indexedModels.length > 0 ? (
             <div className="mt-8 space-y-6">
               {/* Top Curated Shelf — 3 Spacious Smoked-Glass Outcome Cards */}
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -864,7 +988,7 @@ export default function App() {
                 onClick={() => {
                   setQuery('');
                   setActiveFilter('all');
-                  setShowRecipes(false);
+                  setActiveAttributes(new Set());
                 }}
                 className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#10B981] transition-opacity hover:opacity-85"
               >

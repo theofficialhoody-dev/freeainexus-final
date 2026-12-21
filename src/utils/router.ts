@@ -221,16 +221,16 @@ export function getOutcomeCategoryLabel(model: RadarModel): string {
 }
 
 export function getAccessIndicator(model: RadarModel): {
-  label: 'No Sign-Up' | '100% Free' | 'Free Tier';
+  label: '$0 No Sign-Up' | '$0 Unlimited' | '$0 Free Tier';
   isUnlimited: boolean;
 } {
   if (model.noSignup) {
-    return { label: 'No Sign-Up', isUnlimited: true };
+    return { label: '$0 No Sign-Up', isUnlimited: true };
   }
   if (model.status === 'green') {
-    return { label: '100% Free', isUnlimited: true };
+    return { label: '$0 Unlimited', isUnlimited: true };
   }
-  return { label: 'Free Tier', isUnlimited: false };
+  return { label: '$0 Free Tier', isUnlimited: false };
 }
 
 export function getFreeTierBadge(model: RadarModel): {
@@ -238,22 +238,12 @@ export function getFreeTierBadge(model: RadarModel): {
   tone: 'emerald' | 'amber';
 } {
   if (model.noSignup) {
-    return { label: 'No Sign-Up', tone: 'emerald' };
+    return { label: '$0 No Sign-Up', tone: 'emerald' };
   }
   if (model.status === 'green') {
-    return { label: '100% Free', tone: 'emerald' };
+    return { label: '$0 Unlimited', tone: 'emerald' };
   }
-  const reality = model.freeReality.toUpperCase();
-  if (reality.includes('/DAY') || reality.includes('DAILY')) {
-    return { label: 'Daily Cap', tone: 'amber' };
-  }
-  if (reality.includes('/WK') || reality.includes('WEEKLY')) {
-    return { label: 'Weekly Cap', tone: 'amber' };
-  }
-  if (reality.includes('/MO') || reality.includes('MONTHLY')) {
-    return { label: 'Monthly Cap', tone: 'amber' };
-  }
-  return { label: 'Free Tier', tone: 'amber' };
+  return { label: '$0 Free Tier', tone: 'amber' };
 }
 
 export function getUseCaseTag(model: RadarModel): string {
