@@ -74,7 +74,7 @@ export function AmbientRadarField({
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden"
+      className="pointer-events-none fixed inset-x-0 top-[76px] bottom-0 z-0 flex items-center justify-center overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0%,black_64px,black_100%)]"
     >
       {/* Subtle radial emerald aura */}
       <div

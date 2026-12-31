@@ -23,7 +23,7 @@ import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { ToolDetail } from './pages/ToolDetail';
 import { RadarDataset, RadarModel } from './types/radar';
-import { AppLink, navigateTo, normalizePathname } from './utils/navigation';
+import { AppLink, normalizePathname } from './utils/navigation';
 import { buildRadarSummary, isWebReady, routeModels } from './utils/router';
 import {
   applyDocumentMeta,
@@ -172,7 +172,6 @@ export default function App({ initialPath }: AppProps) {
   const [runsLocallyOnly, setRunsLocallyOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [showAllPages, setShowAllPages] = useState(false);
-  const [alertIndex, setAlertIndex] = useState(0);
   const [sonarPulse, setSonarPulse] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [mascotCelebrating, setMascotCelebrating] = useState(false);
@@ -963,26 +962,8 @@ export default function App({ initialPath }: AppProps) {
       {/* Top Navigation */}
       <TopNav
         brandName={dataset.brandName}
-        verifiedCount={dataset.models.length}
         currentPath={currentPath}
-        alerts={dataset.paywallAlerts}
-        activeAlertIndex={alertIndex}
         justShared={justShared}
-        onNextAlert={() =>
-          setAlertIndex((prev) => (prev + 1) % dataset.paywallAlerts.length)
-        }
-        onSelectAlertTarget={(toolName) => {
-          if (currentPath !== '/') {
-            navigateTo('/');
-          }
-          setActiveWorkflow(null);
-          setCopiedWorkflowPrompt(false);
-          setActiveCategory('all');
-          setNoSignupOnly(false);
-          setRunsLocallyOnly(false);
-          setQuery(toolName);
-          triggerSonarPulse();
-        }}
         onShareStatus={handleShareRadar}
       />
 

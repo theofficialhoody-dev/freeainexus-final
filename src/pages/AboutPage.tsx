@@ -115,6 +115,36 @@ export function AboutPage({ verifiedCount, lastChecked }: AboutPageProps) {
           paid trial.
         </p>
 
+        <h2 className="pt-2 font-display text-2xl font-bold tracking-tight text-white">
+          Built With $0 Tools From This Index
+        </h2>
+        <p>
+          FreeAI Nexus isn&apos;t just a directory—it eats its own cooking. The
+          site itself was designed, coded, and deployed on a $0 budget using
+          free tools indexed right here, including{' '}
+          <AppLink
+            href="/tool/google-ai-studio"
+            className="text-[#10B981] underline underline-offset-4 hover:text-emerald-300"
+          >
+            Google AI Studio
+          </AppLink>{' '}
+          for prototyping and prompt testing,{' '}
+          <AppLink
+            href="/tool/freebuff"
+            className="text-[#10B981] underline underline-offset-4 hover:text-emerald-300"
+          >
+            Freebuff
+          </AppLink>{' '}
+          for rapid repository edits and refactoring, and{' '}
+          <AppLink
+            href="/tool/cloudflare-workers-ai"
+            className="text-[#10B981] underline underline-offset-4 hover:text-emerald-300"
+          >
+            Cloudflare
+          </AppLink>{' '}
+          for global edge hosting and analytics.
+        </p>
+
         <div className="flex flex-wrap gap-3 pt-4">
           <AppLink
             href="/guides"

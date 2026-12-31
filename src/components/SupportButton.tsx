@@ -110,7 +110,7 @@ export function SupportButton({ placement = 'header' }: SupportButtonProps) {
                   id={titleId}
                   className="font-display text-sm font-bold tracking-tight text-white"
                 >
-                  Keep freeainexus. free
+                  Keep freeainexus free
                 </h3>
               </div>
 
