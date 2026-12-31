@@ -252,6 +252,7 @@ export default function App({ initialPath }: AppProps) {
         }
         if (activeWorkflow || query.trim()) {
           setActiveWorkflow(null);
+          setCopiedWorkflowPrompt(false);
           setQuery('');
         }
       }
@@ -264,7 +265,7 @@ export default function App({ initialPath }: AppProps) {
   useEffect(() => {
     setCurrentPage(1);
     setShowAllPages(false);
-  }, [query, activeWorkflow, activeCategory, noSignupOnly, runsLocallyOnly]);
+  }, [query, activeCategory, noSignupOnly, runsLocallyOnly]);
 
   const workflowStepModels = useMemo(() => {
     if (!activeWorkflow) return [];
@@ -279,13 +280,11 @@ export default function App({ initialPath }: AppProps) {
   }, [activeWorkflow]);
 
   const searchRanked = useMemo(() => {
-    return routeModels(dataset.models, activeWorkflow ? '' : query);
-  }, [query, activeWorkflow]);
+    return routeModels(dataset.models, query);
+  }, [query]);
 
   const filteredModels = useMemo(() => {
-    const baseModels = activeWorkflow
-      ? workflowStepModels.map((entry) => entry.model)
-      : searchRanked.map(({ model }) => model);
+    const baseModels = searchRanked.map(({ model }) => model);
 
     const filtered = baseModels.filter((model) => {
       if (activeCategory === 'beginner' && model.isBeginnerPick !== true) {
@@ -325,7 +324,6 @@ export default function App({ initialPath }: AppProps) {
     });
 
     if (
-      !activeWorkflow &&
       (activeCategory === 'all' || activeCategory === 'beginner') &&
       !noSignupOnly &&
       !runsLocallyOnly &&
@@ -344,15 +342,7 @@ export default function App({ initialPath }: AppProps) {
     }
 
     return filtered;
-  }, [
-    activeWorkflow,
-    workflowStepModels,
-    searchRanked,
-    activeCategory,
-    noSignupOnly,
-    runsLocallyOnly,
-    query,
-  ]);
+  }, [searchRanked, activeCategory, noSignupOnly, runsLocallyOnly, query]);
 
   const totalPages = Math.max(
     1,
@@ -369,7 +359,6 @@ export default function App({ initialPath }: AppProps) {
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
-    Boolean(activeWorkflow) ||
     activeCategory !== 'all' ||
     noSignupOnly ||
     runsLocallyOnly;
@@ -384,10 +373,34 @@ export default function App({ initialPath }: AppProps) {
   };
 
   const handleClearSearch = () => {
-    setActiveWorkflow(null);
-    setCopiedWorkflowPrompt(false);
     setQuery('');
     inputRef.current?.focus();
+  };
+
+  const handleCloseWorkflow = () => {
+    setActiveWorkflow(null);
+    setCopiedWorkflowPrompt(false);
+  };
+
+  const handleCategorySelect = (catId: CategoryFilterId) => {
+    setQuery('');
+    setActiveWorkflow(null);
+    setCopiedWorkflowPrompt(false);
+    setActiveCategory(catId);
+  };
+
+  const handleToggleNoSignup = () => {
+    setQuery('');
+    setActiveWorkflow(null);
+    setCopiedWorkflowPrompt(false);
+    setNoSignupOnly((prev) => !prev);
+  };
+
+  const handleToggleRunsLocally = () => {
+    setQuery('');
+    setActiveWorkflow(null);
+    setCopiedWorkflowPrompt(false);
+    setRunsLocallyOnly((prev) => !prev);
   };
 
   const handleShuffleWorkflow = () => {
@@ -417,12 +430,8 @@ export default function App({ initialPath }: AppProps) {
       workflowIdxRef.current = altIdx;
     }
 
-    setActiveCategory('all');
-    setNoSignupOnly(false);
-    setRunsLocallyOnly(false);
     setCopiedWorkflowPrompt(false);
     setActiveWorkflow(next);
-    setQuery(next.label);
     triggerSonarPulse();
     triggerMascotCelebrate();
   };
@@ -668,35 +677,49 @@ export default function App({ initialPath }: AppProps) {
             </div>
           </form>
 
-          {/* Compact Single-Row Smoked-Glass Workflow Bar (when shuffled) OR 4 Intent Pills */}
+          {/* Compact Smoked-Glass Workflow Tray (when shuffled) — keeps all 76 tools visible below */}
           {activeWorkflow ? (
             <div
               role="region"
               aria-label={`${activeWorkflow.label} tool workflow`}
-              className="mx-auto mt-4 flex max-w-4xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-500/25 bg-[#0B0D11]/55 px-4 py-2.5 text-xs shadow-[0_12px_36px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl sm:flex-nowrap"
+              className="mx-auto mt-4 flex max-w-4xl flex-col gap-2 rounded-2xl border border-emerald-500/25 bg-[#0B0D11]/55 px-4 py-3 text-left text-xs shadow-[0_12px_36px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             >
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-left">
-                {workflowStepModels.map(({ step, model }, idx) => (
-                  <span
-                    key={`${activeWorkflow.id}-${model.id}`}
-                    className="inline-flex items-center gap-2 whitespace-nowrap"
-                  >
-                    {idx > 0 && (
-                      <span aria-hidden="true" className="text-emerald-400/70">
-                        →
-                      </span>
-                    )}
-                    <AppLink
-                      href={`/tool/${getToolSlug(model)}`}
-                      className="inline-flex items-center gap-1.5 rounded-md font-medium text-white transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+                <span className="shrink-0 font-display text-[13px] font-semibold tracking-tight text-white">
+                  {activeWorkflow.label}
+                </span>
+
+                <span
+                  aria-hidden="true"
+                  className="hidden h-3.5 w-px shrink-0 bg-white/15 sm:inline-block"
+                />
+
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  {workflowStepModels.map(({ model }, idx) => (
+                    <span
+                      key={`${activeWorkflow.id}-${model.id}`}
+                      className="inline-flex items-center gap-2 whitespace-nowrap"
                     >
-                      <span className="font-mono text-[11px] tabular-nums text-emerald-400">
-                        {idx + 1}.
-                      </span>
-                      <span>{model.name}</span>
-                    </AppLink>
-                  </span>
-                ))}
+                      {idx > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="text-emerald-400/70"
+                        >
+                          →
+                        </span>
+                      )}
+                      <AppLink
+                        href={`/tool/${getToolSlug(model)}`}
+                        className="inline-flex items-center gap-1 rounded-md font-medium text-[#E5E7EB] transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                      >
+                        <span className="font-mono text-[11px] tabular-nums text-emerald-400">
+                          {idx + 1}.
+                        </span>
+                        <span>{model.name}</span>
+                      </AppLink>
+                    </span>
+                  ))}
+                </div>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
@@ -719,10 +742,10 @@ export default function App({ initialPath }: AppProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={handleClearSearch}
+                  onClick={handleCloseWorkflow}
                   className="cursor-pointer rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-[#9CA3AF] transition-colors hover:border-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
                 >
-                  Clear
+                  Close
                 </button>
               </div>
             </div>
@@ -769,7 +792,7 @@ export default function App({ initialPath }: AppProps) {
                     key={cat.id}
                     type="button"
                     aria-pressed={isActive}
-                    onClick={() => setActiveCategory(cat.id)}
+                    onClick={() => handleCategorySelect(cat.id)}
                     className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
                       isActive
                         ? 'border-[#10B981]/30 bg-[#10B981]/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
@@ -790,7 +813,7 @@ export default function App({ initialPath }: AppProps) {
               <button
                 type="button"
                 aria-pressed={noSignupOnly}
-                onClick={() => setNoSignupOnly((prev) => !prev)}
+                onClick={handleToggleNoSignup}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
                   noSignupOnly
                     ? 'border-[#10B981]/50 bg-[#10B981]/[0.18] text-white shadow-[0_0_16px_rgba(16,185,129,0.24),inset_0_1px_0_rgba(255,255,255,0.1)]'
@@ -809,7 +832,7 @@ export default function App({ initialPath }: AppProps) {
               <button
                 type="button"
                 aria-pressed={runsLocallyOnly}
-                onClick={() => setRunsLocallyOnly((prev) => !prev)}
+                onClick={handleToggleRunsLocally}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
                   runsLocallyOnly
                     ? 'border-[#10B981]/50 bg-[#10B981]/[0.18] text-white shadow-[0_0_16px_rgba(16,185,129,0.24),inset_0_1px_0_rgba(255,255,255,0.1)]'
