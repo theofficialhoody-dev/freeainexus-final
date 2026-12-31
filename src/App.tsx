@@ -49,6 +49,19 @@ import {
 
 const dataset = rawModelsData as RadarDataset;
 
+const BEGINNER_LABELS: Record<string, string> = {
+  'duck-ai': 'Private chat, no account needed',
+  kontiki: 'Instant chat that wipes on command',
+  'google-gemini-web': 'Google’s everyday helper',
+  'chatgpt-free': 'The most popular chat helper',
+  'claude-free': 'Long-document writing helper',
+  'deepseek-chat': 'Step-by-step thinking helper',
+  'perplexity-free': 'Research with live sources',
+  notebooklm: 'Study and summarize your files',
+  'microsoft-designer': 'Make images from a sentence',
+  'ideogram-free': 'Posters and text in images',
+};
+
 const ITEMS_PER_PAGE = 12;
 
 function getPaginationItems(
@@ -786,7 +799,7 @@ export default function App({ initialPath }: AppProps) {
               >
                 <div>
                   <h2 className="font-display text-lg font-bold tracking-tight text-white sm:text-xl">
-                    New to AI? Start Here (Zero-Setup Picks)
+                    👋 New to AI? Start Here (Zero-Setup Picks)
                   </h2>
                   <p className="mt-0.5 text-xs text-[#9CA3AF] sm:text-sm">
                     Friendly, plain-English tools you can open right in your
@@ -823,6 +836,9 @@ export default function App({ initialPath }: AppProps) {
                             </span>
                           )}
                         </div>
+                        <p className="text-[13px] font-medium leading-snug text-[#10B981]">
+                          {BEGINNER_LABELS[model.id] || 'Plain-English browser pick'}
+                        </p>
                         <p className="text-xs leading-relaxed text-[#CBD5E1] sm:text-[13px]">
                           {model.purpose}
                         </p>
