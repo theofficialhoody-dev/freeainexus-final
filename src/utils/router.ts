@@ -79,22 +79,35 @@ export function routeModels(models: RadarModel[], query: string): RankedModel[] 
     const categoryLower = model.category.toLowerCase();
     const purposeLower = model.purpose.toLowerCase();
     const freeLower = model.freeReality.toLowerCase();
+    const overviewLower = (model.overview || '').toLowerCase();
+    const bestForLower = (model.bestFor || [])
+      .map((u) => `${u.title} ${u.tip}`)
+      .join(' ')
+      .toLowerCase();
 
     const directNameMatch = nameLower.includes(trimmed);
     if (directNameMatch) {
       score += 50;
+    } else if (purposeLower.includes(trimmed) || bestForLower.includes(trimmed)) {
+      score += 30;
     }
 
     for (const token of effectiveTokens) {
       if (nameLower.includes(token)) score += 22;
       if (model.keywords.some((kw) => kw.includes(token) || token.includes(kw)))
         score += 18;
-      if (purposeLower.includes(token)) score += 12;
+      if (purposeLower.includes(token)) score += 14;
+      if (bestForLower.includes(token)) score += 11;
       if (categoryLower.includes(token) || freeLower.includes(token)) score += 8;
+      if (overviewLower.includes(token)) score += 6;
     }
 
     if (score > 0) {
-      scored.push({ model, score, directNameMatch });
+      scored.push({
+        model,
+        score,
+        directNameMatch,
+      });
     }
   }
 
@@ -244,6 +257,39 @@ export function getFreeTierBadge(model: RadarModel): {
     return { label: '$0 Unlimited', tone: 'emerald' };
   }
   return { label: '$0 Free Tier', tone: 'amber' };
+}
+
+export function getFrictionlessBadge(model: RadarModel): {
+  label: '$0 · Local' | '$0 · No Sign-Up' | '$0 Unlimited' | '$0 Free Tier';
+  tone: 'emerald' | 'muted';
+} {
+  if (model.runsLocally) {
+    return { label: '$0 · Local', tone: 'emerald' };
+  }
+  if (model.noSignup) {
+    return { label: '$0 · No Sign-Up', tone: 'emerald' };
+  }
+  if (model.status === 'green') {
+    return { label: '$0 Unlimited', tone: 'emerald' };
+  }
+  return { label: '$0 Free Tier', tone: 'muted' };
+}
+
+export function getShortCategoryLabel(model: RadarModel): string {
+  switch (model.category) {
+    case 'Chat & Research':
+      return 'Write & Research';
+    case 'Coding & Agents':
+      return 'Code';
+    case 'Image & Video':
+      return 'Images';
+    case 'Music & Audio':
+      return 'Audio';
+    case 'Open Source & Dev':
+      return 'Open Source';
+    default:
+      return model.category;
+  }
 }
 
 export function getUseCaseTag(model: RadarModel): string {

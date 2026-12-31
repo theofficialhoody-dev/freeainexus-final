@@ -115,6 +115,15 @@
   background-color: rgba(16, 185, 129, 0.45);
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes ghost-hop {
   0% {
     transform: translateY(0) scale(1);
