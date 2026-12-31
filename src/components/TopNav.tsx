@@ -1,5 +1,6 @@
 import { Check, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { EDITORIAL_GUIDES } from '../data/guides';
 import { PaywallAlert } from '../types/radar';
 import { AppLink } from '../utils/navigation';
 import { BrandMark } from './BrandLogo';
@@ -89,18 +90,30 @@ export function TopNav({
         <nav aria-label="Primary navigation" className="flex items-center gap-1">
           {NAV_LINKS.map((link) => {
             const active = isNavActive(link.href);
+            const isGuides = link.href === '/guides';
             return (
               <AppLink
                 key={link.href}
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:text-[13px] ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:text-[13px] ${
                   active
                     ? 'bg-white/[0.08] text-white'
-                    : 'text-[#9CA3AF] hover:bg-white/[0.04] hover:text-white'
+                    : isGuides
+                      ? 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15 hover:text-emerald-200'
+                      : 'text-[#9CA3AF] hover:bg-white/[0.04] hover:text-white'
                 }`}
               >
-                {link.label}
+                <span>{link.label}</span>
+                {isGuides && (
+                  <span
+                    className={`font-mono text-[10px] tabular-nums ${
+                      active ? 'text-emerald-400' : 'text-emerald-400/90'
+                    }`}
+                  >
+                    · {EDITORIAL_GUIDES.length}
+                  </span>
+                )}
               </AppLink>
             );
           })}

@@ -1,4 +1,4 @@
-import { Check, Search, X } from 'lucide-react';
+import { Check, Copy, Lock, Search, X, Zap } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { Footer } from './components/Footer';
@@ -6,6 +6,12 @@ import { LiveTelemetryBar } from './components/LiveTelemetryBar';
 import { ToolCard } from './components/ToolCard';
 import { TopNav } from './components/TopNav';
 import { getGuideBySlug } from './data/guides';
+import {
+  HumanGoal,
+  HumanGoalStep,
+  SHUFFLE_WORKFLOWS,
+  shuffleGoals,
+} from './data/humanGoals';
 import rawModelsData from './data/models.json';
 import { useLiveMetrics } from './hooks/useLiveMetrics';
 import { AboutPage } from './pages/AboutPage';
@@ -16,9 +22,16 @@ import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { ToolDetail } from './pages/ToolDetail';
 import { RadarDataset, RadarModel } from './types/radar';
-import { navigateTo, normalizePathname } from './utils/navigation';
-import { buildRadarSummary, routeModels } from './utils/router';
-import { applyDocumentMeta, getRouteMeta, getToolBySlug } from './utils/seo';
+import { AppLink, navigateTo, normalizePathname } from './utils/navigation';
+import { buildRadarSummary, isWebReady, routeModels } from './utils/router';
+import {
+  applyDocumentMeta,
+  getRouteMeta,
+  getToolBySlug,
+  getToolSlug,
+} from './utils/seo';
+
+type ShuffleWorkflow = HumanGoal & { steps: HumanGoalStep[] };
 
 const dataset = rawModelsData as RadarDataset;
 
@@ -50,16 +63,18 @@ const CATEGORY_FILTERS: { id: CategoryFilterId; label: string }[] = [
 
 const DEFAULT_PRIORITY_IDS = [
   'notebooklm',
+  'duck-ai',
+  'deepseek-chat',
+  'perplexity-free',
+  'ideogram-free',
+  'google-ai-studio',
   'google-gemini-web',
   'kontiki',
-  'perplexity-free',
-  'duck-ai',
   'claude-free',
   'chatgpt-free',
-  'deepseek-chat',
-  'ideogram-free',
+  'microsoft-designer',
+  'google-whisk-imagefx',
   'freebuff',
-  'google-ai-studio',
   'cline-openrouter-free',
 ];
 
@@ -147,6 +162,10 @@ export default function App({ initialPath }: AppProps) {
   });
 
   const [query, setQuery] = useState('');
+  const [activeWorkflow, setActiveWorkflow] = useState<ShuffleWorkflow | null>(
+    null
+  );
+  const [copiedWorkflowPrompt, setCopiedWorkflowPrompt] = useState(false);
   const [activeCategory, setActiveCategory] = useState<CategoryFilterId>('all');
   const [noSignupOnly, setNoSignupOnly] = useState(false);
   const [runsLocallyOnly, setRunsLocallyOnly] = useState(false);
@@ -163,6 +182,9 @@ export default function App({ initialPath }: AppProps) {
   const directoryGridRef = useRef<HTMLDivElement>(null);
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
+  const workflowDeckRef = useRef<ShuffleWorkflow[]>(SHUFFLE_WORKFLOWS);
+  const workflowIdxRef = useRef<number>(-1);
+  const deckInitializedRef = useRef<boolean>(false);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -213,7 +235,8 @@ export default function App({ initialPath }: AppProps) {
         if (isTyping) {
           (document.activeElement as HTMLElement)?.blur();
         }
-        if (query.trim()) {
+        if (activeWorkflow || query.trim()) {
+          setActiveWorkflow(null);
           setQuery('');
         }
       }
@@ -221,58 +244,73 @@ export default function App({ initialPath }: AppProps) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentPath, query]);
+  }, [currentPath, query, activeWorkflow]);
 
   useEffect(() => {
     setCurrentPage(1);
     setShowAllPages(false);
-  }, [query, activeCategory, noSignupOnly, runsLocallyOnly]);
+  }, [query, activeWorkflow, activeCategory, noSignupOnly, runsLocallyOnly]);
+
+  const workflowStepModels = useMemo(() => {
+    if (!activeWorkflow) return [];
+    return activeWorkflow.steps
+      .map((step) => {
+        const model = dataset.models.find((m) => m.id === step.toolId);
+        return model ? { step, model } : null;
+      })
+      .filter((entry): entry is { step: HumanGoalStep; model: RadarModel } =>
+        Boolean(entry)
+      );
+  }, [activeWorkflow]);
 
   const searchRanked = useMemo(() => {
-    return routeModels(dataset.models, query);
-  }, [query]);
+    return routeModels(dataset.models, activeWorkflow ? '' : query);
+  }, [query, activeWorkflow]);
 
   const filteredModels = useMemo(() => {
-    const filtered = searchRanked
-      .filter(({ model }) => {
-        if (activeCategory === 'beginner' && model.isBeginnerPick !== true) {
-          return false;
-        }
-        if (
-          activeCategory === 'write' &&
-          model.category !== 'Chat & Research'
-        ) {
-          return false;
-        }
-        if (
-          activeCategory === 'code' &&
-          model.category !== 'Coding & Agents'
-        ) {
-          return false;
-        }
-        if (
-          activeCategory === 'images' &&
-          model.category !== 'Image & Video'
-        ) {
-          return false;
-        }
-        if (
-          activeCategory === 'audio' &&
-          model.category !== 'Music & Audio'
-        ) {
-          return false;
-        }
-        if (noSignupOnly && model.noSignup !== true) {
-          return false;
-        }
-        if (runsLocallyOnly && model.runsLocally !== true) {
-          return false;
-        }
-        return true;
-      })
-      .map(({ model }) => model);
+    const baseModels = activeWorkflow
+      ? workflowStepModels.map((entry) => entry.model)
+      : searchRanked.map(({ model }) => model);
+
+    const filtered = baseModels.filter((model) => {
+      if (activeCategory === 'beginner' && model.isBeginnerPick !== true) {
+        return false;
+      }
+      if (
+        activeCategory === 'write' &&
+        model.category !== 'Chat & Research'
+      ) {
+        return false;
+      }
+      if (
+        activeCategory === 'code' &&
+        model.category !== 'Coding & Agents'
+      ) {
+        return false;
+      }
+      if (
+        activeCategory === 'images' &&
+        model.category !== 'Image & Video'
+      ) {
+        return false;
+      }
+      if (
+        activeCategory === 'audio' &&
+        model.category !== 'Music & Audio'
+      ) {
+        return false;
+      }
+      if (noSignupOnly && model.noSignup !== true) {
+        return false;
+      }
+      if (runsLocallyOnly && model.runsLocally !== true) {
+        return false;
+      }
+      return true;
+    });
 
     if (
+      !activeWorkflow &&
       (activeCategory === 'all' || activeCategory === 'beginner') &&
       !noSignupOnly &&
       !runsLocallyOnly &&
@@ -282,14 +320,24 @@ export default function App({ initialPath }: AppProps) {
         const ai = DEFAULT_PRIORITY_IDS.indexOf(a.id);
         const bi = DEFAULT_PRIORITY_IDS.indexOf(b.id);
         if (ai !== -1 || bi !== -1) {
-          return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+          return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
         }
-        return 0;
+        const aWeb = isWebReady(a) ? 0 : 1;
+        const bWeb = isWebReady(b) ? 0 : 1;
+        return aWeb - bWeb;
       });
     }
 
     return filtered;
-  }, [searchRanked, activeCategory, noSignupOnly, runsLocallyOnly, query]);
+  }, [
+    activeWorkflow,
+    workflowStepModels,
+    searchRanked,
+    activeCategory,
+    noSignupOnly,
+    runsLocallyOnly,
+    query,
+  ]);
 
   const totalPages = Math.max(
     1,
@@ -306,18 +354,74 @@ export default function App({ initialPath }: AppProps) {
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
+    Boolean(activeWorkflow) ||
     activeCategory !== 'all' ||
     noSignupOnly ||
     runsLocallyOnly;
 
   const resetAllFilters = () => {
+    setActiveWorkflow(null);
+    setCopiedWorkflowPrompt(false);
     setQuery('');
     setActiveCategory('all');
     setNoSignupOnly(false);
     setRunsLocallyOnly(false);
   };
 
+  const handleClearSearch = () => {
+    setActiveWorkflow(null);
+    setCopiedWorkflowPrompt(false);
+    setQuery('');
+    inputRef.current?.focus();
+  };
+
+  const handleShuffleWorkflow = () => {
+    const lastId = activeWorkflow?.id;
+    if (!deckInitializedRef.current) {
+      workflowDeckRef.current = shuffleGoals(
+        SHUFFLE_WORKFLOWS,
+        lastId
+      ) as ShuffleWorkflow[];
+      workflowIdxRef.current = 0;
+      deckInitializedRef.current = true;
+    } else {
+      workflowIdxRef.current += 1;
+      if (workflowIdxRef.current >= workflowDeckRef.current.length) {
+        workflowDeckRef.current = shuffleGoals(
+          SHUFFLE_WORKFLOWS,
+          lastId
+        ) as ShuffleWorkflow[];
+        workflowIdxRef.current = 0;
+      }
+    }
+
+    let next = workflowDeckRef.current[workflowIdxRef.current];
+    if (lastId && next.id === lastId && workflowDeckRef.current.length > 1) {
+      const altIdx = (workflowIdxRef.current + 1) % workflowDeckRef.current.length;
+      next = workflowDeckRef.current[altIdx];
+      workflowIdxRef.current = altIdx;
+    }
+
+    setActiveCategory('all');
+    setNoSignupOnly(false);
+    setRunsLocallyOnly(false);
+    setCopiedWorkflowPrompt(false);
+    setActiveWorkflow(next);
+    setQuery(next.label);
+    triggerSonarPulse();
+  };
+
+  const handleCopyWorkflowPrompt = async () => {
+    if (!activeWorkflow) return;
+    await copyToClipboard(activeWorkflow.starterPrompt);
+    setCopiedWorkflowPrompt(true);
+    showToast(`Starter prompt copied for "${activeWorkflow.label}".`);
+    window.setTimeout(() => setCopiedWorkflowPrompt(false), 1800);
+  };
+
   const handleIntentSelect = (intent: string) => {
+    setActiveWorkflow(null);
+    setCopiedWorkflowPrompt(false);
     if (query.trim().toLowerCase() === intent.toLowerCase()) {
       setQuery('');
       return;
@@ -463,12 +567,12 @@ export default function App({ initialPath }: AppProps) {
             {formattedAuditDate}
           </p>
 
-          {/* Oversized Smoked-Glass Search Bar */}
+          {/* Oversized Smoked-Glass Search Bar with Built-In ↻ Shuffle */}
           <form
             onSubmit={handleSearchSubmit}
             className="mx-auto mt-8 max-w-2xl"
           >
-            <div className="flex h-14 items-center gap-3.5 rounded-2xl border border-white/[0.12] bg-[#0B0D11]/55 px-5 shadow-[0_18px_50px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl transition-all duration-200 focus-within:border-[#10B981]/50 focus-within:bg-[#0B0D11]/70 focus-within:shadow-[0_20px_56px_rgba(0,0,0,0.55),0_0_0_1px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.12)] sm:h-[60px]">
+            <div className="flex h-14 items-center gap-2.5 rounded-2xl border border-white/[0.12] bg-[#0B0D11]/55 pl-5 pr-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl transition-all duration-200 focus-within:border-[#10B981]/50 focus-within:bg-[#0B0D11]/70 focus-within:shadow-[0_20px_56px_rgba(0,0,0,0.55),0_0_0_1px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.12)] sm:h-[60px] sm:gap-3">
               <Search
                 className="h-5 w-5 shrink-0 text-[#9CA3AF]/80"
                 aria-hidden="true"
@@ -481,52 +585,127 @@ export default function App({ initialPath }: AppProps) {
                 id="intent-search-input"
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  if (activeWorkflow) {
+                    setActiveWorkflow(null);
+                    setCopiedWorkflowPrompt(false);
+                  }
+                  setQuery(e.target.value);
+                }}
                 placeholder="Describe a task — summarize a PDF, edit audio, write code..."
                 className="w-full min-w-0 bg-transparent text-[15px] text-white placeholder:text-[#9CA3AF]/65 focus:outline-none sm:text-base"
               />
-              {query.trim() ? (
+
+              <div className="flex shrink-0 items-center gap-2">
+                {query.trim() ? (
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    aria-label="Clear search"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[#CBD5E1] transition-colors hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <kbd className="hidden shrink-0 rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-[#9CA3AF]/70 sm:inline-block">
+                    /
+                  </kbd>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => {
-                    setQuery('');
-                    inputRef.current?.focus();
-                  }}
-                  aria-label="Clear search"
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[#CBD5E1] transition-colors hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                  onClick={handleShuffleWorkflow}
+                  aria-label="Shuffle an inspiring free AI goal and tool workflow"
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-emerald-400 transition-all duration-150 hover:bg-emerald-500/25 hover:text-emerald-300 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span aria-hidden="true">↻</span>
+                  <span>Shuffle</span>
                 </button>
-              ) : (
-                <kbd className="hidden shrink-0 rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-[#9CA3AF]/70 sm:inline-block">
-                  /
-                </kbd>
-              )}
+              </div>
             </div>
           </form>
 
-          {/* 4 Single-Tap Intent Pills */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {INTENT_PILLS.map((intent) => {
-              const isSelected =
-                query.trim().toLowerCase() === intent.toLowerCase();
-              return (
+          {/* Compact Single-Row Smoked-Glass Workflow Bar (when shuffled) OR 4 Intent Pills */}
+          {activeWorkflow ? (
+            <div
+              role="region"
+              aria-label={`${activeWorkflow.label} tool workflow`}
+              className="mx-auto mt-4 flex max-w-4xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-500/25 bg-[#0B0D11]/55 px-4 py-2.5 text-xs shadow-[0_12px_36px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl sm:flex-nowrap"
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-left">
+                {workflowStepModels.map(({ step, model }, idx) => (
+                  <span
+                    key={`${activeWorkflow.id}-${model.id}`}
+                    className="inline-flex items-center gap-2 whitespace-nowrap"
+                  >
+                    {idx > 0 && (
+                      <span aria-hidden="true" className="text-emerald-400/70">
+                        →
+                      </span>
+                    )}
+                    <AppLink
+                      href={`/tool/${getToolSlug(model)}`}
+                      className="inline-flex items-center gap-1.5 rounded-md font-medium text-white transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                    >
+                      <span className="font-mono text-[11px] tabular-nums text-emerald-400">
+                        {idx + 1}.
+                      </span>
+                      <span>{model.name}</span>
+                    </AppLink>
+                  </span>
+                ))}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
                 <button
-                  key={intent}
                   type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => handleIntentSelect(intent)}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
-                    isSelected
-                      ? 'border-[#10B981]/35 bg-[#10B981]/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                      : 'border-white/[0.08] bg-[#0B0D11]/35 text-[#9CA3AF] backdrop-blur-md hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white'
-                  }`}
+                  onClick={handleCopyWorkflowPrompt}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-emerald-300 transition-colors hover:bg-emerald-500/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
                 >
-                  {intent}
+                  {copiedWorkflowPrompt ? (
+                    <>
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      <span>Copy Starter Prompt</span>
+                    </>
+                  )}
                 </button>
-              );
-            })}
-          </div>
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="cursor-pointer rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-[#9CA3AF] transition-colors hover:border-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {INTENT_PILLS.map((intent) => {
+                const isSelected =
+                  query.trim().toLowerCase() === intent.toLowerCase();
+                return (
+                  <button
+                    key={intent}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleIntentSelect(intent)}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
+                      isSelected
+                        ? 'border-[#10B981]/35 bg-[#10B981]/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                        : 'border-white/[0.08] bg-[#0B0D11]/35 text-[#9CA3AF] backdrop-blur-md hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white'
+                    }`}
+                  >
+                    {intent}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* 2. Unified Control Dock + Hardware-Clean 3-Column Tool Grid */}
@@ -538,7 +717,7 @@ export default function App({ initialPath }: AppProps) {
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-2xl border border-white/[0.08] bg-[#0B0D11]/40 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl">
             <nav
               aria-label="Filter tools by category"
-              className="flex shrink-0 items-center gap-1"
+              className="mr-1 flex shrink-0 items-center gap-1 border-r border-white/10 pr-3"
             >
               {CATEGORY_FILTERS.map((cat) => {
                 const isActive = activeCategory === cat.id;
@@ -560,40 +739,47 @@ export default function App({ initialPath }: AppProps) {
               })}
             </nav>
 
-            <span
-              aria-hidden="true"
-              className="mx-1.5 h-5 w-px shrink-0 bg-white/[0.1]"
-            />
-
             <div
               role="group"
               aria-label="Quick access filters"
-              className="flex shrink-0 items-center gap-1"
+              className="flex shrink-0 items-center gap-2 pl-1"
             >
               <button
                 type="button"
                 aria-pressed={noSignupOnly}
                 onClick={() => setNoSignupOnly((prev) => !prev)}
-                className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
                   noSignupOnly
-                    ? 'border-[#10B981]/30 bg-[#10B981]/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                    : 'border-transparent bg-transparent text-[#9CA3AF] hover:bg-white/[0.04] hover:text-white'
+                    ? 'border-[#10B981]/50 bg-[#10B981]/[0.18] text-white shadow-[0_0_16px_rgba(16,185,129,0.24),inset_0_1px_0_rgba(255,255,255,0.1)]'
+                    : 'border-white/[0.14] bg-white/[0.04] text-[#CBD5E1] hover:border-[#10B981]/40 hover:bg-white/[0.07] hover:text-white'
                 }`}
               >
-                No Sign-Up
+                <Zap
+                  className={`h-3.5 w-3.5 ${
+                    noSignupOnly ? 'text-emerald-300' : 'text-[#10B981]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>No Sign-Up</span>
               </button>
 
               <button
                 type="button"
                 aria-pressed={runsLocallyOnly}
                 onClick={() => setRunsLocallyOnly((prev) => !prev)}
-                className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
                   runsLocallyOnly
-                    ? 'border-[#10B981]/30 bg-[#10B981]/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                    : 'border-transparent bg-transparent text-[#9CA3AF] hover:bg-white/[0.04] hover:text-white'
+                    ? 'border-[#10B981]/50 bg-[#10B981]/[0.18] text-white shadow-[0_0_16px_rgba(16,185,129,0.24),inset_0_1px_0_rgba(255,255,255,0.1)]'
+                    : 'border-white/[0.14] bg-white/[0.04] text-[#CBD5E1] hover:border-[#10B981]/40 hover:bg-white/[0.07] hover:text-white'
                 }`}
               >
-                Runs Locally
+                <Lock
+                  className={`h-3.5 w-3.5 ${
+                    runsLocallyOnly ? 'text-emerald-300' : 'text-emerald-400/90'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>Runs Locally</span>
               </button>
             </div>
 
@@ -740,6 +926,8 @@ export default function App({ initialPath }: AppProps) {
           if (currentPath !== '/') {
             navigateTo('/');
           }
+          setActiveWorkflow(null);
+          setCopiedWorkflowPrompt(false);
           setActiveCategory('all');
           setNoSignupOnly(false);
           setRunsLocallyOnly(false);
