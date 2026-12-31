@@ -1,6 +1,7 @@
 import { Check, Copy, Lock, Search, X, Zap } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
+import { GhostMascot } from './components/BrandLogo';
 import { Footer } from './components/Footer';
 import { LiveTelemetryBar } from './components/LiveTelemetryBar';
 import { ToolCard } from './components/ToolCard';
@@ -173,6 +174,9 @@ export default function App({ initialPath }: AppProps) {
   const [showAllPages, setShowAllPages] = useState(false);
   const [alertIndex, setAlertIndex] = useState(0);
   const [sonarPulse, setSonarPulse] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [mascotCelebrating, setMascotCelebrating] = useState(false);
+  const [mascotNonce, setMascotNonce] = useState(0);
   const [justShared, setJustShared] = useState(false);
   const [toastText, setToastText] = useState<string | null>(null);
 
@@ -182,6 +186,7 @@ export default function App({ initialPath }: AppProps) {
   const directoryGridRef = useRef<HTMLDivElement>(null);
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
+  const mascotTimerRef = useRef<number | null>(null);
   const workflowDeckRef = useRef<ShuffleWorkflow[]>(SHUFFLE_WORKFLOWS);
   const workflowIdxRef = useRef<number>(-1);
   const deckInitializedRef = useRef<boolean>(false);
@@ -216,6 +221,17 @@ export default function App({ initialPath }: AppProps) {
     pulseTimerRef.current = window.setTimeout(() => {
       setSonarPulse(false);
     }, 450);
+  };
+
+  const triggerMascotCelebrate = () => {
+    setMascotNonce((prev) => prev + 1);
+    setMascotCelebrating(true);
+    if (mascotTimerRef.current) {
+      window.clearTimeout(mascotTimerRef.current);
+    }
+    mascotTimerRef.current = window.setTimeout(() => {
+      setMascotCelebrating(false);
+    }, 720);
   };
 
   // `/` focuses search bar on homepage, `Esc` blurs or clears
@@ -409,12 +425,14 @@ export default function App({ initialPath }: AppProps) {
     setActiveWorkflow(next);
     setQuery(next.label);
     triggerSonarPulse();
+    triggerMascotCelebrate();
   };
 
   const handleCopyWorkflowPrompt = async () => {
     if (!activeWorkflow) return;
     await copyToClipboard(activeWorkflow.starterPrompt);
     setCopiedWorkflowPrompt(true);
+    triggerMascotCelebrate();
     showToast(`Starter prompt copied for "${activeWorkflow.label}".`);
     window.setTimeout(() => setCopiedWorkflowPrompt(false), 1800);
   };
@@ -567,12 +585,41 @@ export default function App({ initialPath }: AppProps) {
             {formattedAuditDate}
           </p>
 
-          {/* Oversized Smoked-Glass Search Bar with Built-In ↻ Shuffle */}
+          {/* Oversized Smoked-Glass Search Bar with Built-In ↻ Shuffle & Perched Ghost Mascot */}
           <form
             onSubmit={handleSearchSubmit}
-            className="mx-auto mt-8 max-w-2xl"
+            className="relative mx-auto mt-8 max-w-2xl"
           >
-            <div className="flex h-14 items-center gap-2.5 rounded-2xl border border-white/[0.12] bg-[#0B0D11]/55 pl-5 pr-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl transition-all duration-200 focus-within:border-[#10B981]/50 focus-within:bg-[#0B0D11]/70 focus-within:shadow-[0_20px_56px_rgba(0,0,0,0.55),0_0_0_1px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.12)] sm:h-[60px] sm:gap-3">
+            {/* Original Animated "Little Guy" Mascot — perched on top-left lip (zero extra vertical height) */}
+            <button
+              type="button"
+              onClick={handleShuffleWorkflow}
+              aria-label="FreeAI Nexus mascot — click to shuffle a free AI goal"
+              className="group absolute -top-[30px] left-5 z-20 flex h-[38px] w-[38px] cursor-pointer items-end justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/80"
+            >
+              {mascotCelebrating && (
+                <span
+                  key={`mascot-ring-${mascotNonce}`}
+                  aria-hidden="true"
+                  className="ghost-ripple-emit pointer-events-none absolute inset-1 rounded-full border border-emerald-400/70"
+                />
+              )}
+              <GhostMascot
+                key={mascotCelebrating ? `mascot-${mascotNonce}` : 'mascot-idle'}
+                size={38}
+                idle={!mascotCelebrating}
+                celebrating={mascotCelebrating}
+                lookX={
+                  isSearchFocused || query.length > 0
+                    ? -2 + (Math.min(query.length, 32) / 32) * 5.6
+                    : 0
+                }
+                lookY={isSearchFocused || query.length > 0 ? 1.0 : 0}
+                className="drop-shadow-[0_4px_12px_rgba(16,185,129,0.28)]"
+              />
+            </button>
+
+            <div className="relative z-10 flex h-14 items-center gap-2.5 rounded-2xl border border-white/[0.12] bg-[#0B0D11]/55 pl-5 pr-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl transition-all duration-200 focus-within:border-[#10B981]/50 focus-within:bg-[#0B0D11]/70 focus-within:shadow-[0_20px_56px_rgba(0,0,0,0.55),0_0_0_1px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.12)] sm:h-[60px] sm:gap-3">
               <Search
                 className="h-5 w-5 shrink-0 text-[#9CA3AF]/80"
                 aria-hidden="true"
@@ -585,6 +632,8 @@ export default function App({ initialPath }: AppProps) {
                 id="intent-search-input"
                 type="text"
                 value={query}
+                onFocus={() => setIsSearchFocused(true)}
+                onBlur={() => setIsSearchFocused(false)}
                 onChange={(e) => {
                   if (activeWorkflow) {
                     setActiveWorkflow(null);

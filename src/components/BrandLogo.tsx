@@ -138,14 +138,32 @@ export function BrandMark({ size = 40, className = '' }: BrandMarkProps) {
 interface GhostMascotProps {
   size?: number;
   hopping?: boolean;
+  celebrating?: boolean;
+  idle?: boolean;
+  lookX?: number;
+  lookY?: number;
   className?: string;
 }
 
 export function GhostMascot({
   size = 48,
   hopping = false,
+  celebrating = false,
+  idle = false,
+  lookX = 0,
+  lookY = 0,
   className = '',
 }: GhostMascotProps) {
+  const stateClass = celebrating
+    ? 'ghost-celebrate-active'
+    : hopping
+      ? 'ghost-hop-active'
+      : idle
+        ? 'ghost-breathe'
+        : '';
+
+  const visorColor = celebrating ? '#34D399' : '#10B981';
+
   return (
     <svg
       width={size}
@@ -154,9 +172,7 @@ export function GhostMascot({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className={`shrink-0 overflow-visible transition-transform duration-200 group-hover:scale-110 ${
-        hopping ? 'ghost-hop-active' : ''
-      } ${className}`}
+      className={`shrink-0 overflow-visible transition-transform duration-200 group-hover:scale-105 ${stateClass} ${className}`}
     >
       <path
         d="M12.8 22.3C12.8 16.22 17.81 11.3 24 11.3C30.19 11.3 35.2 16.22 35.2 22.3V28.3C35.2 30.4 33.2 31.3 30.6 31.3C27.7 31.3 25.9 32.3 24.85 33.7C24.42 34.25 23.58 34.25 23.15 33.7C22.1 32.3 20.3 31.3 17.4 31.3C14.8 31.3 12.8 30.4 12.8 28.3V22.3Z"
@@ -165,13 +181,20 @@ export function GhostMascot({
       <rect x="10.8" y="19.6" width="2.2" height="5.5" rx="1.1" fill="#FFFFFF" />
       <rect x="35.0" y="19.6" width="2.2" height="5.5" rx="1.1" fill="#FFFFFF" />
       <rect x="15.2" y="19.7" width="17.6" height="8.6" rx="4.3" fill="#0B0D11" />
-      <circle
-        cx="24"
-        cy="24"
-        r="3.15"
-        fill="#10B981"
-        className="ghost-visor"
-      />
+      <g
+        style={{
+          transform: `translate(${lookX}px, ${lookY}px)`,
+          transition: 'transform 160ms cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+      >
+        <circle
+          cx="24"
+          cy="24"
+          r={celebrating ? 3.45 : 3.15}
+          fill={visorColor}
+          className={`ghost-visor ${idle && !celebrating && !hopping ? 'ghost-idle-blink' : ''}`}
+        />
+      </g>
     </svg>
   );
 }
