@@ -22,15 +22,40 @@
   "models": [
     {
       "id": "freebuff",
+      "slug": "freebuff",
       "name": "Freebuff",
       "category": "Coding & Agents",
       "purpose": "Best for autonomous terminal coding agents and repo-wide edits with zero subscription.",
       "freeReality": "100% FREE • UNLIMITED • NO CARD",
       "status": "green",
       "statusText": "100% Free • Unlimited",
+      "lastVerified": "Verified Dec 31, 2026",
       "url": "https://freebuff.com",
       "actionType": "copy-setup",
       "noSignup": true,
+      "runsLocally": true,
+      "isBeginnerPick": false,
+      "overview": "Freebuff is a lightweight, terminal-native AI coding agent designed to plan, write, and refactor real software repositories without locking you behind a $20 monthly seat or an expiring credit meter. Launched as a direct response to subscription fatigue across AI IDEs, it runs right from your project folder via a single command and inspects your existing file structure before proposing clean, multi-file edits.\n\nInstead of copying snippets back and forth between a browser tab and your editor, Freebuff reads relevant source files, coordinates changes across components and tests, and presents diffs you can review before accepting. Because execution happens inside your own local workspace, your normal build scripts, Git history, and environment setup stay completely under your control.\n\nWhat makes Freebuff stand out inside a crowded agent market is its commitment to removing financial friction for solo builders, students, and open-source maintainers. While other tools advertise a generous trial only to throttle heavy refactors mid-week, Freebuff focuses on dependable, zero-card access so you can ship prototypes, squash bugs, and experiment freely from day one.",
+      "freeTierDetails": "Completely $0 with no credit card required and no recurring subscription. Unlimited local agent runs for personal, educational, and commercial software projects—you keep full ownership of every line of code generated inside your repository. No watermarks apply to source output; standard fair-use anti-abuse rate pacing may apply during peak cloud inference traffic.",
+      "bestFor": [
+        {
+          "title": "Shipping Weekend Web Apps",
+          "tip": "Start with a short one-paragraph spec describing your folder layout and target behavior so the agent creates clean, modular files on the first pass."
+        },
+        {
+          "title": "Multi-File Refactoring & Cleanup",
+          "tip": "Commit your current working state in Git before launching a broad refactor so you can inspect diffs clearly and revert any unwanted change in seconds."
+        },
+        {
+          "title": "Debugging Unfamiliar Repositories",
+          "tip": "Paste the exact compiler or runtime error message along with the command you ran so Freebuff traces the real root cause instead of guessing."
+        }
+      ],
+      "limitations": [
+        "Requires Node.js installed locally and basic comfort running a command in your terminal—not a zero-setup browser toy.",
+        "Peak-hour model latency can fluctuate depending on free inference queue load compared with dedicated paid API endpoints.",
+        "Like any autonomous coding agent, generated changes should always be reviewed with Git diff and verified with tests before production deployment."
+      ],
       "starterPrompt": "Help me build a clean, simple personal habit tracker webpage I can open right in my browser.",
       "setupSnippet": "npx freebuff",
       "keywords": [
@@ -54,15 +79,40 @@
     },
     {
       "id": "google-ai-studio",
+      "slug": "google-ai-studio",
       "name": "Google AI Studio",
       "category": "Coding & Agents",
       "purpose": "Best for 1M-token context coding, prompt prototyping, and free Gemini API keys.",
       "freeReality": "100% FREE • NO CARD • FREE API",
       "status": "green",
       "statusText": "100% Free • No Card",
+      "lastVerified": "Verified Dec 31, 2026",
       "url": "https://aistudio.google.com",
       "actionType": "copy-setup",
       "noSignup": false,
+      "runsLocally": false,
+      "isBeginnerPick": true,
+      "overview": "Google AI Studio is Google's official browser workspace for testing Gemini models, analyzing massive documents, and exporting production-ready code without attaching a billing card. Even if you are brand new to AI, its clean web interface feels approachable: drop in a PDF, video, image, or entire spreadsheet, type a plain-English question, and receive grounded answers in seconds.\n\nUnder the hood, the platform exposes the full frontier context window—up to a million tokens or more on flagship Gemini variants—meaning you can paste entire codebases, book-length manuals, or long meeting transcripts without chopping them into tiny chunks. Built-in controls let you tweak tone, structure responses as clean JSON, or enable live Search grounding when you want up-to-date citations.\n\nDevelopers appreciate that every prompt tested in the browser converts into a copyable snippet and pairs with a genuinely free Gemini API key tier. For everyday users and hobbyists alike, it bridges beginner-friendly experimentation and real software building under one roof at zero upfront cost.",
+      "freeTierDetails": "Free $0 web access and a no-card Gemini API free tier governed by per-minute and daily request quotas (exact RPM/RPD caps vary by model generation). Zero watermarks on text or code output; commercial prototyping is allowed under Google API terms, though free-tier prompts may be used by Google to improve models unless upgraded to a paid billing tier.",
+      "bestFor": [
+        {
+          "title": "Summarizing Long Manuals & PDFs",
+          "tip": "Upload the entire PDF at once and ask for a bulleted summary organized by page or section number so every claim is easy to double-check."
+        },
+        {
+          "title": "Prototyping AI Features for Free",
+          "tip": "Test system instructions and structured JSON output in the browser first, then click 'Get code' to export clean starter code for your app."
+        },
+        {
+          "title": "Analyzing Images, Audio & Short Video",
+          "tip": "Ask specific, time-bound questions—like listing every step shown on screen—to get far sharper multimodal answers than broad prompts."
+        }
+      ],
+      "limitations": [
+        "Requires signing in with a standard Google account; anonymous guest sessions are not supported.",
+        "On the free API tier, submitted prompts and outputs may be reviewed to improve Google's services, so avoid pasting confidential client data or secrets.",
+        "Heavy automated workloads will encounter per-minute and daily rate limits that reset periodically."
+      ],
       "starterPrompt": "Turn this messy article into 5 clear bullet points and highlight the main takeaway I should remember.",
       "setupSnippet": "npm install @google/genai && export GEMINI_API_KEY=\"your_free_ai_studio_key\"",
       "keywords": [
@@ -81,15 +131,40 @@
     },
     {
       "id": "cline-openrouter-free",
+      "slug": "cline-openrouter-free",
       "name": "Cline + OpenRouter",
       "category": "Coding & Agents",
       "purpose": "Best for open-source VS Code agent workflows powered by ':free' frontier API models.",
       "freeReality": "OPEN SOURCE • :FREE API MODELS",
       "status": "green",
       "statusText": "Open Source • Free",
+      "lastVerified": "Verified Dec 31, 2026",
       "url": "https://cline.bot",
       "actionType": "copy-setup",
       "noSignup": false,
+      "runsLocally": false,
+      "isBeginnerPick": false,
+      "overview": "Cline paired with OpenRouter's free model catalog gives developers an open-source, Cursor-caliber coding agent directly inside VS Code without committing to a recurring IDE subscription. Cline itself is a transparent Apache-2.0 extension that lives in your sidebar, plans multi-step edits, creates files, runs terminal commands with your explicit approval, and inspects browser console output when debugging UI bugs.\n\nBy selecting OpenRouter as your API provider and choosing any model ending in the `:free` suffix—such as strong Llama, Qwen, or DeepSeek open-weights models—you bypass monthly platform markups completely. You retain full visibility into every tool call, token count, and diff before a single line lands on disk, which makes the workflow dramatically safer than opaque autopilot tools.\n\nBecause the extension is model-agnostic, you can switch between free reasoning models for architecture planning and faster lightweight models for quick edits in two clicks. If you ever want complete privacy later, the exact same Cline interface also plugs into local Ollama servers.",
+      "freeTierDetails": "Cline is 100% free and open source (Apache 2.0) with no seat fee or commercial-use restrictions on code you write. OpenRouter provides zero-cost access to `:free`-tagged models with no credit card required, subject to modest daily request and per-minute rate limits (typically 20 RPM and capped daily requests depending on account balance). No watermarks apply to generated code.",
+      "bestFor": [
+        {
+          "title": "Human-in-the-Loop VS Code Edits",
+          "tip": "Keep approval prompts enabled for terminal commands and file deletions so you stay in full control of every automated step."
+        },
+        {
+          "title": "Zero-Subscription Model Switching",
+          "tip": "Start with a high-context `:free` model to map out your task, then switch to a smaller `:free` model for quick typo fixes to conserve daily requests."
+        },
+        {
+          "title": "Privacy-First Local Upgrades",
+          "tip": "Once comfortable with Cline's workflow, point its provider dropdown at Ollama or LM Studio to code completely offline with zero rate caps."
+        }
+      ],
+      "limitations": [
+        "Initial setup requires installing VS Code, adding the Cline extension, and creating a free OpenRouter account to generate an API key.",
+        "Free `:free` models enforce stricter requests-per-minute and daily caps that can slow down large multi-file agent loops.",
+        "Free-tier providers on OpenRouter may log prompts depending on their individual policies, so avoid sending sensitive production secrets."
+      ],
       "starterPrompt": "Explain this topic to me like I'm a complete beginner, using one simple real-life example.",
       "setupSnippet": "code --install-extension saoudrizwan.claude-dev\n# Provider: OpenRouter -> Model: meta-llama/llama-3.3-70b-instruct:free",
       "keywords": [
@@ -1849,6 +1924,110 @@
         "offline",
         "desktop",
         "open source"
+      ]
+    },
+    {
+      "id": "kontiki",
+      "slug": "kontiki",
+      "name": "Kontiki",
+      "category": "Chat & Research",
+      "purpose": "Browser-based free AI chat supporting models like DeepSeek and Qwen with zero sign-up and instant self-destruct chat wipe.",
+      "freeReality": "100% FREE • NO SIGN-UP • SELF-DESTRUCT CHAT",
+      "status": "green",
+      "statusText": "100% Free • No Sign-Up",
+      "lastVerified": "Verified Dec 31, 2026",
+      "url": "https://kontiki.chat",
+      "actionType": "share-status",
+      "noSignup": true,
+      "runsLocally": false,
+      "isBeginnerPick": true,
+      "overview": "Kontiki is a streamlined, browser-based free AI chat interface built for people who want quick answers from strong open-weights models like DeepSeek and Qwen without handing over an email address, phone number, or credit card. Opening the site drops you straight into a clean conversation box—no onboarding tour, no cookie-gated workspace, and no lingering profile history tied to your identity.\n\nIts signature feature is an instant self-destruct chat wipe control that clears your active session cleanly with a single click, making it ideal for quick brainstorming, travel planning, drafting sensitive everyday replies, or testing prompts on shared computers. Being able to swap between models like DeepSeek for step-by-step reasoning and Qwen for crisp multilingual writing turns one tab into a nimble everyday Swiss Army knife.\n\nFor newcomers who feel overwhelmed by enterprise AI dashboards, Kontiki keeps the experience refreshingly calm and disposable. When you finish an answer, copy what you need, hit wipe, and close the tab knowing zero clutter was left behind.",
+      "freeTierDetails": "Completely $0 in the browser with zero account creation and no credit card required. Free access rotates across featured open-weights models such as DeepSeek and Qwen with no visible watermarks on copied text. Personal and everyday commercial drafting is permitted, though heavy automated traffic may trigger standard session rate caps.",
+      "bestFor": [
+        {
+          "title": "Instant Answers on Shared Devices",
+          "tip": "Use the self-destruct wipe button right after copying your answer so nothing from your session remains visible on a library or work laptop."
+        },
+        {
+          "title": "Side-by-Side Open-Model Checks",
+          "tip": "Ask the same question to both DeepSeek and Qwen to cross-check explanations, translations, or math steps in seconds."
+        },
+        {
+          "title": "Zero-Friction Everyday Drafting",
+          "tip": "Keep prompts focused and copy finished drafts to your own notes app since ephemeral chats are designed not to stay archived."
+        }
+      ],
+      "limitations": [
+        "Because chats are ephemeral and require no account, you cannot sync saved conversation history across devices.",
+        "Available models and response speeds depend on hosted free inference capacity and may rotate over time.",
+        "Messages still travel to hosted servers during processing, so avoid submitting regulated secrets, passwords, or private medical records."
+      ],
+      "starterPrompt": "Explain the difference between a Roth IRA and a traditional 401(k) in plain English with a simple 5-sentence example.",
+      "setupSnippet": "Open Kontiki in any modern browser—zero installation, zero sign-up, click wipe anytime to clear your chat.",
+      "keywords": [
+        "kontiki",
+        "deepseek",
+        "qwen",
+        "no signup",
+        "no sign-up",
+        "private",
+        "ephemeral",
+        "self-destruct",
+        "wipe",
+        "chat",
+        "free chat",
+        "browser"
+      ]
+    },
+    {
+      "id": "peerpush",
+      "slug": "peerpush",
+      "name": "PeerPush",
+      "category": "Chat & Research",
+      "purpose": "Community-driven product directory and launch platform for discovering independent web utilities and AI tools.",
+      "freeReality": "100% FREE TO BROWSE • NO CARD",
+      "status": "green",
+      "statusText": "Free Community Directory",
+      "lastVerified": "Verified Dec 31, 2026",
+      "url": "https://peerpush.net",
+      "actionType": "share-status",
+      "noSignup": true,
+      "runsLocally": false,
+      "isBeginnerPick": true,
+      "overview": "PeerPush is a community-driven launch platform and curated directory designed to surface independent web utilities, niche productivity apps, and newly built AI tools that rarely break through noisy mainstream social feeds. Rather than letting massive ad budgets decide what appears at the top, makers introduce their projects directly to peers who upvote, test, and leave grounded feedback.\n\nFor everyday visitors, PeerPush doubles as a practical discovery feed when you are hunting for a clever single-purpose tool—like a browser PDF converter, a minimalist note app, or a brand-new free AI assistant—before it gets acquired or buried behind an enterprise sales wall. You can browse live launches, scan concise maker summaries, and jump straight to working demos with zero sign-up friction.\n\nFor indie developers and solo founders, it offers a welcoming stage to earn honest first users, spot usability blind spots early, and build organic momentum without spending a cent on paid launch boosts.",
+      "freeTierDetails": "Browsing the full directory, reading maker notes, and visiting launched web utilities is 100% $0 with zero account required. Creating a free account is only needed if you want to upvote launches, leave comments, or submit your own independent product. Optional promotional slots may exist, while core community discovery stays free.",
+      "bestFor": [
+        {
+          "title": "Finding Hidden-Gem Free Utilities",
+          "tip": "Filter by recent community launches to catch nimble indie tools while they are still free, fast, and responsive to user feedback."
+        },
+        {
+          "title": "Gathering Honest Early Feedback",
+          "tip": "When sharing a project, explain the one concrete problem it solves in plain language and ask testers for one specific friction point."
+        },
+        {
+          "title": "Spotting Emerging AI Trends Early",
+          "tip": "Check top-voted tools once a week to see which practical AI workflows real builders are shipping outside big-tech press releases."
+        }
+      ],
+      "limitations": [
+        "PeerPush is a discovery directory rather than a standalone AI model—you click through to each maker's own tool to run prompts.",
+        "Individual products listed on the platform set their own pricing, privacy rules, and free-tier caps that can change after launch.",
+        "Submitting products or posting votes requires creating a free community profile."
+      ],
+      "starterPrompt": "List 5 smart questions to evaluate whether a newly launched indie AI web app is trustworthy, genuinely free, and worth bookmarking.",
+      "setupSnippet": "Browse PeerPush directly in your browser—no account needed to explore independent AI tools and utilities.",
+      "keywords": [
+        "peerpush",
+        "directory",
+        "launch",
+        "indie",
+        "community",
+        "discover",
+        "product hunt alternative",
+        "ai tools",
+        "web utilities",
+        "makers"
       ]
     }
   ]

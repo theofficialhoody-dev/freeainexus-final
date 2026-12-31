@@ -20,20 +20,33 @@ export type PromptContextChip =
 
 export type LiveStatus = 'green' | 'yellow';
 
+export interface ToolUseCase {
+  title: string;
+  tip: string;
+}
+
 export interface RadarModel {
   id: string;
+  slug?: string;
   name: string;
   category: ToolCategory;
   purpose: string;
   freeReality: string;
   status: LiveStatus;
   statusText: string;
+  lastVerified?: string;
   url: string;
   actionType: 'copy-setup' | 'share-status';
   starterPrompt: string;
   setupSnippet: string;
   keywords: string[];
   noSignup?: boolean;
+  runsLocally?: boolean;
+  isBeginnerPick?: boolean;
+  overview?: string;
+  freeTierDetails?: string;
+  bestFor?: ToolUseCase[];
+  limitations?: string[];
   affiliateUrl?: string;
 }
 

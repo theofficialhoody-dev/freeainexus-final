@@ -1,12 +1,14 @@
 import { Check, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { PaywallAlert } from '../types/radar';
+import { AppLink } from '../utils/navigation';
 import { BrandMark } from './BrandLogo';
 import { SupportButton } from './SupportButton';
 
 interface TopNavProps {
   brandName: string;
   verifiedCount: number;
+  currentPath: string;
   alerts: PaywallAlert[];
   activeAlertIndex: number;
   justShared: boolean;
@@ -15,9 +17,16 @@ interface TopNavProps {
   onShareStatus: () => void;
 }
 
+const NAV_LINKS = [
+  { href: '/', label: 'Tools' },
+  { href: '/guides', label: 'Guides' },
+  { href: '/about', label: 'About' },
+] as const;
+
 export function TopNav({
   brandName,
   verifiedCount,
+  currentPath,
   alerts,
   activeAlertIndex,
   justShared,
@@ -54,20 +63,49 @@ export function TopNav({
     };
   }, [popoverOpen]);
 
+  const isNavActive = (href: string) => {
+    if (href === '/') {
+      return currentPath === '/' || currentPath.startsWith('/tool/');
+    }
+    return currentPath === href || currentPath.startsWith(`${href}/`);
+  };
+
   return (
     <header className="relative z-40 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 pt-6 sm:px-6 sm:pt-8">
-      {/* Top-Left: Exact Radar-Ghost SVG Lockup + freeainexus. */}
-      <a
-        href="#top"
-        aria-label={brandName}
-        className="inline-flex shrink-0 items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
-      >
-        <BrandMark size={34} />
-        <span className="inline-flex items-baseline font-display text-[21px] leading-none tracking-[-0.045em] lowercase sm:text-[24px]">
-          <span className="font-bold text-white">freeai</span>
-          <span className="font-medium text-[#9CA3AF]">nexus</span>
-        </span>
-      </a>
+      {/* Top-Left: Exact Radar-Ghost SVG Lockup + freeainexus + Primary Nav */}
+      <div className="flex flex-wrap items-center gap-5 sm:gap-7">
+        <AppLink
+          href="/"
+          aria-label={brandName}
+          className="inline-flex shrink-0 items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
+        >
+          <BrandMark size={34} />
+          <span className="inline-flex items-baseline font-display text-[21px] leading-none tracking-[-0.045em] lowercase sm:text-[24px]">
+            <span className="font-bold text-white">freeai</span>
+            <span className="font-medium text-[#9CA3AF]">nexus</span>
+          </span>
+        </AppLink>
+
+        <nav aria-label="Primary navigation" className="flex items-center gap-1">
+          {NAV_LINKS.map((link) => {
+            const active = isNavActive(link.href);
+            return (
+              <AppLink
+                key={link.href}
+                href={link.href}
+                aria-current={active ? 'page' : undefined}
+                className={`rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:text-[13px] ${
+                  active
+                    ? 'bg-white/[0.08] text-white'
+                    : 'text-[#9CA3AF] hover:bg-white/[0.04] hover:text-white'
+                }`}
+              >
+                {link.label}
+              </AppLink>
+            );
+          })}
+        </nav>
+      </div>
 
       {/* Top-Right: Crisp Retina CSS Glass Telemetry Pill + Support + Share */}
       <div
