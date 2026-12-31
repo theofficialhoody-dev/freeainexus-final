@@ -363,6 +363,37 @@
   animation: visor-blink 320ms ease-in-out forwards;
 }
 
+@keyframes ghost-bar-celebrate {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 0 rgba(16, 185, 129, 0));
+  }
+  20% {
+    transform: translateY(-4.5px) rotate(-8deg) scale(1.14, 0.92);
+    filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.85));
+  }
+  42% {
+    transform: translateY(1px) rotate(4deg) scale(0.94, 1.08);
+    filter: drop-shadow(0 0 12px rgba(52, 211, 153, 0.9));
+  }
+  64% {
+    transform: translateY(-3px) rotate(-3deg) scale(1.08, 0.95);
+    filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.65));
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 0 rgba(16, 185, 129, 0));
+  }
+}
+
+.ghost-bar-celebrate {
+  animation: ghost-bar-celebrate 640ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ghost-bar-celebrate .ghost-visor {
+  animation: visor-blink 300ms ease-in-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .status-ping,
   .ghost-hop-active,
@@ -371,6 +402,8 @@
   .ghost-idle-blink,
   .ghost-celebrate-active,
   .ghost-celebrate-active .ghost-visor,
+  .ghost-bar-celebrate,
+  .ghost-bar-celebrate .ghost-visor,
   .ghost-ripple-emit,
   .radar-shockwave-wave,
   .ambient-radar-sweep,

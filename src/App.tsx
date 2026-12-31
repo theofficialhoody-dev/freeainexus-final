@@ -1,4 +1,4 @@
-import { Check, Copy, Lock, Search, X, Zap } from 'lucide-react';
+import { Check, Copy, Lock, X, Zap } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { GhostMascot } from './components/BrandLogo';
@@ -584,45 +584,40 @@ export default function App({ initialPath }: AppProps) {
             {formattedAuditDate}
           </p>
 
-          {/* Oversized Smoked-Glass Search Bar with Built-In ↻ Shuffle & Perched Ghost Mascot */}
+          {/* Unbroken Smoked-Glass Search Bar with Integrated Mascot & Single ↻ Shuffle */}
           <form
             onSubmit={handleSearchSubmit}
-            className="relative mx-auto mt-8 max-w-2xl"
+            className="mx-auto mt-8 max-w-2xl"
           >
-            {/* Original Animated "Little Guy" Mascot — perched on top-left lip (zero extra vertical height) */}
-            <button
-              type="button"
-              onClick={handleShuffleWorkflow}
-              aria-label="FreeAI Nexus mascot — click to shuffle a free AI goal"
-              className="group absolute -top-[30px] left-5 z-20 flex h-[38px] w-[38px] cursor-pointer items-end justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/80"
-            >
-              {mascotCelebrating && (
-                <span
-                  key={`mascot-ring-${mascotNonce}`}
-                  aria-hidden="true"
-                  className="ghost-ripple-emit pointer-events-none absolute inset-1 rounded-full border border-emerald-400/70"
-                />
-              )}
-              <GhostMascot
-                key={mascotCelebrating ? `mascot-${mascotNonce}` : 'mascot-idle'}
-                size={38}
-                idle={!mascotCelebrating}
-                celebrating={mascotCelebrating}
-                lookX={
-                  isSearchFocused || query.length > 0
-                    ? -2 + (Math.min(query.length, 32) / 32) * 5.6
-                    : 0
-                }
-                lookY={isSearchFocused || query.length > 0 ? 1.0 : 0}
-                className="drop-shadow-[0_4px_12px_rgba(16,185,129,0.28)]"
-              />
-            </button>
-
-            <div className="relative z-10 flex h-14 items-center gap-2.5 rounded-2xl border border-white/[0.12] bg-[#0B0D11]/55 pl-5 pr-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl transition-all duration-200 focus-within:border-[#10B981]/50 focus-within:bg-[#0B0D11]/70 focus-within:shadow-[0_20px_56px_rgba(0,0,0,0.55),0_0_0_1px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.12)] sm:h-[60px] sm:gap-3">
-              <Search
-                className="h-5 w-5 shrink-0 text-[#9CA3AF]/80"
+            <div className="flex h-14 items-center gap-3 rounded-2xl border border-white/[0.12] bg-[#0B0D11]/55 pl-4 pr-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl transition-all duration-200 focus-within:border-[#10B981]/50 focus-within:bg-[#0B0D11]/70 focus-within:shadow-[0_20px_56px_rgba(0,0,0,0.55),0_0_0_1px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.12)] sm:h-[60px] sm:pl-5">
+              {/* Integrated Mini Robot Mascot in Left Icon Slot */}
+              <div
                 aria-hidden="true"
-              />
+                className="relative flex h-6 w-6 shrink-0 items-center justify-center"
+              >
+                {mascotCelebrating && (
+                  <span
+                    key={`mascot-pulse-${mascotNonce}`}
+                    className="ghost-ripple-emit pointer-events-none absolute inset-0 rounded-full border border-emerald-400/80"
+                  />
+                )}
+                <GhostMascot
+                  key={mascotCelebrating ? `mascot-${mascotNonce}` : 'mascot-idle'}
+                  size={24}
+                  idle={!mascotCelebrating}
+                  lookX={
+                    isSearchFocused || query.length > 0
+                      ? 1.4 + (Math.min(query.length, 30) / 30) * 2.6
+                      : 0
+                  }
+                  lookY={0}
+                  className={
+                    mascotCelebrating
+                      ? 'ghost-bar-celebrate'
+                      : 'drop-shadow-[0_0_6px_rgba(16,185,129,0.28)]'
+                  }
+                />
+              </div>
               <label htmlFor="intent-search-input" className="sr-only">
                 Search free AI tools by task, name, or category
               </label>
