@@ -1,6 +1,7 @@
 import { Check, Search, Shuffle, X } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
+import { AskHelmSheet } from './components/AskHelmSheet';
 import { AppTabId, BottomAppBar } from './components/BottomAppBar';
 import {
   CategoryCommandBar,
@@ -196,6 +197,7 @@ export default function App({ initialPath }: AppProps) {
   const [helmStatusText, setHelmStatusText] = useState<string>(HELM_DEFAULT_WHISPER);
   const [forgeNonce, setForgeNonce] = useState(0);
   const [consecutiveSwaps, setConsecutiveSwaps] = useState(0);
+  const [helmSheetOpen, setHelmSheetOpen] = useState(false);
   const [toastText, setToastText] = useState<string | null>(null);
 
   const { trackLaunch } = useLiveMetrics();
@@ -712,6 +714,50 @@ export default function App({ initialPath }: AppProps) {
     triggerSonarPulse();
     triggerHelmMood('happy', `Loaded "${saved.label}"!`, 900);
     showToast(`Loaded "${saved.label}".`);
+  };
+
+  const handleLoadHelmStack = (loadout: {
+    label: string;
+    summary: string;
+    starterPrompt: string;
+    steps: { model: RadarModel }[];
+  }) => {
+    const toolIds = loadout.steps.map((s) => s.model.id);
+    navigateHomeClient();
+    setActiveTab('build');
+    setQuery('');
+    setDismissedQueryKey(null);
+    setSwapOverrides({});
+    setConsecutiveSwaps(0);
+    setActiveWorkflow(null);
+    setSharedStackState({
+      toolIds,
+      label: loadout.label,
+      summary: loadout.summary,
+      starterPrompt: loadout.starterPrompt,
+    });
+    setForgeNonce((prev) => prev + 1);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    triggerSonarPulse();
+    triggerHelmMood('scanning', `Helm loaded "${loadout.label}"`, 380);
+    showToast(`Loaded "${loadout.label}" into Build Stage.`);
+  };
+
+  const handleOpenFilteredIndex = (filter: 'no-signup' | 'free-api') => {
+    navigateHomeClient();
+    setActiveTab('index');
+    setActiveCategory('all');
+    setQuery('');
+    setRunsLocallyOnly(false);
+    setNewOnly(false);
+    setOpenSourceOnly(false);
+    setNoSignupOnly(filter === 'no-signup');
+    setFreeApiOnly(filter === 'free-api');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleDeleteSavedLoadout = (id: string) => {
@@ -1333,7 +1379,7 @@ export default function App({ initialPath }: AppProps) {
         ambientGlow={ambientGlow}
       />
 
-      {/* Razor-Thin Top Header: Wordmark + Live Audit Telemetry Pill */}
+      {/* Razor-Thin Top Header: Wordmark + Ask Helm Visor Pill + Live Audit Telemetry Pill */}
       <TopNav
         brandName={dataset.brandName}
         currentPath={currentPath}
@@ -1341,6 +1387,11 @@ export default function App({ initialPath }: AppProps) {
         noSignupCount={categoryCounts.noSignup}
         localCount={categoryCounts.local}
         formattedAuditDate={formattedAuditDate}
+        helmMood={helmMood}
+        onOpenHelm={() => {
+          triggerHaptic();
+          setHelmSheetOpen(true);
+        }}
       />
 
       <main className="relative z-10 flex-1 px-4 pb-4 pt-1.5 sm:px-6 sm:pb-8 sm:pt-4">
@@ -1373,6 +1424,23 @@ export default function App({ initialPath }: AppProps) {
           <span className="truncate">{toastText}</span>
         </div>
       )}
+
+      {/* Interactive Grok-Style Ask Helm Site-Expert Bottom Sheet */}
+      <AskHelmSheet
+        open={helmSheetOpen}
+        models={dataset.models}
+        lastChecked={dataset.lastChecked}
+        onClose={() => setHelmSheetOpen(false)}
+        onLoadStack={handleLoadHelmStack}
+        onAddToolToBuild={(model) => {
+          handleAddToolToLoadout(model);
+          handleSelectAppTab('build');
+        }}
+        onOpenRescue={() => handleSelectAppTab('rescue')}
+        onOpenFilteredIndex={handleOpenFilteredIndex}
+        onCopyPrompt={handleCopyText}
+        onLaunchTool={handleLaunchTool}
+      />
     </div>
   );
 }

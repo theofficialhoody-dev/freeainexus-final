@@ -455,7 +455,7 @@ export function LoadoutCard({
       </ol>
 
       {/* Recessed Prompt Terminal Tray */}
-      <div className="mt-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
+      <div className="nexus-cockpit-input mt-2 rounded-xl bg-black/45 p-2.5">
         <p className="mb-1 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300/75">
           STARTER PROMPT
         </p>
