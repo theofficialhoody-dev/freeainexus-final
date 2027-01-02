@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { RadarModel } from '../types/radar';
 import { AppLink } from '../utils/navigation';
+import { triggerHaptic } from '../utils/motion';
 import { getFrictionlessBadge } from '../utils/router';
 import { getToolSlug } from '../utils/seo';
 
@@ -68,6 +69,7 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
 
   const handleAddClick = () => {
     if (!onAddToStack) return;
+    triggerHaptic();
     onAddToStack(model);
     setJustAdded(true);
     if (addedTimerRef.current) {
@@ -122,7 +124,7 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
             <h3 className="font-display text-[14px] font-semibold leading-snug tracking-[-0.015em] text-[#F4F7F5] transition-colors group-hover:text-emerald-200 sm:text-[15px]">
               {model.name}
             </h3>
-            <p className="bento-desc-expand mt-1.5 text-[11.5px] leading-[1.48] text-[#95A39D] sm:text-[12.5px]">
+            <p className="bento-desc-expand pretty-copy mt-1.5 text-[11.5px] leading-[1.48] text-[#95A39D] sm:text-[12.5px]">
               {model.purpose}
             </p>
           </div>

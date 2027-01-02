@@ -1,4 +1,4 @@
-import { Bookmark, Check, Lock, Search, Star, X, Zap } from 'lucide-react';
+import { Bookmark, Check, Lock, Search, X, Zap } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { GhostMascot } from './components/BrandLogo';
@@ -31,6 +31,7 @@ import {
   buildLoadoutFromWorkflow,
   getNextSwapToolId,
 } from './utils/loadoutBuilder';
+import { runScopedViewTransition, triggerHaptic } from './utils/motion';
 import { normalizePathname } from './utils/navigation';
 import { buildRadarSummary, isWebReady, routeModels } from './utils/router';
 import { applyDocumentMeta, getRouteMeta, getToolBySlug } from './utils/seo';
@@ -180,7 +181,6 @@ export default function App({ initialPath }: AppProps) {
   const [activeCategory, setActiveCategory] = useState<CategoryFilterId>('all');
   const [noSignupOnly, setNoSignupOnly] = useState(false);
   const [runsLocallyOnly, setRunsLocallyOnly] = useState(false);
-  const [savedOnly, setSavedOnly] = useState(false);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_TOOLS);
   const [sonarPulse, setSonarPulse] = useState(false);
   const [sonarShockwave, setSonarShockwave] = useState(false);
@@ -193,8 +193,6 @@ export default function App({ initialPath }: AppProps) {
 
   const { trackLaunch } = useLiveMetrics();
   const {
-    savedIds,
-    savedCount,
     savedLoadouts,
     savedLoadoutsCount,
     toggleSaved,
@@ -206,6 +204,7 @@ export default function App({ initialPath }: AppProps) {
   } = useSavedStack();
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const loadoutCardRef = useRef<HTMLDivElement>(null);
   const directoryGridRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const auditPopoverRef = useRef<
@@ -330,14 +329,8 @@ export default function App({ initialPath }: AppProps) {
   }, [currentPath, query, activeWorkflow, sharedStackState]);
 
   useEffect(() => {
-    if (savedOnly && savedCount === 0) {
-      setSavedOnly(false);
-    }
-  }, [savedOnly, savedCount]);
-
-  useEffect(() => {
     setVisibleCount(INITIAL_VISIBLE_TOOLS);
-  }, [query, activeCategory, noSignupOnly, runsLocallyOnly, savedOnly]);
+  }, [query, activeCategory, noSignupOnly, runsLocallyOnly]);
 
   const normalizedQueryKey = query.trim().toLowerCase();
 
@@ -414,9 +407,6 @@ export default function App({ initialPath }: AppProps) {
       if (runsLocallyOnly && model.runsLocally !== true) {
         return false;
       }
-      if (savedOnly && !savedIds.includes(model.id)) {
-        return false;
-      }
       return true;
     });
 
@@ -424,7 +414,6 @@ export default function App({ initialPath }: AppProps) {
       (activeCategory === 'all' || activeCategory === 'beginner') &&
       !noSignupOnly &&
       !runsLocallyOnly &&
-      !savedOnly &&
       !query.trim()
     ) {
       return [...filtered].sort((a, b) => {
@@ -445,8 +434,6 @@ export default function App({ initialPath }: AppProps) {
     activeCategory,
     noSignupOnly,
     runsLocallyOnly,
-    savedOnly,
-    savedIds,
     query,
   ]);
 
@@ -454,7 +441,6 @@ export default function App({ initialPath }: AppProps) {
     activeCategory !== 'all' ||
     noSignupOnly ||
     runsLocallyOnly ||
-    savedOnly ||
     Boolean(query.trim());
 
   const highlightedRadarIds = useMemo(
@@ -467,9 +453,7 @@ export default function App({ initialPath }: AppProps) {
     [activeLoadout]
   );
 
-  const ambientGlow = savedOnly
-    ? 'rgba(250,204,21,0.10)'
-    : CATEGORY_AMBIENT_GLOW[activeCategory];
+  const ambientGlow = CATEGORY_AMBIENT_GLOW[activeCategory];
 
   const isWorkflowStackSaved =
     Boolean(activeLoadout && activeLoadout.steps.length > 0) &&
@@ -482,8 +466,7 @@ export default function App({ initialPath }: AppProps) {
     Boolean(query.trim()) ||
     activeCategory !== 'all' ||
     noSignupOnly ||
-    runsLocallyOnly ||
-    savedOnly;
+    runsLocallyOnly;
 
   const resetAllFilters = () => {
     setActiveWorkflow(null);
@@ -494,7 +477,6 @@ export default function App({ initialPath }: AppProps) {
     setActiveCategory('all');
     setNoSignupOnly(false);
     setRunsLocallyOnly(false);
-    setSavedOnly(false);
   };
 
   const handleClearSearch = () => {
@@ -538,15 +520,6 @@ export default function App({ initialPath }: AppProps) {
     setSwapOverrides({});
     setDismissedQueryKey(null);
     setRunsLocallyOnly((prev) => !prev);
-  };
-
-  const handleToggleSavedOnly = () => {
-    setQuery('');
-    setActiveWorkflow(null);
-    setSharedStackState(null);
-    setSwapOverrides({});
-    setDismissedQueryKey(null);
-    setSavedOnly((prev) => !prev);
   };
 
   const handleToggleWorkflowStack = () => {
@@ -613,19 +586,30 @@ export default function App({ initialPath }: AppProps) {
         .filter((_, idx) => idx !== stepIndex)
         .map((step) => step.model.id)
     );
+    triggerHaptic();
     const nextId = getNextSwapToolId(
       currentStep.model,
       dataset.models,
-      otherIds
+      otherIds,
+      currentStep.role
     );
+    if (nextId === currentStep.model.id) {
+      showToast(
+        `${currentStep.model.name} is the only verified $0 tool for "${currentStep.role}".`
+      );
+      return;
+    }
     const nextModel = dataset.models.find((m) => m.id === nextId);
-    setSwapOverrides((prev) => ({ ...prev, [stepIndex]: nextId }));
-    if (nextModel && nextModel.id !== currentStep.model.id) {
+    runScopedViewTransition(loadoutCardRef.current, () => {
+      setSwapOverrides((prev) => ({ ...prev, [stepIndex]: nextId }));
+    });
+    if (nextModel) {
       showToast(`Swapped Step ${stepIndex + 1} to ${nextModel.name}.`);
     }
   };
 
   const handleShuffleWorkflow = () => {
+    triggerHaptic();
     const lastId = activeWorkflow?.id;
     if (!deckInitializedRef.current) {
       workflowDeckRef.current = shuffleGoals(
@@ -653,12 +637,14 @@ export default function App({ initialPath }: AppProps) {
     }
 
     // Never keep an old search query overriding the freshly shuffled stack
-    setQuery('');
-    setSharedStackState(null);
-    setDismissedQueryKey(null);
-    setSwapOverrides({});
-    setWorkflowSource('shuffle');
-    setActiveWorkflow(next);
+    runScopedViewTransition(loadoutCardRef.current, () => {
+      setQuery('');
+      setSharedStackState(null);
+      setDismissedQueryKey(null);
+      setSwapOverrides({});
+      setWorkflowSource('shuffle');
+      setActiveWorkflow(next);
+    });
     triggerSonarPulse();
     triggerSonarShockwave();
     triggerMascotCelebrate();
@@ -678,7 +664,6 @@ export default function App({ initialPath }: AppProps) {
     setActiveCategory('all');
     setNoSignupOnly(false);
     setRunsLocallyOnly(false);
-    setSavedOnly(false);
     setQuery(intent);
     triggerSonarPulse();
     triggerMascotCelebrate();
@@ -1117,7 +1102,7 @@ export default function App({ initialPath }: AppProps) {
           {/* Active Loadout Card sits directly beneath (pre-loaded on mount with Today's $0 Loadout) */}
           {activeLoadout && (
             <LoadoutCard
-              key={activeLoadout.id}
+              cardRef={loadoutCardRef}
               loadout={activeLoadout}
               isStackSaved={isWorkflowStackSaved}
               onShuffleAgain={handleShuffleWorkflow}
@@ -1161,7 +1146,7 @@ export default function App({ initialPath }: AppProps) {
                         onClick={() => handleCategorySelect(cat.id)}
                         className={`optical-pill optical-trim inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:px-3.5 sm:text-[13px] ${
                           isActive
-                            ? 'border border-emerald-400/35 bg-[#10B981]/[0.18] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_0_18px_-6px_rgba(16,185,129,0.55)]'
+                            ? 'liquid-emerald-glass border border-emerald-400/35 bg-[#10B981]/[0.18] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_0_18px_-6px_rgba(16,185,129,0.55)]'
                             : 'border border-transparent text-[#8FA199] hover:bg-white/[0.05] hover:text-[#F4F7F5]'
                         }`}
                       >
@@ -1243,33 +1228,6 @@ export default function App({ initialPath }: AppProps) {
                   />
                   <span>Local</span>
                 </button>
-
-                {savedCount > 0 && (
-                  <button
-                    type="button"
-                    aria-pressed={savedOnly}
-                    onClick={handleToggleSavedOnly}
-                    className={`optical-pill optical-trim inline-flex min-h-[32px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-medium whitespace-nowrap transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
-                      savedOnly
-                        ? 'border-amber-400/50 bg-amber-400/[0.16] text-amber-100'
-                        : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-amber-400/40 hover:text-[#F4F7F5]'
-                    }`}
-                  >
-                    <Star
-                      className={`h-3 w-3 ${
-                        savedOnly
-                          ? 'fill-amber-300 text-amber-300'
-                          : 'text-amber-300/90'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span className="tabular-nums">Saved ({savedCount})</span>
-                  </button>
-                )}
-
-                <span className="ml-auto font-mono text-[10.5px] tabular-nums text-[#7E8E88] md:hidden">
-                  {filteredModels.length} shown
-                </span>
               </div>
             </div>
           </div>
@@ -1279,7 +1237,7 @@ export default function App({ initialPath }: AppProps) {
             {visibleModels.length > 0 ? (
               <>
                 <div
-                  key={`bento-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}-${savedOnly}`}
+                  key={`bento-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
                   className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
                 >
                   {visibleModels.map((model) => (

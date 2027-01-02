@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { AppLink } from '../utils/navigation';
+import { AppLink, normalizePathname } from '../utils/navigation';
 import { BrandMark } from './BrandLogo';
 import { KOFI_URL, SupportButton } from './SupportButton';
 
@@ -46,11 +46,23 @@ export function TopNav({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<PopoverElement | null>(null);
 
+  const normalizedCurrentPath = normalizePathname(
+    currentPath ||
+      (typeof window !== 'undefined' ? window.location.pathname : '/')
+  );
+
   const isNavActive = (href: string) => {
-    if (href === '/') {
-      return currentPath === '/' || currentPath.startsWith('/tool/');
+    const target = normalizePathname(href);
+    if (target === '/') {
+      return (
+        normalizedCurrentPath === '/' ||
+        normalizedCurrentPath.startsWith('/tool/')
+      );
     }
-    return currentPath === href || currentPath.startsWith(`${href}/`);
+    return (
+      normalizedCurrentPath === target ||
+      normalizedCurrentPath.startsWith(`${target}/`)
+    );
   };
 
   const closeSheet = () => {
@@ -237,7 +249,7 @@ export function TopNav({
         data-open={menuOpen ? 'true' : 'false'}
         role="dialog"
         aria-label="Navigation menu"
-        className="bento-menu-sheet squircle-sheet squircle-card sheet-spring px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-2.5 md:hidden"
+        className="bento-menu-sheet sheet-lock squircle-sheet squircle-card sheet-spring overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-2.5 md:hidden"
       >
         {/* Centered drag-handle pill */}
         <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
@@ -276,7 +288,7 @@ export function TopNav({
                 onClick={closeSheet}
                 className={`bento-sheet-item squircle-2xl squircle-card flex items-center gap-3.5 border px-3.5 py-3 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
                   active
-                    ? 'border-emerald-400/35 bg-[#10B981]/[0.14] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                    ? 'liquid-emerald-glass border-emerald-400/35 bg-[#10B981]/[0.14] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
                     : 'border-white/[0.08] border-t-white/15 bg-white/[0.03] text-[#E5E7EB] hover:border-white/20 hover:bg-white/[0.06]'
                 }`}
               >
@@ -340,7 +352,7 @@ export function TopNav({
             target="_blank"
             rel="noopener noreferrer"
             onClick={closeSheet}
-            className="bento-sheet-item squircle-2xl squircle-card mt-3 flex w-full items-center gap-3.5 border border-emerald-400/35 border-t-emerald-300/50 bg-gradient-to-br from-emerald-500/[0.16] via-[#0F1A16]/90 to-[#0B1210]/95 px-4 py-3.5 text-left shadow-[inset_0_1px_0_rgba(167,243,208,0.22),0_12px_32px_-16px_rgba(16,185,129,0.5)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            className="bento-sheet-item liquid-emerald-glass squircle-2xl squircle-card mt-3 flex w-full items-center gap-3.5 border border-emerald-400/35 border-t-emerald-300/50 bg-gradient-to-br from-emerald-500/[0.16] via-[#0F1A16]/90 to-[#0B1210]/95 px-4 py-3.5 text-left shadow-[inset_0_1px_0_rgba(167,243,208,0.22),0_12px_32px_-16px_rgba(16,185,129,0.5)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
           >
             <span
               aria-hidden="true"

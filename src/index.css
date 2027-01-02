@@ -78,6 +78,29 @@
   }
 }
 
+@supports (field-sizing: content) {
+  .auto-size-input {
+    field-sizing: content;
+    min-width: 96px;
+    max-width: 100%;
+  }
+}
+
+.pretty-copy {
+  text-wrap: pretty;
+}
+
+.sheet-lock {
+  overscroll-behavior: contain;
+}
+
+@supports (color: oklch(from red l c h)) {
+  .liquid-emerald-glass {
+    background: color-mix(in oklch, #10b981 12%, rgba(11, 15, 14, 0.88));
+    border-color: color-mix(in oklch, #34d399 35%, transparent);
+  }
+}
+
 /* =========================================================================
    Modern 2026/2027 CSS Progressive Enhancements (Spring, Squircle, Scroll)
    ========================================================================= */

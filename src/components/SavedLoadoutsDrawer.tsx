@@ -52,7 +52,7 @@ export function SavedLoadoutsDrawer({
       />
 
       {/* Smoked-glass slide-over drawer */}
-      <aside className="saved-drawer-enter relative z-10 flex h-full w-full max-w-md flex-col border-l border-white/[0.1] bg-[#0B0F0D]/95 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-[-24px_0_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
+      <aside className="saved-drawer-enter sheet-lock relative z-10 flex h-full w-full max-w-md flex-col border-l border-white/[0.1] bg-[#0B0F0D]/95 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-[-24px_0_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -82,7 +82,7 @@ export function SavedLoadoutsDrawer({
         </div>
 
         {/* Body */}
-        <div className="radar-scroll flex-1 overflow-y-auto px-5 py-4">
+        <div className="radar-scroll sheet-lock flex-1 overflow-y-auto px-5 py-4">
           {loadouts.length === 0 ? (
             <div className="mt-10 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-10 text-center">
               <Bookmark

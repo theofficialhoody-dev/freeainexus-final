@@ -345,7 +345,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Combine physics research, trajectory math, and concept renders for zero dollars.',
     primaryToolId: 'notebooklm',
     starterPrompt:
-      'Break down the stages, thrust-to-weight math, and stability checks needed to design a safe model rocket. Include a parts checklist, fin geometry notes, and a simple Python script to estimate apogee altitude.',
+      'Break down the stages, thrust-to-weight math, and stability checks to design a safe [rocket class] model rocket for [target altitude]. Include a parts checklist, fin geometry notes, and a simple Python script to estimate apogee.',
     steps: [
       { stepNumber: 1, role: 'Research physics', toolId: 'notebooklm' },
       { stepNumber: 2, role: 'Simulate trajectory', toolId: 'google-ai-studio' },
@@ -359,7 +359,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Explore crisp brand concepts, generate legible typography marks, and sharpen final assets.',
     primaryToolId: 'ideogram-free',
     starterPrompt:
-      'Minimalist flat vector logo mark for a modern independent studio called "Northlight", clean geometric icon with balanced negative space, crisp white mark on deep obsidian background.',
+      'Minimalist flat vector logo mark for [brand name] in a [visual style] aesthetic, clean geometric icon with balanced negative space, crisp mark on deep obsidian background for [audience].',
     steps: [
       { stepNumber: 1, role: 'Generate logo marks', toolId: 'ideogram-free' },
       { stepNumber: 2, role: 'Build mockups', toolId: 'microsoft-designer' },
@@ -373,7 +373,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Build a playable pixel-style browser game with free coding, art sprites, and chiptune audio.',
     primaryToolId: 'cline-openrouter-free',
     starterPrompt:
-      'Build a crisp retro arcade game in a single HTML5 Canvas page with responsive arrow-key controls, pixel-style sprites, progressive speed levels, a high-score tracker, and an instant replay button.',
+      'Build a crisp [game genre] retro arcade game in a single HTML5 Canvas page with responsive controls, [art style] sprites, progressive speed levels, a high-score tracker, and an instant replay button.',
     steps: [
       { stepNumber: 1, role: 'Code gameplay', toolId: 'cline-openrouter-free' },
       { stepNumber: 2, role: 'Create retro art', toolId: 'google-whisk-imagefx' },
@@ -387,7 +387,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Draft cinematic dialogue, storyboard key frames, and animate teaser shots with zero budget.',
     primaryToolId: 'claude-free',
     starterPrompt:
-      'Write a tight 3-minute short film script about two strangers sharing shelter during a sudden midnight blackout in a neighborhood diner. Keep dialogue sharp, natural, and visually driven.',
+      'Write a tight 3-minute [genre] short film script about [premise] set in [location]. Keep dialogue sharp, natural, and visually driven.',
     steps: [
       { stepNumber: 1, role: 'Write screenplay', toolId: 'claude-free' },
       { stepNumber: 2, role: 'Storyboard frames', toolId: 'google-whisk-imagefx' },
@@ -401,7 +401,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Strip background hum locally, generate accurate transcripts, and polish final recordings free.',
     primaryToolId: 'audacity-openvino',
     starterPrompt:
-      'Walk me through a fast 3-step cleanup chain in Audacity OpenVINO to remove room echo, balance spoken vocals to podcast loudness, and export a crisp local transcript.',
+      'Walk me through a fast 3-step cleanup chain in Audacity OpenVINO to remove [audio issue] from my [recording type], balance vocals to podcast loudness, and export a crisp local transcript.',
     steps: [
       { stepNumber: 1, role: 'Denoise & master', toolId: 'audacity-openvino' },
       { stepNumber: 2, role: 'Auto-transcribe', toolId: 'faster-whisper' },
@@ -414,7 +414,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Find high-curiosity topics, design clickable thumbnails, and voice clean intros for $0.',
     primaryToolId: 'perplexity-free',
     starterPrompt:
-      'Give me 10 beginner-friendly YouTube video ideas around practical everyday tech tips. For the strongest idea, write a 20-second hook, tight outline, and 3 title options.',
+      'Give me 10 beginner-friendly YouTube video ideas around [channel niche] for [target audience]. For the strongest idea, write a 20-second hook, tight outline, and 3 title options.',
     steps: [
       { stepNumber: 1, role: 'Research topics', toolId: 'perplexity-free' },
       { stepNumber: 2, role: 'Design thumbnails', toolId: 'ideogram-free' },
@@ -428,7 +428,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Ship a complete web app with an AI builder, serverless AI inference, and workflow glue.',
     primaryToolId: 'freebuff',
     starterPrompt:
-      'Build a clean habit tracker web app with a calm dark UI, daily streaks, quick add/delete controls, and automatic local saving. Keep the code modular and mobile-ready.',
+      'Build a clean [app idea] web app in a [visual style] dark UI for [target user], with quick add/delete controls and automatic local saving. Keep the code modular and mobile-ready.',
     steps: [
       { stepNumber: 1, role: 'Build the app', toolId: 'freebuff' },
       { stepNumber: 2, role: 'Add serverless AI', toolId: 'cloudflare-workers-ai' },
@@ -442,7 +442,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Generate warm study beats, polish the final mix locally, and craft vinyl-ready cover art.',
     primaryToolId: 'suno-free',
     starterPrompt:
-      'Create a warm, nostalgic lo-fi beat at 78 BPM with mellow Rhodes chords, gentle rain ambience, soft vinyl crackle, and a relaxed drum groove made for late-night focus.',
+      'Create a warm, nostalgic lo-fi beat at [tempo BPM] with [lead instrument], gentle rain ambience, soft vinyl crackle, and a relaxed drum groove made for [mood or activity].',
     steps: [
       { stepNumber: 1, role: 'Generate beats', toolId: 'suno-free' },
       { stepNumber: 2, role: 'Mix & master', toolId: 'audacity-openvino' },
@@ -456,7 +456,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Chain visual AI workflows, blazing-fast free inference, and app triggers on autopilot.',
     primaryToolId: 'dify',
     starterPrompt:
-      'Design a simple workflow that takes incoming feedback messages, classifies each into bugs, ideas, or praise, summarizes the core ask in one line, and posts a daily digest.',
+      'Design a simple workflow that takes incoming [input source], classifies each into [categories], summarizes the core ask in one line, and posts a daily digest.',
     steps: [
       { stepNumber: 1, role: 'Design workflow', toolId: 'dify' },
       { stepNumber: 2, role: 'Fast AI engine', toolId: 'groqcloud-free' },
@@ -470,7 +470,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Validate demand quickly, build a crisp landing page, and produce launch graphics for free.',
     primaryToolId: 'perplexity-free',
     starterPrompt:
-      'Research 5 underserved weekend side-hustle ideas that can launch online with zero upfront budget. Include target audience, first-customer plan, and simple pricing.',
+      'Research 5 underserved weekend side-hustle ideas in [niche] for [target audience] that can launch online with zero upfront budget. Include first-customer plan and simple pricing.',
     steps: [
       { stepNumber: 1, role: 'Validate demand', toolId: 'perplexity-free' },
       { stepNumber: 2, role: 'Build landing page', toolId: 'dyad' },
@@ -484,7 +484,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Assemble an offline voice loop: speech-to-text, private reasoning, and natural spoken replies.',
     primaryToolId: 'faster-whisper',
     starterPrompt:
-      'Give me a concise architecture checklist to connect Faster-Whisper, a local Ollama model, and Kokoro TTS into a fast desktop voice assistant that runs 100% offline.',
+      'Give me a concise architecture checklist to connect Faster-Whisper, a local Ollama model, and Kokoro TTS into a fast offline voice assistant on [operating system] for [main use case].',
     steps: [
       { stepNumber: 1, role: 'Hear speech', toolId: 'faster-whisper' },
       { stepNumber: 2, role: 'Think offline', toolId: 'ollama' },
@@ -498,7 +498,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Draft chapters, keep world-building grounded in your notes, and design crisp cover art.',
     primaryToolId: 'claude-free',
     starterPrompt:
-      'Write the opening 250 words of a heartwarming sci-fi novella about a retired lighthouse keeper who receives a mysterious weather forecast from 40 years in the future.',
+      'Write the opening 250 words of a [genre] novella about [main character] who discovers [central twist]. Keep the tone vivid, atmospheric, and grounded.',
     steps: [
       { stepNumber: 1, role: 'Draft chapters', toolId: 'claude-free' },
       { stepNumber: 2, role: 'Organize lore', toolId: 'notebooklm' },
@@ -512,7 +512,7 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       'Compose an original track, animate kinetic loops, and upscale every frame to 4K locally.',
     primaryToolId: 'riffusion',
     starterPrompt:
-      'Write an upbeat indie-electronic instrumental prompt with shimmering analog synths, punchy drums, and a soaring bridge designed for atmospheric night-drive visuals.',
+      'Write an upbeat [music genre] instrumental prompt with [lead instruments] and a soaring bridge designed for [visual style] night-drive visuals.',
     steps: [
       { stepNumber: 1, role: 'Compose track', toolId: 'riffusion' },
       { stepNumber: 2, role: 'Animate loops', toolId: 'hailuo-ai-free' },
