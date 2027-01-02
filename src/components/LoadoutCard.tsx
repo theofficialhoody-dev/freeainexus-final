@@ -1,6 +1,7 @@
 import {
   ArrowUpRight,
   Bookmark,
+  Braces,
   Check,
   Code2,
   Copy,
@@ -21,7 +22,7 @@ import {
 } from '../utils/loadoutBuilder';
 import { triggerHaptic } from '../utils/motion';
 import { buildPromptLaunchUrl } from '../utils/promptLinks';
-import { HelmBuddy, HelmMood } from './HelmBuddy';
+import { HelmCore, HelmCoreMood } from './HelmCore';
 
 function getToolDomain(url: string): string | null {
   try {
@@ -74,20 +75,30 @@ function StepFavicon({ model }: { model: RadarModel }) {
 }
 
 function stripDebugStackSuffix(prompt: string): string {
-  return prompt.replace(/\s*\(Stack:[^)]+\)\.?$/i, '').trim();
+  return prompt.replace(/\s*\(Stack:[^)]+\)\.?[\s\n]*$/i, '').trim();
 }
+
+const STEP_STAGGER_CLASSES = [
+  '[animation-delay:0ms]',
+  '[animation-delay:45ms]',
+  '[animation-delay:90ms]',
+] as const;
 
 interface LoadoutCardProps {
   loadout: DynamicLoadout;
   cardRef?: RefObject<HTMLDivElement | null>;
   isStackSaved: boolean;
-  helmMood?: HelmMood;
+  helmMood?: HelmCoreMood;
   helmStatusText?: string;
+  forgeNonce?: number;
+  showNoSignupPrompt?: boolean;
+  onFilterNoSignup?: () => void;
   onShuffleAgain: () => void;
   onClose: () => void;
   onSwapStep: (stepIndex: number) => void;
   onCopyPrompt: (text: string, customToast?: string) => Promise<void>;
   onShareLoadout: (toolIds: string[]) => Promise<void>;
+  onCopyAgentJson?: () => Promise<void>;
   onToggleSaveStack: () => void;
   onLaunchTool: (model: RadarModel) => void;
 }
@@ -98,17 +109,23 @@ export function LoadoutCard({
   isStackSaved,
   helmMood = 'idle',
   helmStatusText,
+  forgeNonce = 0,
+  showNoSignupPrompt = false,
+  onFilterNoSignup,
   onShuffleAgain,
   onSwapStep,
   onCopyPrompt,
   onShareLoadout,
+  onCopyAgentJson,
   onToggleSaveStack,
   onLaunchTool,
 }: LoadoutCardProps) {
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
+  const [launchedPrefilledIdx, setLaunchedPrefilledIdx] = useState<number | null>(null);
   const [copiedPrimary, setCopiedPrimary] = useState(false);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [copiedAgentJson, setCopiedAgentJson] = useState(false);
   const [placeholderValues, setPlaceholderValues] = useState<
     Record<string, string>
   >({});
@@ -116,12 +133,15 @@ export function LoadoutCard({
   const stepCopyTimerRef = useRef<number | null>(null);
   const primaryCopyTimerRef = useRef<number | null>(null);
   const shareCopyTimerRef = useRef<number | null>(null);
+  const jsonCopyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setCompletedSteps(new Set());
     setCopiedStepIdx(null);
+    setLaunchedPrefilledIdx(null);
     setCopiedPrimary(false);
     setCopiedShareLink(false);
+    setCopiedAgentJson(false);
     setPlaceholderValues({});
   }, [loadout.id]);
 
@@ -133,6 +153,9 @@ export function LoadoutCard({
       }
       if (shareCopyTimerRef.current) {
         window.clearTimeout(shareCopyTimerRef.current);
+      }
+      if (jsonCopyTimerRef.current) {
+        window.clearTimeout(jsonCopyTimerRef.current);
       }
     };
   }, []);
@@ -179,10 +202,24 @@ export function LoadoutCard({
     }, 2200);
   };
 
+  const handleAgentJsonClick = async () => {
+    if (!onCopyAgentJson) return;
+    triggerHaptic();
+    await onCopyAgentJson();
+    setCopiedAgentJson(true);
+    if (jsonCopyTimerRef.current) {
+      window.clearTimeout(jsonCopyTimerRef.current);
+    }
+    jsonCopyTimerRef.current = window.setTimeout(() => {
+      setCopiedAgentJson(false);
+    }, 2200);
+  };
+
   const handleStepExecute = async (
     stepIdx: number,
     role: string,
-    model: RadarModel
+    model: RadarModel,
+    prefilled: boolean
   ) => {
     const microPrompt = buildStepMicroPrompt(
       loadout.label,
@@ -196,17 +233,21 @@ export function LoadoutCard({
       return next;
     });
     setCopiedStepIdx(stepIdx);
+    setLaunchedPrefilledIdx(prefilled ? stepIdx : null);
     onLaunchTool(model);
     await onCopyPrompt(
-      microPrompt,
-      `Prompt copied for Step ${stepIdx + 1}: ${model.name}.`
+      prefilled ? customizedPrompt : microPrompt,
+      prefilled
+        ? `Launched ${model.name} with prompt pre-filled.`
+        : `Prompt copied for Step ${stepIdx + 1}: ${model.name}.`
     );
     if (stepCopyTimerRef.current) {
       window.clearTimeout(stepCopyTimerRef.current);
     }
     stepCopyTimerRef.current = window.setTimeout(() => {
       setCopiedStepIdx((curr) => (curr === stepIdx ? null : curr));
-    }, 2000);
+      setLaunchedPrefilledIdx((curr) => (curr === stepIdx ? null : curr));
+    }, 2200);
   };
 
   const badgeLabel =
@@ -240,15 +281,10 @@ export function LoadoutCard({
       aria-label={`${loadout.label} AI loadout`}
       className="loadout-card-enter nexus-machined-slab relative mx-auto w-full max-w-2xl rounded-[24px] px-4 py-3.5 text-left will-change-transform sm:px-5 sm:py-4"
     >
-      {/* Compact Header with Reactive HelmBuddy Co-Pilot */}
+      {/* Compact Header with Single Living HelmCore Cyber-Visor */}
       <div className="flex items-center justify-between gap-2 pb-1.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <HelmBuddy
-            mood={helmMood}
-            size={20}
-            onClick={onShuffleAgain}
-            label="Shuffle a fresh $0 stack"
-          />
+        <div className="flex min-w-0 items-center gap-2.5">
+          <HelmCore mood={helmMood} size={34} />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="truncate text-[11px] font-medium tracking-tight text-emerald-300/90">
@@ -263,7 +299,7 @@ export function LoadoutCard({
                   : `${loadout.steps.length} ${loadout.steps.length === 1 ? 'step' : 'steps'}`}
               </span>
             </div>
-            <h2 className="mt-0.5 truncate font-display text-[16px] font-semibold tracking-[-0.02em] text-[#F4F7F5] sm:text-[18px]">
+            <h2 className="mt-0.5 truncate font-display text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F7F5] sm:text-[17.5px]">
               {loadout.label}
             </h2>
           </div>
@@ -280,31 +316,61 @@ export function LoadoutCard({
         </button>
       </div>
 
-      {/* Recessed Hardware Step Modules with Glowing Vertical Conduit Spine */}
-      <ol className="relative space-y-1.5 border-t border-white/[0.06] pt-2.5 sm:space-y-2 sm:pt-3">
-        {/* Pulsing vertical conduit spine connecting step nodes */}
+      {/* Smart Swap-Friction Detection Pill */}
+      {showNoSignupPrompt && onFilterNoSignup && (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/[0.09] px-3 py-1.5 text-left">
+          <span className="text-[11px] font-medium text-emerald-100">
+            Want zero-login tools only?
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic();
+              onFilterNoSignup();
+            }}
+            className="nexus-tactile cursor-pointer rounded-full border border-emerald-400/45 bg-emerald-500/20 px-2.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap text-emerald-200 hover:bg-emerald-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+          >
+            Filter No Sign-Up
+          </button>
+        </div>
+      )}
+
+      {/* Recessed Hardware Step Modules with Magnetic Forge Conduit Sweep */}
+      <ol className="relative space-y-1.5 border-t border-white/[0.06] pt-2 sm:space-y-2 sm:pt-2.5">
+        {/* Pulsing vertical conduit spine + kinetic Magnetic Forge sweep */}
         <span
           aria-hidden="true"
-          className="nexus-conduit-line pointer-events-none absolute left-[22px] top-7 bottom-7 w-[2px] overflow-hidden rounded-full bg-gradient-to-b from-emerald-400/60 via-emerald-400/30 to-teal-300/20"
+          className="nexus-conduit-line pointer-events-none absolute left-[22px] top-6 bottom-6 w-[2px] overflow-hidden rounded-full bg-gradient-to-b from-emerald-400/60 via-emerald-400/30 to-teal-300/20"
         >
           <span
             className={`block w-full bg-gradient-to-b from-emerald-300 to-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.85)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${trackFillClass}`}
           />
+          {forgeNonce > 0 && (
+            <span
+              key={`forge-sweep-${forgeNonce}`}
+              className="forge-conduit-sweep absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-transparent via-emerald-200 to-transparent"
+            />
+          )}
         </span>
 
         {loadout.steps.map((step, idx) => {
           const isDone = completedSteps.has(idx);
           const isCopiedNow = copiedStepIdx === idx;
+          const isLaunchedPrefilled = launchedPrefilledIdx === idx;
           const stepLaunch = buildPromptLaunchUrl(step.model, customizedPrompt);
           const stepHref = stepLaunch.prefilled
             ? stepLaunch.url
             : step.model.affiliateUrl || step.model.url;
           const paddedStep = String(step.stepNumber).padStart(2, '0');
+          const staggerClass =
+            STEP_STAGGER_CLASSES[idx] || '[animation-delay:90ms]';
 
           return (
             <li
-              key={`${loadout.id}-step-${idx}-${step.model.id}`}
-              className="nexus-step-module relative flex items-center gap-2 rounded-xl px-2.5 py-2 sm:gap-2.5 sm:px-3 sm:py-2.5"
+              key={`${loadout.id}-${forgeNonce}-step-${idx}-${step.model.id}`}
+              className={`nexus-step-module relative flex items-center gap-2 rounded-xl px-2.5 py-1.5 sm:gap-2.5 sm:px-3 sm:py-2 ${
+                forgeNonce > 0 ? `forge-step-snap ${staggerClass}` : ''
+              }`}
             >
               {/* Circular step node on the conduit spine */}
               <span
@@ -330,12 +396,14 @@ export function LoadoutCard({
                 <StepFavicon model={step.model} />
               </span>
 
-              {/* Clickable row (copies micro-prompt & opens tool) */}
+              {/* Clickable row (launches with ?q= prompt when supported + copies fallback) */}
               <a
                 href={stepHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => handleStepExecute(idx, step.role, step.model)}
+                onClick={() =>
+                  handleStepExecute(idx, step.role, step.model, stepLaunch.prefilled)
+                }
                 className="group/row flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
               >
                 <div className="min-w-0 flex-1">
@@ -353,15 +421,21 @@ export function LoadoutCard({
                   </p>
                 </div>
 
-                {/* Explicit auto-copy confirmation badge next to Swap */}
+                {/* Explicit auto-copy / ?q= launch confirmation badge */}
                 <span
-                  className={`optical-pill optical-trim inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[10.5px] font-medium whitespace-nowrap transition-all duration-200 ${
+                  className={`optical-pill optical-trim inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-medium whitespace-nowrap transition-all duration-200 sm:text-[10.5px] ${
                     isCopiedNow
                       ? 'border-emerald-400/55 bg-emerald-500/20 text-emerald-300 shadow-[0_0_12px_-4px_rgba(16,185,129,0.6)]'
                       : 'border-white/[0.09] bg-white/[0.03] text-[#9BA8A2] group-hover/row:border-emerald-400/35 group-hover/row:bg-emerald-500/[0.1] group-hover/row:text-emerald-200'
                   }`}
                 >
-                  {isCopiedNow ? '✓ Prompt Copied' : 'Copy & Open ↗'}
+                  {isCopiedNow
+                    ? isLaunchedPrefilled
+                      ? '✓ Launched with Prompt'
+                      : '✓ Prompt Copied'
+                    : stepLaunch.prefilled
+                      ? 'Launch w/ Prompt ↗'
+                      : 'Copy & Open ↗'}
                 </span>
               </a>
 
@@ -380,9 +454,12 @@ export function LoadoutCard({
         })}
       </ol>
 
-      {/* Full Un-Truncated Starter Prompt with Live-Editable Inline [Bracketed] Chips */}
-      <div className="mt-2 border-t border-white/[0.06] pt-2">
-        <p className="text-[11.5px] leading-[1.68] text-[#CBD5D0] sm:text-[12.5px] sm:leading-[1.82]">
+      {/* Recessed Prompt Terminal Tray */}
+      <div className="mt-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
+        <p className="mb-1 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300/75">
+          STARTER PROMPT
+        </p>
+        <p className="text-[11.5px] leading-[1.6] text-[#CBD5D0] sm:text-[12px] sm:leading-[1.72]">
           {promptTokens.map((tok, i) => {
             if (tok.kind === 'text') {
               return <span key={`txt-${i}`}>{tok.value}</span>;
@@ -417,7 +494,7 @@ export function LoadoutCard({
                 }}
                 aria-label={`Customize ${tok.fallbackLabel}`}
                 title={`Edit ${tok.fallbackLabel}`}
-                className={`auto-size-input mx-0.5 my-0.5 inline-block h-[22px] cursor-text rounded-md border px-1.5 py-0 align-baseline text-[11.5px] font-medium leading-[20px] transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#10B981]/60 sm:h-[24px] sm:px-2 sm:text-[12px] sm:leading-[22px] ${
+                className={`auto-size-input mx-0.5 my-0.5 inline-block h-[22px] cursor-text rounded-md border px-1.5 py-0 align-baseline text-[11px] font-medium leading-[20px] transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#10B981]/60 sm:h-[23px] sm:px-2 sm:text-[11.5px] sm:leading-[21px] ${
                   hasValue
                     ? 'border-emerald-400/55 bg-emerald-500/22 text-emerald-50 shadow-[0_0_12px_-6px_rgba(16,185,129,0.65)]'
                     : 'border-emerald-400/30 bg-emerald-500/14 text-emerald-200 placeholder:text-emerald-300/90 hover:border-emerald-400/50 hover:bg-emerald-500/22'
@@ -428,8 +505,8 @@ export function LoadoutCard({
         </p>
       </div>
 
-      {/* Bottom Action Bar: Primary Copy CTA + Share + Save Loadout */}
-      <div className="mt-2.5 flex flex-col gap-1.5 sm:mt-3 sm:flex-row sm:items-center sm:gap-2">
+      {/* Bottom Action Bar: Primary Copy CTA + Copy Stack Link + Save Loadout + Agent JSON */}
+      <div className="mt-2 flex flex-col gap-1.5 sm:mt-2.5 sm:flex-row sm:items-center sm:gap-2">
         <button
           type="button"
           onClick={handleCopyPrimary}
@@ -445,11 +522,11 @@ export function LoadoutCard({
           )}
         </button>
 
-        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0 sm:gap-2">
+        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:shrink-0 sm:gap-1.5">
           <button
             type="button"
             onClick={handleShareClick}
-            className={`nexus-tactile inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 text-[12px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:h-11 sm:px-3.5 sm:text-[12.5px] ${
+            className={`nexus-tactile inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:h-11 sm:px-3 sm:text-[12px] ${
               copiedShareLink
                 ? 'border-emerald-400/50 bg-emerald-500/18 text-emerald-200'
                 : 'border-white/[0.1] bg-white/[0.04] text-[#CBD5D0] hover:border-emerald-400/40 hover:bg-white/[0.08] hover:text-[#F4F7F5]'
@@ -459,7 +536,7 @@ export function LoadoutCard({
               <span>✓ Link Copied</span>
             ) : (
               <>
-                <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <Share2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>Copy Stack Link</span>
               </>
             )}
@@ -469,20 +546,41 @@ export function LoadoutCard({
             type="button"
             aria-pressed={isStackSaved}
             onClick={onToggleSaveStack}
-            className={`nexus-tactile inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 text-[12px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:h-11 sm:px-3.5 sm:text-[12.5px] ${
+            className={`nexus-tactile inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:h-11 sm:px-3 sm:text-[12px] ${
               isStackSaved
                 ? 'border-amber-400/40 bg-amber-400/14 text-amber-200 hover:bg-amber-400/20'
                 : 'border-white/[0.1] bg-white/[0.04] text-[#CBD5D0] hover:border-white/20 hover:bg-white/[0.08] hover:text-[#F4F7F5]'
             }`}
           >
             <Bookmark
-              className={`h-3.5 w-3.5 shrink-0 ${
+              className={`h-3 w-3 shrink-0 ${
                 isStackSaved ? 'fill-amber-300 text-amber-300' : ''
               }`}
               aria-hidden="true"
             />
             <span>{isStackSaved ? 'Saved' : 'Save Loadout'}</span>
           </button>
+
+          {onCopyAgentJson && (
+            <button
+              type="button"
+              onClick={handleAgentJsonClick}
+              className={`nexus-tactile inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-xl border px-2 text-[11px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:h-11 sm:px-3 sm:text-[12px] ${
+                copiedAgentJson
+                  ? 'border-emerald-400/50 bg-emerald-500/18 text-emerald-200'
+                  : 'border-white/[0.1] bg-white/[0.04] text-[#CBD5D0] hover:border-emerald-400/40 hover:bg-white/[0.08] hover:text-[#F4F7F5]'
+              }`}
+            >
+              {copiedAgentJson ? (
+                <span>✓ JSON Copied</span>
+              ) : (
+                <>
+                  <Braces className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>Agent JSON</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

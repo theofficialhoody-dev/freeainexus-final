@@ -117,6 +117,15 @@ export default defineConfig(({ isSsrBuild }) => {
             }
             next();
           });
+          server.middlewares.use('/llms.txt', (_req, res, next) => {
+            const llmsPath = path.resolve(__dirname, 'public/llms.txt');
+            if (fs.existsSync(llmsPath)) {
+              res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+              res.end(fs.readFileSync(llmsPath, 'utf8'));
+              return;
+            }
+            next();
+          });
         },
         configurePreviewServer(server): void {
           server.middlewares.use('/ads.txt', (_req, res, next) => {
@@ -124,6 +133,15 @@ export default defineConfig(({ isSsrBuild }) => {
             if (fs.existsSync(adsPath)) {
               res.setHeader('Content-Type', 'text/plain; charset=utf-8');
               res.end(fs.readFileSync(adsPath, 'utf8'));
+              return;
+            }
+            next();
+          });
+          server.middlewares.use('/llms.txt', (_req, res, next) => {
+            const llmsPath = path.resolve(__dirname, 'dist/llms.txt');
+            if (fs.existsSync(llmsPath)) {
+              res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+              res.end(fs.readFileSync(llmsPath, 'utf8'));
               return;
             }
             next();
@@ -138,6 +156,11 @@ export default defineConfig(({ isSsrBuild }) => {
           const adsDest = path.resolve(distDir, 'ads.txt');
           if (fs.existsSync(distDir) && fs.existsSync(adsSrc)) {
             fs.copyFileSync(adsSrc, adsDest);
+          }
+          const llmsSrc = path.resolve(__dirname, 'public/llms.txt');
+          const llmsDest = path.resolve(distDir, 'llms.txt');
+          if (fs.existsSync(distDir) && fs.existsSync(llmsSrc)) {
+            fs.copyFileSync(llmsSrc, llmsDest);
           }
         },
       },

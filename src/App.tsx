@@ -1,16 +1,14 @@
-import { Check, Search, X } from 'lucide-react';
+import { Check, Search, Shuffle, X } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { AppTabId, BottomAppBar } from './components/BottomAppBar';
-import { GhostMascot } from './components/BrandLogo';
 import {
   CategoryCommandBar,
   CategoryFilterId,
 } from './components/CategoryCommandBar';
 import { DenseToolRow } from './components/DenseToolRow';
-import { FloatingHelmBuddy } from './components/FloatingHelmBuddy';
 import { Footer } from './components/Footer';
-import { HelmMood } from './components/HelmBuddy';
+import { HelmCoreMood } from './components/HelmCore';
 import { LoadoutCard } from './components/LoadoutCard';
 import { RateLimitRescue } from './components/RateLimitRescue';
 import { SavedView } from './components/SavedView';
@@ -29,10 +27,12 @@ import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { GuideDetail } from './pages/GuideDetail';
 import { GuidesHub } from './pages/GuidesHub';
+import { LlmsTxtPage } from './pages/LlmsTxtPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { ToolDetail } from './pages/ToolDetail';
 import { RadarDataset, RadarModel } from './types/radar';
+import { buildAgentStackJson } from './utils/agentExport';
 import {
   ShuffleWorkflow,
   buildLoadoutFromIds,
@@ -77,33 +77,6 @@ const CATEGORY_AMBIENT_GLOW: Record<CategoryFilterId, string> = {
 };
 
 const HELM_DEFAULT_WHISPER = 'Tap any [chip] to customize before copying';
-
-const HELM_TAB_TIPS: Record<AppTabId, string> = {
-  build: 'Tip: Tap Shuffle or any [chip] to customize your $0 combo',
-  rescue: 'Tip: DeepSeek & Duck.ai have zero message caps',
-  index: 'Tip: Toggle No Sign-Up for instant zero-login tools',
-  saved: 'Tip: Tap Share on any stack for an instant ?stack= link',
-};
-
-const HELM_FLOATING_TIPS: Record<AppTabId, string[]> = {
-  build: [
-    'Blocked on Claude? Check Rescue →',
-    'Tap me for a surprise $0 stack!',
-    'Swap any step with ↻ to re-roll',
-  ],
-  rescue: [
-    'DeepSeek & Duck.ai have zero message caps',
-    'Tap + Build to load a backup into Build →',
-  ],
-  index: [
-    'Toggle No Sign-Up for instant zero-login tools',
-    'Tap + Stack on any card to swap it in →',
-  ],
-  saved: [
-    'Tap Share for an instant ?stack= link →',
-    'Tap me for a surprise $0 stack!',
-  ],
-};
 
 const DEFAULT_PRIORITY_IDS = [
   'notebooklm',
@@ -219,12 +192,10 @@ export default function App({ initialPath }: AppProps) {
   const [sonarShockwave, setSonarShockwave] = useState(false);
   const [shockwaveNonce, setShockwaveNonce] = useState(0);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [mascotCelebrating, setMascotCelebrating] = useState(false);
-  const [mascotNonce, setMascotNonce] = useState(0);
-  const [helmMood, setHelmMood] = useState<HelmMood>('idle');
+  const [helmMood, setHelmMood] = useState<HelmCoreMood>('idle');
   const [helmStatusText, setHelmStatusText] = useState<string>(HELM_DEFAULT_WHISPER);
-  const [helmDashNonce, setHelmDashNonce] = useState(0);
-  const [helmBubbleText, setHelmBubbleText] = useState<string | null>(null);
+  const [forgeNonce, setForgeNonce] = useState(0);
+  const [consecutiveSwaps, setConsecutiveSwaps] = useState(0);
   const [toastText, setToastText] = useState<string | null>(null);
 
   const { trackLaunch } = useLiveMetrics();
@@ -246,10 +217,7 @@ export default function App({ initialPath }: AppProps) {
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
   const shockwaveTimerRef = useRef<number | null>(null);
-  const mascotTimerRef = useRef<number | null>(null);
   const helmTimerRef = useRef<number | null>(null);
-  const helmBubbleTimerRef = useRef<number | null>(null);
-  const helmTipIdxRef = useRef<number>(0);
   const workflowDeckRef = useRef<ShuffleWorkflow[]>(SHUFFLE_WORKFLOWS);
   const workflowIdxRef = useRef<number>(-1);
   const deckInitializedRef = useRef<boolean>(false);
@@ -317,41 +285,13 @@ export default function App({ initialPath }: AppProps) {
     }, 680);
   };
 
-  const triggerMascotCelebrate = () => {
-    setMascotNonce((prev) => prev + 1);
-    setMascotCelebrating(true);
-    if (mascotTimerRef.current) {
-      window.clearTimeout(mascotTimerRef.current);
-    }
-    mascotTimerRef.current = window.setTimeout(() => {
-      setMascotCelebrating(false);
-    }, 720);
-  };
-
-  const showHelmBubble = (message: string) => {
-    setHelmBubbleText(message);
-    if (helmBubbleTimerRef.current) {
-      window.clearTimeout(helmBubbleTimerRef.current);
-    }
-    helmBubbleTimerRef.current = window.setTimeout(() => {
-      setHelmBubbleText(null);
-    }, 3200);
-  };
-
   const triggerHelmMood = (
-    mood: HelmMood,
+    mood: HelmCoreMood,
     statusText: string,
-    durationMs: number,
-    bubbleMessage?: string
+    durationMs: number
   ) => {
-    if (mood === 'shuffling') {
-      setHelmDashNonce((prev) => prev + 1);
-    }
     setHelmMood(mood);
     setHelmStatusText(statusText);
-    if (bubbleMessage) {
-      showHelmBubble(bubbleMessage);
-    }
     if (helmTimerRef.current) {
       window.clearTimeout(helmTimerRef.current);
     }
@@ -363,9 +303,6 @@ export default function App({ initialPath }: AppProps) {
   useEffect(() => {
     return () => {
       if (helmTimerRef.current) window.clearTimeout(helmTimerRef.current);
-      if (helmBubbleTimerRef.current) {
-        window.clearTimeout(helmBubbleTimerRef.current);
-      }
     };
   }, []);
 
@@ -671,15 +608,75 @@ export default function App({ initialPath }: AppProps) {
         toolIds: ids,
       });
       saveMany(ids);
-      triggerMascotCelebrate();
       triggerHelmMood(
-        'celebrate',
-        'Copied & locked in — paste into Step 1!',
-        650,
-        'Saved! Ready to launch anytime →'
+        'happy',
+        'Saved & locked in — ready to launch!',
+        900
       );
       showToast('Saved loadout to your daily toolkit.');
     }
+  };
+
+  const handleCopyAgentJsonForLoadout = async () => {
+    if (!activeLoadout) return;
+    const json = buildAgentStackJson({
+      label: activeLoadout.label,
+      summary: activeLoadout.summary,
+      starterPrompt: activeLoadout.starterPrompt,
+      models: activeLoadout.steps.map((s) => s.model),
+      lastChecked: dataset.lastChecked,
+    });
+    await copyToClipboard(json);
+    triggerHelmMood('happy', 'Agent JSON copied — paste into Claude Code or Cursor!', 900);
+    showToast('Agent JSON spec copied.');
+  };
+
+  const handleCopySavedAgentJson = async (saved: SavedLoadout) => {
+    const models = saved.toolIds
+      .map((id) => dataset.models.find((m) => m.id === id))
+      .filter((m): m is RadarModel => Boolean(m));
+    const json = buildAgentStackJson({
+      label: saved.label,
+      summary: saved.summary,
+      starterPrompt: saved.starterPrompt,
+      models,
+      lastChecked: dataset.lastChecked,
+    });
+    await copyToClipboard(json);
+    triggerHelmMood('happy', 'Agent JSON copied — ready for agents!', 900);
+    showToast(`Copied Agent JSON for "${saved.label}".`);
+  };
+
+  const handleFilterNoSignupFromLoadout = () => {
+    setNoSignupOnly(true);
+    setConsecutiveSwaps(0);
+    if (activeLoadout) {
+      const nextOverrides: Record<number, string> = {};
+      const used = new Set<string>();
+      activeLoadout.steps.forEach((step, idx) => {
+        if (step.model.noSignup) {
+          used.add(step.model.id);
+          return;
+        }
+        const req = getStepRequiredCapabilities(step.role, step.model);
+        const replacement = dataset.models.find(
+          (m) =>
+            m.noSignup &&
+            !used.has(m.id) &&
+            modelHasAnyCapability(m, req)
+        );
+        if (replacement) {
+          nextOverrides[idx] = replacement.id;
+          used.add(replacement.id);
+        } else {
+          used.add(step.model.id);
+        }
+      });
+      setSwapOverrides((prev) => ({ ...prev, ...nextOverrides }));
+      setForgeNonce((prev) => prev + 1);
+    }
+    triggerHelmMood('happy', 'Filtered to zero-login $0 tools!', 900);
+    showToast('Zero-login (No Sign-Up) filter enabled.');
   };
 
   const handleShareLoadout = async (toolIds: string[]) => {
@@ -691,7 +688,7 @@ export default function App({ initialPath }: AppProps) {
     const shareUrl = url.toString();
     window.history.replaceState({}, '', `?stack=${toolIds.slice(0, 3).join(',')}`);
     await copyToClipboard(shareUrl);
-    triggerMascotCelebrate();
+    triggerHelmMood('happy', 'Share link copied — send it anywhere!', 900);
     showToast('Shareable stack link copied.');
   };
 
@@ -700,6 +697,7 @@ export default function App({ initialPath }: AppProps) {
     setQuery('');
     setDismissedQueryKey(null);
     setSwapOverrides({});
+    setConsecutiveSwaps(0);
     setActiveWorkflow(null);
     setSharedStackState({
       toolIds: saved.toolIds,
@@ -707,11 +705,12 @@ export default function App({ initialPath }: AppProps) {
       summary: saved.summary,
       starterPrompt: saved.starterPrompt,
     });
+    setForgeNonce((prev) => prev + 1);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     triggerSonarPulse();
-    triggerMascotCelebrate();
+    triggerHelmMood('happy', `Loaded "${saved.label}"!`, 900);
     showToast(`Loaded "${saved.label}".`);
   };
 
@@ -746,12 +745,13 @@ export default function App({ initialPath }: AppProps) {
     runScopedViewTransition(loadoutCardRef.current, () => {
       setSwapOverrides((prev) => ({ ...prev, [stepIndex]: nextId }));
     });
+    setForgeNonce((prev) => prev + 1);
+    setConsecutiveSwaps((prev) => prev + 1);
     if (nextModel) {
       triggerHelmMood(
-        'shuffling',
-        'Dealt a fresh $0 combo — ready to launch',
-        680,
-        `Swapped in ${nextModel.name}!`
+        'scanning',
+        `Swapped Step ${stepIndex + 1} → ${nextModel.name}`,
+        380
       );
       showToast(`Swapped Step ${stepIndex + 1} to ${nextModel.name}.`);
     }
@@ -791,23 +791,24 @@ export default function App({ initialPath }: AppProps) {
       setSharedStackState(null);
       setDismissedQueryKey(null);
       setSwapOverrides({});
+      setConsecutiveSwaps(0);
       setWorkflowSource('shuffle');
       setActiveWorkflow(next);
     });
+    setForgeNonce((prev) => prev + 1);
     triggerSonarPulse();
     triggerSonarShockwave();
-    triggerMascotCelebrate();
     triggerHelmMood(
-      'shuffling',
-      'Dealt a fresh $0 combo — ready to launch',
-      680,
-      `Dealt a $0 ${next.label} stack!`
+      'scanning',
+      'Forged a fresh $0 combo — ready to launch',
+      380
     );
   };
 
   const handleIntentSelect = (intent: string) => {
     setSharedStackState(null);
     setSwapOverrides({});
+    setConsecutiveSwaps(0);
     setDismissedQueryKey(null);
     if (query.trim().toLowerCase() === intent.toLowerCase()) {
       setQuery('');
@@ -820,8 +821,9 @@ export default function App({ initialPath }: AppProps) {
     setNoSignupOnly(false);
     setRunsLocallyOnly(false);
     setQuery(intent);
+    setForgeNonce((prev) => prev + 1);
     triggerSonarPulse();
-    triggerMascotCelebrate();
+    triggerHelmMood('scanning', `Forged a $0 stack for "${intent}"`, 380);
   };
 
   const handleSearchSubmit = (e: FormEvent) => {
@@ -829,7 +831,9 @@ export default function App({ initialPath }: AppProps) {
     setActiveWorkflow(null);
     setSharedStackState(null);
     setDismissedQueryKey(null);
+    setForgeNonce((prev) => prev + 1);
     triggerSonarPulse();
+    triggerHelmMood('scanning', 'Scanning 76 verified $0 tools...', 380);
   };
 
   const handleLoadMore = () => {
@@ -839,10 +843,9 @@ export default function App({ initialPath }: AppProps) {
   const handleCopyText = async (text: string, customToast?: string) => {
     await copyToClipboard(text);
     triggerHelmMood(
-      'celebrate',
+      'happy',
       'Copied & locked in — paste into Step 1!',
-      650,
-      'Copied! Paste into Step 1 →'
+      900
     );
     showToast(customToast || 'Copied. Ready to paste.');
   };
@@ -903,12 +906,7 @@ export default function App({ initialPath }: AppProps) {
       });
       nextInjectSlotRef.current = 1;
       triggerSonarPulse();
-      triggerMascotCelebrate();
-      triggerHelmMood(
-        'celebrate',
-        'Copied & locked in — paste into Step 1!',
-        650
-      );
+      triggerHelmMood('happy', `Added ${model.name} to Step 1!`, 900);
       showToast(`Added ${model.name} as Step 1.`);
       return;
     }
@@ -931,12 +929,12 @@ export default function App({ initialPath }: AppProps) {
         : Math.min(nextInjectSlotRef.current, activeLoadout.steps.length - 1);
     setSwapOverrides((prev) => ({ ...prev, [slot]: model.id }));
     nextInjectSlotRef.current = slot <= 0 ? activeLoadout.steps.length - 1 : slot - 1;
+    setForgeNonce((prev) => prev + 1);
     triggerSonarPulse();
-    triggerMascotCelebrate();
     triggerHelmMood(
-      'celebrate',
-      'Copied & locked in — paste into Step 1!',
-      650
+      'happy',
+      `Added ${model.name} to Step ${slot + 1}!`,
+      900
     );
     showToast(`Added ${model.name} to Step ${slot + 1} of your loadout.`);
   };
@@ -1006,11 +1004,22 @@ export default function App({ initialPath }: AppProps) {
       return <ContactPage />;
     }
 
+    if (currentPath === '/llms.txt') {
+      return (
+        <LlmsTxtPage
+          models={dataset.models}
+          lastChecked={dataset.lastChecked}
+          onCopyText={handleCopyText}
+        />
+      );
+    }
+
     // Dedicated Rescue Tab View
     if (activeTab === 'rescue') {
       return (
         <RateLimitRescue
           allModels={dataset.models}
+          helmMood={helmMood}
           onBackToBuild={() => handleSelectAppTab('build')}
           onLaunchTool={handleLaunchTool}
           onAddToBuild={(model) => {
@@ -1029,12 +1038,13 @@ export default function App({ initialPath }: AppProps) {
           allModels={dataset.models}
           onLoad={handleLoadSavedLoadout}
           onShare={handleShareLoadout}
+          onCopyAgentJson={handleCopySavedAgentJson}
           onDelete={handleDeleteSavedLoadout}
           onGoToBuild={() => handleSelectAppTab('build')}
           onSaveStarter={(blueprint) => {
             saveLoadout(blueprint);
             saveMany(blueprint.toolIds);
-            triggerMascotCelebrate();
+            triggerHelmMood('happy', `Saved "${blueprint.label}"!`, 900);
             showToast(`Saved "${blueprint.label}" to your stacks.`);
           }}
         />
@@ -1224,33 +1234,9 @@ export default function App({ initialPath }: AppProps) {
                 type="button"
                 onClick={handleShuffleWorkflow}
                 aria-label="Shuffle a $0 AI stack"
-                className="nexus-tactile group/hero inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-3 text-[12.5px] font-semibold whitespace-nowrap text-emerald-300 hover:bg-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:h-10 sm:gap-2 sm:px-4 sm:text-[13px]"
+                className="nexus-tactile inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-3 text-[12.5px] font-semibold whitespace-nowrap text-emerald-300 hover:bg-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:h-10 sm:gap-2 sm:px-4 sm:text-[13px]"
               >
-                <span
-                  aria-hidden="true"
-                  className="relative flex h-4 w-4 shrink-0 items-center justify-center sm:h-4.5 sm:w-4.5"
-                >
-                  {mascotCelebrating && (
-                    <span
-                      key={`mascot-pulse-${mascotNonce}`}
-                      className="ghost-ripple-emit pointer-events-none absolute inset-0 rounded-full border border-emerald-950/60"
-                    />
-                  )}
-                  <GhostMascot
-                    key={
-                      mascotCelebrating ? `mascot-${mascotNonce}` : 'mascot-idle'
-                    }
-                    size={17}
-                    idle={!mascotCelebrating}
-                    lookX={isSearchFocused || query.length > 0 ? -2.0 : 0}
-                    lookY={0}
-                    className={
-                      mascotCelebrating
-                        ? 'ghost-bar-celebrate'
-                        : 'transition-transform duration-200 group-hover/hero:scale-110'
-                    }
-                  />
-                </span>
+                <Shuffle className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
                 <span className="hidden min-[360px]:inline">Shuffle</span>
               </button>
             </div>
@@ -1309,11 +1295,15 @@ export default function App({ initialPath }: AppProps) {
             isStackSaved={isWorkflowStackSaved}
             helmMood={helmMood}
             helmStatusText={helmStatusText}
+            forgeNonce={forgeNonce}
+            showNoSignupPrompt={consecutiveSwaps >= 2 && !noSignupOnly}
+            onFilterNoSignup={handleFilterNoSignupFromLoadout}
             onShuffleAgain={handleShuffleWorkflow}
             onClose={handleCloseLoadout}
             onSwapStep={handleSwapLoadoutStep}
             onCopyPrompt={handleCopyText}
             onShareLoadout={handleShareLoadout}
+            onCopyAgentJson={handleCopyAgentJsonForLoadout}
             onToggleSaveStack={handleToggleWorkflowStack}
             onLaunchTool={handleLaunchTool}
           />
@@ -1351,12 +1341,6 @@ export default function App({ initialPath }: AppProps) {
         noSignupCount={categoryCounts.noSignup}
         localCount={categoryCounts.local}
         formattedAuditDate={formattedAuditDate}
-        helmMood={helmMood}
-        onHelmClick={() => {
-          const tip = HELM_TAB_TIPS[bottomBarActiveTab] || HELM_TAB_TIPS.build;
-          triggerHelmMood('celebrate', tip, 650);
-          showToast(tip);
-        }}
       />
 
       <main className="relative z-10 flex-1 px-4 pb-4 pt-1.5 sm:px-6 sm:pb-8 sm:pt-4">
@@ -1378,34 +1362,12 @@ export default function App({ initialPath }: AppProps) {
         onSelectTab={handleSelectAppTab}
       />
 
-      {/* Persistent Floating "Baby Yoda" Helm Buddy Companion */}
-      <FloatingHelmBuddy
-        mood={helmMood}
-        dashNonce={helmDashNonce}
-        bubbleText={helmBubbleText}
-        onOrbClick={() => {
-          const tips = HELM_FLOATING_TIPS[bottomBarActiveTab] || HELM_FLOATING_TIPS.build;
-          const nextTip = tips[helmTipIdxRef.current % tips.length];
-          helmTipIdxRef.current += 1;
-          triggerHelmMood('celebrate', nextTip, 650, nextTip);
-        }}
-        onBubbleClick={() => {
-          setHelmBubbleText(null);
-          if (bottomBarActiveTab === 'rescue') {
-            handleSelectAppTab('rescue');
-          } else {
-            handleSelectAppTab('build');
-            handleShuffleWorkflow();
-          }
-        }}
-      />
-
-      {/* Minimal Liquid Glass Toast Notification positioned cleanly above Helm Buddy */}
+      {/* Minimal Liquid Glass Toast Notification positioned cleanly above Bottom App Bar */}
       {toastText && (
         <div
           role="status"
           aria-live="polite"
-          className="nexus-liquid-nav fixed bottom-[134px] right-3.5 z-50 inline-flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium text-[#F4F7F5] sm:right-5"
+          className="nexus-liquid-nav fixed bottom-24 right-4 z-50 inline-flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium text-[#F4F7F5] sm:right-5"
         >
           <Check className="h-3.5 w-3.5 shrink-0 text-[#10B981]" aria-hidden="true" />
           <span className="truncate">{toastText}</span>

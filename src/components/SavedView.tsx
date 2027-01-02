@@ -1,4 +1,4 @@
-import { Bookmark, Check, Play, Plus, Share2, Trash2 } from 'lucide-react';
+import { Bookmark, Braces, Check, Play, Plus, Share2, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SavedLoadout } from '../hooks/useSavedStack';
 import { RadarModel } from '../types/radar';
@@ -38,6 +38,7 @@ interface SavedViewProps {
   allModels: RadarModel[];
   onLoad: (loadout: SavedLoadout) => void;
   onShare: (toolIds: string[]) => Promise<void>;
+  onCopyAgentJson?: (loadout: SavedLoadout) => Promise<void>;
   onDelete: (id: string) => void;
   onGoToBuild: () => void;
   onSaveStarter?: (blueprint: StarterBlueprint) => void;
@@ -48,18 +49,33 @@ export function SavedView({
   allModels,
   onLoad,
   onShare,
+  onCopyAgentJson,
   onDelete,
   onGoToBuild,
   onSaveStarter,
 }: SavedViewProps) {
   const [sharedId, setSharedId] = useState<string | null>(null);
+  const [copiedJsonId, setCopiedJsonId] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
+  const jsonTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (jsonTimerRef.current) window.clearTimeout(jsonTimerRef.current);
     };
   }, []);
+
+  const handleCopyJson = async (item: SavedLoadout) => {
+    if (!onCopyAgentJson) return;
+    triggerHaptic();
+    await onCopyAgentJson(item);
+    setCopiedJsonId(item.id);
+    if (jsonTimerRef.current) window.clearTimeout(jsonTimerRef.current);
+    jsonTimerRef.current = window.setTimeout(() => {
+      setCopiedJsonId((curr) => (curr === item.id ? null : curr));
+    }, 2000);
+  };
 
   const handleShare = async (item: SavedLoadout) => {
     triggerHaptic();
@@ -202,18 +218,40 @@ export function SavedView({
                   </p>
                 </div>
 
-                <div className="mt-4 grid grid-cols-[1fr_auto_auto] items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       triggerHaptic();
                       onLoad(item);
                     }}
-                    className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-4 text-[12.5px] font-semibold text-[#050807] transition-all hover:bg-emerald-400 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
+                    className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-4 text-[12.5px] font-semibold text-[#050807] transition-all hover:bg-emerald-400 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                     <span>Load</span>
                   </button>
+
+                  {onCopyAgentJson && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyJson(item)}
+                      aria-label={`Copy Agent JSON for ${item.label}`}
+                      className={`inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 text-[12px] font-medium whitespace-nowrap transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                        copiedJsonId === item.id
+                          ? 'liquid-emerald-glass border-emerald-400/50 text-emerald-200'
+                          : 'border-white/[0.09] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/35 hover:text-white'
+                      }`}
+                    >
+                      {copiedJsonId === item.id ? (
+                        <span>✓ JSON</span>
+                      ) : (
+                        <>
+                          <Braces className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Agent JSON</span>
+                        </>
+                      )}
+                    </button>
+                  )}
 
                   <button
                     type="button"

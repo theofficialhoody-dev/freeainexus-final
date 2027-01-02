@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppLink } from '../utils/navigation';
-import { HelmBuddy, HelmMood } from './HelmBuddy';
+import { BrandMark } from './BrandLogo';
 
 interface TopNavProps {
   brandName: string;
@@ -9,8 +9,6 @@ interface TopNavProps {
   noSignupCount?: number;
   localCount?: number;
   formattedAuditDate?: string;
-  helmMood?: HelmMood;
-  onHelmClick?: () => void;
 }
 
 type PopoverElement = HTMLDivElement & {
@@ -26,8 +24,6 @@ export function TopNav({
   noSignupCount = 0,
   localCount = 0,
   formattedAuditDate = '',
-  helmMood = 'idle',
-  onHelmClick,
 }: TopNavProps) {
   const [auditPopoverOpen, setAuditPopoverOpen] = useState(false);
   const auditPopoverRef = useRef<PopoverElement | null>(null);
@@ -88,24 +84,18 @@ export function TopNav({
   return (
     <header className="relative z-40 mx-auto max-w-6xl px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.625rem)] sm:px-6 sm:py-3">
       <div className="flex h-9 items-center justify-between gap-3">
-        {/* Left: Interactive HelmBuddy Emblem + Commanding Brand Wordmark */}
-        <div className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
-          <HelmBuddy
-            mood={helmMood}
-            size={26}
-            ring
-            onClick={onHelmClick}
-            label="Tap Helm co-pilot for a contextual tip"
-          />
-          <AppLink
-            href="/"
-            aria-label={brandName}
-            className="inline-flex items-baseline rounded-sm font-display text-lg font-bold leading-none tracking-[-0.03em] lowercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:text-[20px]"
-          >
+        {/* Left: Commanding Brand Wordmark */}
+        <AppLink
+          href="/"
+          aria-label={brandName}
+          className="inline-flex shrink-0 items-center gap-2 rounded-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+        >
+          <BrandMark size={26} className="h-[26px] w-[26px]" />
+          <span className="inline-flex items-baseline font-display text-lg font-bold leading-none tracking-[-0.03em] lowercase sm:text-[20px]">
             <span className="font-bold text-white">freeai</span>
             <span className="font-medium text-[#9CA3AF]">nexus</span>
-          </AppLink>
-        </div>
+          </span>
+        </AppLink>
 
         {/* Right: Crisp Live Audit Telemetry Pill */}
         <div className="relative shrink-0">

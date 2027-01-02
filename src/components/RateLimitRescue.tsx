@@ -5,7 +5,6 @@ import {
   Image,
   MessageSquare,
   Music,
-  ShieldAlert,
   Sparkles,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -13,6 +12,7 @@ import { RadarModel } from '../types/radar';
 import { triggerHaptic } from '../utils/motion';
 import { AppLink } from '../utils/navigation';
 import { getFrictionlessBadge } from '../utils/router';
+import { HelmCore, HelmCoreMood } from './HelmCore';
 import { getToolSlug } from '../utils/seo';
 import {
   ToolCapability,
@@ -184,6 +184,7 @@ export function getRescueBackups(
 interface RateLimitRescueProps {
   allModels: RadarModel[];
   initialBlocked?: BlockedToolId;
+  helmMood?: HelmCoreMood;
   onBackToBuild: () => void;
   onLaunchTool: (model: RadarModel) => void;
   onAddToBuild?: (model: RadarModel) => void;
@@ -192,6 +193,7 @@ interface RateLimitRescueProps {
 export function RateLimitRescue({
   allModels,
   initialBlocked = 'claude',
+  helmMood = 'idle',
   onBackToBuild,
   onLaunchTool,
   onAddToBuild,
@@ -223,12 +225,7 @@ export function RateLimitRescue({
           </p>
         </div>
 
-        <span
-          aria-hidden="true"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/12 text-emerald-300"
-        >
-          <ShieldAlert className="h-5 w-5" />
-        </span>
+        <HelmCore mood={helmMood} size={42} />
       </div>
 
       <div className="nexus-machined-slab squircle-card squircle-2xl p-4 sm:p-6">

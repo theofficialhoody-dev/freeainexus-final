@@ -14,6 +14,7 @@ const FOOTER_LINKS = [
   { href: '/privacy', label: 'Privacy' },
   { href: '/terms', label: 'Terms' },
   { href: '/contact', label: 'Contact' },
+  { href: '/llms.txt', label: 'llms.txt' },
 ] as const;
 
 export function Footer({
