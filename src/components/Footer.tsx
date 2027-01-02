@@ -17,7 +17,7 @@ const FOOTER_LINKS = [
 
 export function Footer({ lastChecked, verifiedCount = 76 }: FooterProps) {
   return (
-    <footer className="relative z-40 px-4 pb-8 pt-6 sm:px-6">
+    <footer className="relative z-10 px-4 pb-6 pt-6 sm:px-6">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 border-t border-white/[0.06] pt-6 text-xs text-[#8A9892] lg:flex-row">
         {/* Live verified audit badge */}
         <div

@@ -353,11 +353,12 @@
 .audit-telemetry-popover {
   position: fixed;
   inset: auto;
-  top: 96px;
-  left: 50%;
-  transform: translate3d(-50%, -6px, 0) scale(0.97);
+  top: 56px;
+  right: 16px;
+  left: auto;
+  transform: translate3d(0, -6px, 0) scale(0.97);
   margin: 0;
-  width: min(312px, calc(100vw - 24px));
+  width: min(312px, calc(100vw - 32px));
   opacity: 0;
   pointer-events: none;
   transition:
@@ -371,7 +372,8 @@
   .audit-telemetry-popover {
     position-anchor: --audit-pill;
     top: anchor(bottom);
-    left: anchor(center);
+    right: anchor(right);
+    left: auto;
     margin-top: 8px;
     position-try-fallbacks: flip-block, flip-inline;
   }
@@ -381,14 +383,14 @@
 .audit-telemetry-popover[data-open='true'] {
   opacity: 1;
   pointer-events: auto;
-  transform: translate3d(-50%, 0, 0) scale(1);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 @starting-style {
   .audit-telemetry-popover:popover-open,
   .audit-telemetry-popover[data-open='true'] {
     opacity: 0;
-    transform: translate3d(-50%, -6px, 0) scale(0.97);
+    transform: translate3d(0, -6px, 0) scale(0.97);
   }
 }
 

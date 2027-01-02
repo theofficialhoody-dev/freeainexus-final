@@ -1,9 +1,21 @@
-import { Bookmark, Check, Lock, Search, X, Zap } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  LayoutGrid,
+  List,
+  Lock,
+  Search,
+  X,
+  Zap,
+} from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
+import { AppTabId, BottomAppBar } from './components/BottomAppBar';
 import { GhostMascot } from './components/BrandLogo';
+import { DenseToolRow } from './components/DenseToolRow';
 import { Footer } from './components/Footer';
 import { LoadoutCard } from './components/LoadoutCard';
+import { RateLimitRescue } from './components/RateLimitRescue';
 import { SavedLoadoutsDrawer } from './components/SavedLoadoutsDrawer';
 import { ToolCard } from './components/ToolCard';
 import { TopNav } from './components/TopNav';
@@ -33,12 +45,13 @@ import {
 } from './utils/loadoutBuilder';
 import { runScopedViewTransition, triggerHaptic } from './utils/motion';
 import { normalizePathname } from './utils/navigation';
-import { buildRadarSummary, isWebReady, routeModels } from './utils/router';
+import { isWebReady, routeModels } from './utils/router';
 import { applyDocumentMeta, getRouteMeta, getToolBySlug } from './utils/seo';
 
 const dataset = rawModelsData as RadarDataset;
 
 const INITIAL_VISIBLE_TOOLS = 12;
+const INITIAL_DENSE_TOOLS = 24;
 const LOAD_MORE_STEP = 16;
 
 const INTENT_PILLS = [
@@ -176,7 +189,10 @@ export default function App({ initialPath }: AppProps) {
     null
   );
   const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
-  const [auditPopoverOpen, setAuditPopoverOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'build' | 'rescue' | 'index'>(
+    'build'
+  );
+  const [viewMode, setViewMode] = useState<'cards' | 'dense'>('cards');
   const [isDockStuck, setIsDockStuck] = useState(false);
   const [activeCategory, setActiveCategory] = useState<CategoryFilterId>('all');
   const [noSignupOnly, setNoSignupOnly] = useState(false);
@@ -188,7 +204,6 @@ export default function App({ initialPath }: AppProps) {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [mascotCelebrating, setMascotCelebrating] = useState(false);
   const [mascotNonce, setMascotNonce] = useState(0);
-  const [justShared, setJustShared] = useState(false);
   const [toastText, setToastText] = useState<string | null>(null);
 
   const { trackLaunch } = useLiveMetrics();
@@ -206,14 +221,8 @@ export default function App({ initialPath }: AppProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const loadoutCardRef = useRef<HTMLDivElement>(null);
   const directoryGridRef = useRef<HTMLDivElement>(null);
+  const indexSectionRef = useRef<HTMLElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
-  const auditPopoverRef = useRef<
-    (HTMLDivElement & {
-      showPopover?: () => void;
-      hidePopover?: () => void;
-      matches: (s: string) => boolean;
-    }) | null
-  >(null);
   const nextInjectSlotRef = useRef<number>(2);
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
@@ -329,8 +338,10 @@ export default function App({ initialPath }: AppProps) {
   }, [currentPath, query, activeWorkflow, sharedStackState]);
 
   useEffect(() => {
-    setVisibleCount(INITIAL_VISIBLE_TOOLS);
-  }, [query, activeCategory, noSignupOnly, runsLocallyOnly]);
+    setVisibleCount(
+      viewMode === 'dense' ? INITIAL_DENSE_TOOLS : INITIAL_VISIBLE_TOOLS
+    );
+  }, [query, activeCategory, noSignupOnly, runsLocallyOnly, viewMode]);
 
   const normalizedQueryKey = query.trim().toLowerCase();
 
@@ -691,35 +702,50 @@ export default function App({ initialPath }: AppProps) {
     showToast(`Opening ${model.name}...`);
   };
 
-  const handleToggleAuditPopover = () => {
-    const el = auditPopoverRef.current;
-    if (el && typeof el.showPopover === 'function' && typeof el.hidePopover === 'function') {
-      try {
-        if (el.matches(':popover-open')) {
-          el.hidePopover();
-          setAuditPopoverOpen(false);
-        } else {
-          el.showPopover();
-          setAuditPopoverOpen(true);
-        }
-        return;
-      } catch {
-        // Fallback below
-      }
+  const navigateHomeClient = () => {
+    if (typeof window !== 'undefined' && currentPath !== '/') {
+      window.history.pushState({}, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
     }
-    setAuditPopoverOpen((prev) => !prev);
   };
 
-  useEffect(() => {
-    const el = auditPopoverRef.current;
-    if (!el) return;
-    const onToggle = (e: Event) => {
-      const evt = e as Event & { newState?: string };
-      setAuditPopoverOpen(evt.newState === 'open');
-    };
-    el.addEventListener('toggle', onToggle);
-    return () => el.removeEventListener('toggle', onToggle);
-  }, [currentPath]);
+  const handleSelectAppTab = (tab: AppTabId) => {
+    if (tab === 'saved') {
+      setSavedDrawerOpen(true);
+      return;
+    }
+
+    if (tab === 'rescue') {
+      navigateHomeClient();
+      setActiveTab('rescue');
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    if (tab === 'index') {
+      const wasOffHome = currentPath !== '/' || activeTab === 'rescue';
+      navigateHomeClient();
+      setActiveTab('index');
+      window.setTimeout(
+        () => {
+          indexSectionRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        },
+        wasOffHome ? 60 : 0
+      );
+      return;
+    }
+
+    navigateHomeClient();
+    setActiveTab('build');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined' || currentPath !== '/') {
@@ -794,30 +820,6 @@ export default function App({ initialPath }: AppProps) {
     showToast(`Added ${model.name} to Step ${slot + 1} of your loadout.`);
   };
 
-  const handleShareRadar = async () => {
-    const categoryScope =
-      activeCategory === 'code'
-        ? 'Coding & Agents'
-        : activeCategory === 'write'
-          ? 'Chat & Research'
-          : activeCategory === 'images'
-            ? 'Image & Video'
-            : activeCategory === 'audio'
-              ? 'Music & Audio'
-              : 'All';
-    const summary = buildRadarSummary(
-      dataset.brandName,
-      dataset.tagline,
-      dataset.lastChecked,
-      dataset.models,
-      categoryScope
-    );
-    await copyToClipboard(summary);
-    setJustShared(true);
-    showToast('Copied. Ready to paste.');
-    window.setTimeout(() => setJustShared(false), 1800);
-  };
-
   const formattedAuditDate = formatAuditDate(dataset.lastChecked);
 
   // Resolve active route
@@ -883,109 +885,29 @@ export default function App({ initialPath }: AppProps) {
     }
 
     // Default Homepage (/) — Intent-First, Calm, Apple-Inspired Utility
+    if (activeTab === 'rescue') {
+      return (
+        <RateLimitRescue
+          allModels={dataset.models}
+          onBackToBuild={() => {
+            setActiveTab('build');
+            if (typeof window !== 'undefined') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}
+          onLaunchTool={handleLaunchTool}
+        />
+      );
+    }
+
     return (
       <>
-        {/* 1. Zero-Scroll Hero + Unified Command Pill + Symmetric 2x2 Goal Pills + Today's $0 Loadout Card */}
+        {/* 1. Tightened Zero-Scroll Hero + Unified Command Pill + Rescue Trigger + Loadout Card */}
         <section
           aria-label="Build a free AI loadout or search verified tools"
-          className="relative mx-auto max-w-3xl pt-2 pb-8 text-center sm:pt-6 sm:pb-12"
+          className="relative mx-auto max-w-3xl pt-1 pb-6 text-center sm:pt-4 sm:pb-10"
         >
-          {/* Quiet live audit anchor button + Saved (X) drawer pill */}
-          <div className="mb-2.5 flex flex-wrap items-center justify-center gap-2 sm:mb-3.5">
-            <button
-              type="button"
-              onClick={handleToggleAuditPopover}
-              aria-haspopup="dialog"
-              aria-expanded={auditPopoverOpen}
-              aria-controls="audit-telemetry-popover"
-              className="audit-pill-anchor optical-pill optical-trim inline-flex min-h-[30px] cursor-pointer items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 text-[12px] font-medium tabular-nums text-[#8FA199] backdrop-blur-md transition-all duration-200 hover:border-emerald-400/40 hover:text-[#F4F7F5] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-            >
-              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                <span className="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
-              </span>
-              <span className="whitespace-nowrap">
-                {dataset.models.length} tools verified $0
-              </span>
-            </button>
-
-            {/* CSS Anchor-Positioned Live Audit Telemetry Popover */}
-            <div
-              ref={auditPopoverRef}
-              id="audit-telemetry-popover"
-              popover="auto"
-              data-open={auditPopoverOpen ? 'true' : 'false'}
-              role="dialog"
-              aria-label="Live zero-paywall audit details"
-              className="audit-telemetry-popover sheet-spring squircle-card squircle-2xl border border-white/[0.12] border-t-white/20 bg-[#0C110F]/95 p-4 text-left shadow-[0_24px_60px_-12px_rgba(0,0,0,0.88),0_0_28px_-12px_rgba(16,185,129,0.3)] backdrop-blur-2xl"
-            >
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981]" aria-hidden="true" />
-                  <span className="font-display text-[13px] font-semibold text-[#F4F7F5]">
-                    Live 6-Hour Audit
-                  </span>
-                </div>
-                <span className="font-mono text-[10.5px] tabular-nums text-emerald-300">
-                  0 paywalls
-                </span>
-              </div>
-
-              <dl className="mt-2.5 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-2 py-2">
-                  <dt className="text-[10px] uppercase tracking-wider text-[#7F8F88]">
-                    Verified
-                  </dt>
-                  <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[#F4F7F5]">
-                    {categoryCounts.all}
-                  </dd>
-                </div>
-                <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-2 py-2">
-                  <dt className="text-[10px] uppercase tracking-wider text-[#7F8F88]">
-                    No Sign-Up
-                  </dt>
-                  <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-emerald-300">
-                    {categoryCounts.noSignup}
-                  </dd>
-                </div>
-                <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-2 py-2">
-                  <dt className="text-[10px] uppercase tracking-wider text-[#7F8F88]">
-                    Local
-                  </dt>
-                  <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-emerald-200">
-                    {categoryCounts.local}
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="mt-2.5 text-[11.5px] leading-relaxed text-[#95A39D]">
-                Automated paywall &amp; free-tier verification checks run every 6 hours. Last audited{' '}
-                <span className="font-medium text-[#E5E7EB]">{formattedAuditDate}</span>.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setSavedDrawerOpen(true)}
-              aria-haspopup="dialog"
-              aria-expanded={savedDrawerOpen}
-              className={`optical-trim inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap tabular-nums backdrop-blur-md transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
-                savedLoadoutsCount > 0
-                  ? 'border-amber-400/35 bg-amber-400/[0.12] text-amber-200 hover:bg-amber-400/[0.18]'
-                  : 'border-white/[0.08] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/40 hover:text-[#F4F7F5]'
-              }`}
-            >
-              <Bookmark
-                className={`h-3 w-3 shrink-0 ${
-                  savedLoadoutsCount > 0 ? 'fill-amber-300 text-amber-300' : 'text-[#8FA199]'
-                }`}
-                aria-hidden="true"
-              />
-              <span>Saved ({savedLoadoutsCount})</span>
-            </button>
-          </div>
-
-          <h1 className="mx-auto max-w-2xl text-balance font-display text-[clamp(1.75rem,4.4vw,3.35rem)] font-semibold leading-[1.06] tracking-[-0.028em] text-[#F4F7F5]">
+          <h1 className="mx-auto max-w-2xl text-balance font-display text-[clamp(1.65rem,4.3vw,3.2rem)] font-semibold leading-[1.06] tracking-[-0.028em] text-[#F4F7F5]">
             What do you want to build for{' '}
             <span className="text-[#10B981]">$0</span>?
           </h1>
@@ -993,7 +915,7 @@ export default function App({ initialPath }: AppProps) {
           {/* Single Unified Glass Command Pill (Search + Inline Glowing Shuffle Pill) */}
           <form
             onSubmit={handleSearchSubmit}
-            className="relative mx-auto mt-4 max-w-2xl sm:mt-6"
+            className="relative mx-auto mt-3 max-w-2xl sm:mt-5"
           >
             {sonarShockwave && (
               <span
@@ -1076,8 +998,29 @@ export default function App({ initialPath }: AppProps) {
             </div>
           </form>
 
+          {/* Instant Rate-Limit Rescue Trigger Banner */}
+          <div className="mx-auto mt-2.5 max-w-2xl">
+            <button
+              type="button"
+              onClick={() => handleSelectAppTab('rescue')}
+              className="group/rescue inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-emerald-400/22 bg-emerald-500/[0.07] px-3 py-1.5 text-[11.5px] font-medium text-emerald-200/95 transition-all duration-200 hover:border-emerald-400/45 hover:bg-emerald-500/[0.13] hover:text-emerald-100 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:w-auto sm:px-4 sm:text-[12px]"
+            >
+              <Zap className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
+              <span className="truncate">
+                Hit a limit on Claude, ChatGPT, or Midjourney?{' '}
+                <span className="font-semibold text-emerald-300">
+                  $0 backup
+                </span>
+              </span>
+              <ArrowRight
+                className="h-3.5 w-3.5 shrink-0 text-emerald-300 transition-transform duration-200 group-hover/rescue:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+
           {/* Symmetric 2x2 Goal Pills on Mobile (< 640px), Clean Single Row on Desktop */}
-          <div className="mx-auto mt-3 grid max-w-2xl grid-cols-2 gap-2 sm:mt-3.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center">
+          <div className="mx-auto mt-2.5 grid max-w-2xl grid-cols-2 gap-1.5 sm:mt-3 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
             {INTENT_PILLS.map((intent) => {
               const isSelected =
                 query.trim().toLowerCase() === intent.toLowerCase();
@@ -1117,10 +1060,12 @@ export default function App({ initialPath }: AppProps) {
           <p className="sr-only">Last audited {formattedAuditDate}.</p>
         </section>
 
-        {/* 2. Scroll-State Adaptive Command Dock + Compact 2-Col Mobile / 4-Col Desktop Bento Directory */}
+        {/* 2. Scroll-State Adaptive Command Dock + Cards / Dense List 76-Tool Index */}
         <section
+          ref={indexSectionRef}
+          id="tool-index"
           aria-label="Free AI tool directory"
-          className="mx-auto max-w-6xl space-y-5"
+          className="mx-auto max-w-6xl scroll-mt-4 space-y-5"
         >
           {/* Scroll-State Adaptive Sticky Command Dock */}
           <div
@@ -1228,27 +1173,83 @@ export default function App({ initialPath }: AppProps) {
                   />
                   <span>Local</span>
                 </button>
+
+                {/* FMHY-Style Cards | Dense List Segmented View Toggle */}
+                <div
+                  role="group"
+                  aria-label="Directory view mode"
+                  className="ml-auto inline-flex shrink-0 items-center rounded-full border border-white/[0.1] bg-white/[0.03] p-0.5"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'cards'}
+                    onClick={() => {
+                      triggerHaptic();
+                      setViewMode('cards');
+                    }}
+                    className={`optical-pill optical-trim inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-medium whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                      viewMode === 'cards'
+                        ? 'liquid-emerald-glass text-emerald-100'
+                        : 'text-[#8FA199] hover:text-[#F4F7F5]'
+                    }`}
+                  >
+                    <LayoutGrid className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>Cards</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'dense'}
+                    onClick={() => {
+                      triggerHaptic();
+                      setViewMode('dense');
+                    }}
+                    className={`optical-pill optical-trim inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-medium whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                      viewMode === 'dense'
+                        ? 'liquid-emerald-glass text-emerald-100'
+                        : 'text-[#8FA199] hover:text-[#F4F7F5]'
+                    }`}
+                  >
+                    <List className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>Dense List</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Compact 2-Column Mobile / 3-Col Tablet / 4-Col Desktop Bento Grid */}
+          {/* 76-Tool Index: Cards Bento Grid OR FMHY-Style High-Density List */}
           <div ref={directoryGridRef} className="scroll-mt-28 space-y-6">
             {visibleModels.length > 0 ? (
               <>
-                <div
-                  key={`bento-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
-                  className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
-                >
-                  {visibleModels.map((model) => (
-                    <ToolCard
-                      key={model.id}
-                      model={model}
-                      onLaunch={handleLaunchTool}
-                      onAddToStack={handleAddToolToLoadout}
-                    />
-                  ))}
-                </div>
+                {viewMode === 'cards' ? (
+                  <div
+                    key={`bento-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
+                    className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
+                  >
+                    {visibleModels.map((model) => (
+                      <ToolCard
+                        key={model.id}
+                        model={model}
+                        onLaunch={handleLaunchTool}
+                        onAddToStack={handleAddToolToLoadout}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    key={`dense-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
+                    className="squircle-card squircle-2xl divide-y divide-white/[0.06] overflow-hidden border border-white/[0.09] bg-[#0D1210]/82 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.75)] backdrop-blur-xl"
+                  >
+                    {visibleModels.map((model) => (
+                      <DenseToolRow
+                        key={model.id}
+                        model={model}
+                        onLaunch={handleLaunchTool}
+                        onAddToStack={handleAddToolToLoadout}
+                      />
+                    ))}
+                  </div>
+                )}
 
                 {/* Clean Load More pill replacing clunky numbered pagination */}
                 <div className="flex flex-col items-center gap-2 pt-2">
@@ -1289,10 +1290,18 @@ export default function App({ initialPath }: AppProps) {
     );
   };
 
+  const bottomBarActiveTab: AppTabId = savedDrawerOpen
+    ? 'saved'
+    : currentPath === '/'
+      ? activeTab
+      : isToolRoute
+        ? 'index'
+        : 'build';
+
   return (
     <div
       id="top"
-      className="relative min-h-screen bg-[#090C0B] text-[#F4F7F5]"
+      className="relative min-h-screen bg-[#090C0B] pb-32 text-[#F4F7F5]"
     >
       {/* Full-bleed unclipped ambient radial glow + subtle centered orbital radar */}
       <AmbientRadarField
@@ -1306,16 +1315,17 @@ export default function App({ initialPath }: AppProps) {
         ambientGlow={ambientGlow}
       />
 
-      {/* Top Navigation */}
+      {/* Razor-Thin Top Header: Wordmark + Live Audit Telemetry Pill */}
       <TopNav
         brandName={dataset.brandName}
         currentPath={currentPath}
-        justShared={justShared}
-        onShareStatus={handleShareRadar}
         verifiedCount={dataset.models.length}
+        noSignupCount={categoryCounts.noSignup}
+        localCount={categoryCounts.local}
+        formattedAuditDate={formattedAuditDate}
       />
 
-      <main className="relative z-10 px-4 pb-10 pt-3 sm:px-6 sm:pt-8">
+      <main className="relative z-10 px-4 pb-8 pt-2 sm:px-6 sm:pt-5">
         {renderPage()}
       </main>
 
@@ -1323,6 +1333,14 @@ export default function App({ initialPath }: AppProps) {
       <Footer
         lastChecked={dataset.lastChecked}
         verifiedCount={dataset.models.length}
+      />
+
+      {/* Persistent 4-Tab Bottom App Bar */}
+      <BottomAppBar
+        activeTab={bottomBarActiveTab}
+        verifiedCount={dataset.models.length}
+        savedCount={savedLoadoutsCount}
+        onSelectTab={handleSelectAppTab}
       />
 
       {/* Saved Loadouts Slide-Over Drawer */}
@@ -1335,12 +1353,12 @@ export default function App({ initialPath }: AppProps) {
         onDelete={handleDeleteSavedLoadout}
       />
 
-      {/* Minimal Toast Notification */}
+      {/* Minimal Toast Notification positioned cleanly above Bottom App Bar */}
       {toastText && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-[#0D1016]/95 px-4 py-2.5 text-xs font-medium text-white shadow-2xl backdrop-blur-md"
+          className="fixed bottom-24 right-4 z-50 inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-[#0D1016]/95 px-4 py-2.5 text-xs font-medium text-white shadow-2xl backdrop-blur-md sm:right-5"
         >
           <Check className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
           <span>{toastText}</span>

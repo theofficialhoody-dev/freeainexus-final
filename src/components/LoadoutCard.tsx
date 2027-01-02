@@ -156,10 +156,10 @@ export function LoadoutCard({
       ref={cardRef}
       role="region"
       aria-label={`${loadout.label} AI loadout`}
-      className="loadout-card-enter relative mx-auto mt-3.5 max-w-2xl rounded-[24px] border border-white/[0.08] border-t border-t-white/15 bg-[#0F1412]/80 px-4 py-4 text-left shadow-[0_24px_64px_-16px_rgba(0,0,0,0.82),0_18px_48px_-24px_rgba(16,185,129,0.28)] backdrop-blur-xl will-change-transform sm:mt-4 sm:px-6 sm:py-5"
+      className="loadout-card-enter relative mx-auto mt-3 max-w-2xl rounded-[24px] border border-white/[0.08] border-t border-t-white/15 bg-[#0F1412]/80 px-3.5 py-3.5 text-left shadow-[0_24px_64px_-16px_rgba(0,0,0,0.82),0_18px_48px_-24px_rgba(16,185,129,0.28)] backdrop-blur-xl will-change-transform sm:mt-4 sm:px-6 sm:py-5"
     >
       {/* Compact Header */}
-      <div className="flex items-center justify-between gap-2 pb-2.5">
+      <div className="flex items-center justify-between gap-2 pb-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-medium tracking-tight text-emerald-300/95">
