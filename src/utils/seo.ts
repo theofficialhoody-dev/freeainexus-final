@@ -4,7 +4,7 @@ import { RadarDataset, RadarModel } from '../types/radar';
 import { normalizePathname } from './navigation';
 
 export const SITE_ORIGIN = 'https://freeainexus.com';
-export const DEFAULT_VERIFIED_BADGE = 'Verified Dec 31, 2026';
+export const DEFAULT_VERIFIED_BADGE = 'Verified Jan 1, 2027';
 
 export interface RouteMeta {
   title: string;

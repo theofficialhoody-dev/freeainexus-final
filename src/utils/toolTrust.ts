@@ -102,7 +102,7 @@ export function getVerifiedDate(model: RadarModel): string {
   if (model.verifiedDate?.trim()) {
     return model.verifiedDate.trim();
   }
-  return 'Jan 1';
+  return 'Jan 1, 2027';
 }
 
 /**

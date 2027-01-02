@@ -117,41 +117,54 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
                 <CategoryFallbackIcon category={model.category} />
               )}
             </span>
-            <div className="flex min-w-0 items-center justify-end gap-1">
+            <span
+              className={`optical-pill optical-trim inline-flex shrink-0 items-center rounded-full px-2 py-1.5 text-[10px] font-medium whitespace-nowrap tabular-nums ${
+                accessBadge.tone === 'emerald'
+                  ? 'bg-emerald-500/[0.12] text-emerald-300'
+                  : 'bg-white/[0.06] text-[#CBD5D0]'
+              }`}
+            >
+              {accessBadge.label}
+            </span>
+          </div>
+
+          {/* Title (+ inline New pill) + Description */}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h3 className="font-display text-[14px] font-semibold leading-snug tracking-[-0.015em] text-[#F4F7F5] transition-colors group-hover:text-emerald-200 sm:text-[15px]">
+                {model.name}
+              </h3>
               {isNew && (
-                <span className="optical-pill optical-trim inline-flex shrink-0 items-center gap-0.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-1.5 py-1 text-[9.5px] font-semibold whitespace-nowrap text-emerald-200">
+                <span className="optical-pill optical-trim inline-flex shrink-0 items-center gap-0.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-semibold whitespace-nowrap text-emerald-200">
                   <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                   <span>New</span>
                 </span>
               )}
-              <span
-                className={`optical-pill optical-trim inline-flex shrink-0 items-center rounded-full px-2 py-1.5 text-[10px] font-medium whitespace-nowrap tabular-nums ${
-                  accessBadge.tone === 'emerald'
-                    ? 'bg-emerald-500/[0.12] text-emerald-300'
-                    : 'bg-white/[0.06] text-[#CBD5D0]'
-                }`}
-              >
-                {accessBadge.label}
-              </span>
             </div>
-          </div>
-
-          {/* Title + Description + Trust Micro-line */}
-          <div className="min-w-0 flex-1">
-            <h3 className="font-display text-[14px] font-semibold leading-snug tracking-[-0.015em] text-[#F4F7F5] transition-colors group-hover:text-emerald-200 sm:text-[15px]">
-              {model.name}
-            </h3>
             <p className="bento-desc-expand pretty-copy mt-1.5 text-[11.5px] leading-[1.48] text-[#95A39D] sm:text-[12.5px]">
               {model.purpose}
-            </p>
-            <p className="mt-2 font-mono text-[10px] leading-snug tabular-nums text-[#7C8E87]">
-              {trustLine}
             </p>
           </div>
         </AppLink>
 
-        {/* Footer: + Stack left, Flag Paywall + Explore ↗ right */}
-        <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5">
+        {/* Verified metadata line + subtle paywall flag */}
+        <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5 font-mono text-[10px] leading-snug tabular-nums text-[#7C8E87]">
+          <span>{trustLine}</span>
+          <span aria-hidden="true" className="text-white/20">
+            ·
+          </span>
+          <AppLink
+            href={flagHref}
+            title="Report paywall or outdated limit"
+            aria-label={`Report paywall or outdated limit for ${model.name}`}
+            className="inline-flex items-center justify-center rounded text-[#6E7F78] transition-colors hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+          >
+            <Flag className="h-2.5 w-2.5" aria-hidden="true" />
+          </AppLink>
+        </p>
+
+        {/* Clean Footer: + Stack left, Explore ↗ right */}
+        <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] px-0.5 pt-3">
           <button
             type="button"
             onClick={handleAddClick}
@@ -175,27 +188,16 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
             )}
           </button>
 
-          <div className="flex items-center gap-1.5">
-            <AppLink
-              href={flagHref}
-              title="Report paywall or outdated limit"
-              aria-label={`Report paywall or outdated limit for ${model.name}`}
-              className="nexus-tactile inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.02] text-[#6E7F78] hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-            >
-              <Flag className="h-3 w-3" aria-hidden="true" />
-            </AppLink>
-
-            <AppLink
-              href={`/tool/${slug}`}
-              className="optical-pill optical-trim inline-flex items-center gap-0.5 rounded-md py-1 text-[11.5px] font-medium whitespace-nowrap text-[#9BA8A2] transition-colors hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-            >
-              <span>Explore</span>
-              <ArrowUpRight
-                className="h-3.5 w-3.5 shrink-0 text-[#10B981]/85 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-300"
-                aria-hidden="true"
-              />
-            </AppLink>
-          </div>
+          <AppLink
+            href={`/tool/${slug}`}
+            className="optical-pill optical-trim inline-flex items-center gap-0.5 rounded-md py-1 text-[11.5px] font-medium whitespace-nowrap text-[#9BA8A2] transition-colors hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+          >
+            <span>Explore</span>
+            <ArrowUpRight
+              className="h-3.5 w-3.5 shrink-0 text-[#10B981]/85 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-300"
+              aria-hidden="true"
+            />
+          </AppLink>
         </div>
       </div>
     </article>

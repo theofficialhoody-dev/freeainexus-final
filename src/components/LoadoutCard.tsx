@@ -21,6 +21,7 @@ import {
 } from '../utils/loadoutBuilder';
 import { triggerHaptic } from '../utils/motion';
 import { buildPromptLaunchUrl } from '../utils/promptLinks';
+import { HelmBuddy, HelmMood } from './HelmBuddy';
 
 function getToolDomain(url: string): string | null {
   try {
@@ -80,6 +81,8 @@ interface LoadoutCardProps {
   loadout: DynamicLoadout;
   cardRef?: RefObject<HTMLDivElement | null>;
   isStackSaved: boolean;
+  helmMood?: HelmMood;
+  helmStatusText?: string;
   onShuffleAgain: () => void;
   onClose: () => void;
   onSwapStep: (stepIndex: number) => void;
@@ -93,6 +96,8 @@ export function LoadoutCard({
   loadout,
   cardRef,
   isStackSaved,
+  helmMood = 'idle',
+  helmStatusText,
   onShuffleAgain,
   onSwapStep,
   onCopyPrompt,
@@ -206,38 +211,62 @@ export function LoadoutCard({
 
   const badgeLabel =
     loadout.source === 'daily'
-      ? "⚡ Today's $0 Loadout"
+      ? "Today's $0 Loadout"
       : loadout.source === 'shared'
         ? 'Shared $0 Stack'
         : loadout.source === 'shuffle'
           ? '$0 Stack'
           : 'Live Loadout';
 
+  const progressRatio =
+    loadout.steps.length > 1
+      ? Math.min(1, completedSteps.size / (loadout.steps.length - 1))
+      : completedSteps.size > 0
+        ? 1
+        : 0;
+  const trackFillClass =
+    completedSteps.size === 0
+      ? 'h-0'
+      : progressRatio >= 1
+        ? 'h-full'
+        : progressRatio >= 0.5
+          ? 'h-1/2'
+          : 'h-1/4';
+
   return (
     <div
       ref={cardRef}
       role="region"
       aria-label={`${loadout.label} AI loadout`}
-      className="loadout-card-enter nexus-machined-slab relative mx-auto w-full max-w-2xl rounded-[24px] px-3.5 py-3 text-left will-change-transform sm:px-5 sm:py-4"
+      className="loadout-card-enter nexus-machined-slab relative mx-auto w-full max-w-2xl rounded-[24px] px-4 py-3.5 text-left will-change-transform sm:px-5 sm:py-4"
     >
-      {/* Compact Header */}
+      {/* Compact Header with Reactive HelmBuddy Co-Pilot */}
       <div className="flex items-center justify-between gap-2 pb-1.5">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-medium tracking-tight text-emerald-300/95">
-              {badgeLabel}
-            </span>
-            <span aria-hidden="true" className="text-white/20">
-              ·
-            </span>
-            <span className="text-[11px] tabular-nums text-[#8A9892]">
-              {loadout.steps.length}{' '}
-              {loadout.steps.length === 1 ? 'step' : 'steps'}
-            </span>
+        <div className="flex min-w-0 items-center gap-2">
+          <HelmBuddy
+            mood={helmMood}
+            size={20}
+            onClick={onShuffleAgain}
+            label="Shuffle a fresh $0 stack"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-[11px] font-medium tracking-tight text-emerald-300/90">
+                {helmStatusText || badgeLabel}
+              </span>
+              <span aria-hidden="true" className="shrink-0 text-white/20">
+                ·
+              </span>
+              <span className="shrink-0 text-[11px] tabular-nums text-[#8A9892]">
+                {completedSteps.size > 0
+                  ? `${completedSteps.size}/${loadout.steps.length} done`
+                  : `${loadout.steps.length} ${loadout.steps.length === 1 ? 'step' : 'steps'}`}
+              </span>
+            </div>
+            <h2 className="mt-0.5 truncate font-display text-[16px] font-semibold tracking-[-0.02em] text-[#F4F7F5] sm:text-[18px]">
+              {loadout.label}
+            </h2>
           </div>
-          <h2 className="mt-0.5 truncate font-display text-[16px] font-semibold tracking-[-0.02em] text-[#F4F7F5] sm:text-[18px]">
-            {loadout.label}
-          </h2>
         </div>
 
         <button
@@ -251,13 +280,17 @@ export function LoadoutCard({
         </button>
       </div>
 
-      {/* Borderless 3-Step Horizontal Rows with Glowing Vertical Emerald Track */}
-      <ol className="relative divide-y divide-white/[0.06] border-t border-white/[0.06]">
-        {/* Continuous vertical emerald progress track */}
+      {/* Recessed Hardware Step Modules with Glowing Vertical Conduit Spine */}
+      <ol className="relative space-y-1.5 border-t border-white/[0.06] pt-2.5 sm:space-y-2 sm:pt-3">
+        {/* Pulsing vertical conduit spine connecting step nodes */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-[11px] top-5 bottom-5 w-[1.5px] bg-gradient-to-b from-emerald-400/75 via-emerald-400/35 to-emerald-400/15"
-        />
+          className="nexus-conduit-line pointer-events-none absolute left-[22px] top-7 bottom-7 w-[2px] overflow-hidden rounded-full bg-gradient-to-b from-emerald-400/60 via-emerald-400/30 to-teal-300/20"
+        >
+          <span
+            className={`block w-full bg-gradient-to-b from-emerald-300 to-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.85)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${trackFillClass}`}
+          />
+        </span>
 
         {loadout.steps.map((step, idx) => {
           const isDone = completedSteps.has(idx);
@@ -271,15 +304,15 @@ export function LoadoutCard({
           return (
             <li
               key={`${loadout.id}-step-${idx}-${step.model.id}`}
-              className="relative flex items-center gap-2 py-2 sm:gap-2.5 sm:py-2.5"
+              className="nexus-step-module relative flex items-center gap-2 rounded-xl px-2.5 py-2 sm:gap-2.5 sm:px-3 sm:py-2.5"
             >
-              {/* Circular step node on the track */}
+              {/* Circular step node on the conduit spine */}
               <span
                 aria-hidden="true"
                 className={`relative z-10 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-semibold tabular-nums transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   isDone
-                    ? 'bg-[#10B981] text-[#050807] shadow-[0_0_14px_rgba(16,185,129,0.55)]'
-                    : 'border border-emerald-400/45 bg-[#0C1210] text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
+                    ? 'bg-[#10B981] text-[#050807] shadow-[0_0_14px_rgba(16,185,129,0.65)]'
+                    : 'border border-emerald-400/45 bg-[#0C1210] text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.22)]'
                 }`}
               >
                 {isDone ? (
@@ -297,7 +330,7 @@ export function LoadoutCard({
                 <StepFavicon model={step.model} />
               </span>
 
-              {/* Borderless clickable row (copies micro-prompt & opens tool) */}
+              {/* Clickable row (copies micro-prompt & opens tool) */}
               <a
                 href={stepHref}
                 target="_blank"
@@ -307,7 +340,7 @@ export function LoadoutCard({
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="truncate font-display text-[14.5px] font-semibold tracking-[-0.015em] text-[#F4F7F5] transition-colors group-hover/row:text-emerald-200">
+                    <span className="truncate font-display text-[14px] font-semibold tracking-[-0.015em] text-[#F4F7F5] transition-colors group-hover/row:text-emerald-200 sm:text-[14.5px]">
                       {step.model.name}
                     </span>
                     <ArrowUpRight
@@ -315,7 +348,7 @@ export function LoadoutCard({
                       aria-hidden="true"
                     />
                   </div>
-                  <p className="truncate text-[12px] text-[#8A9892]">
+                  <p className="truncate text-[11.5px] text-[#8A9892] sm:text-[12px]">
                     {step.role}
                   </p>
                 </div>
@@ -348,7 +381,7 @@ export function LoadoutCard({
       </ol>
 
       {/* Full Un-Truncated Starter Prompt with Live-Editable Inline [Bracketed] Chips */}
-      <div className="border-t border-white/[0.06] pt-2">
+      <div className="mt-2 border-t border-white/[0.06] pt-2">
         <p className="text-[11.5px] leading-[1.68] text-[#CBD5D0] sm:text-[12.5px] sm:leading-[1.82]">
           {promptTokens.map((tok, i) => {
             if (tok.kind === 'text') {

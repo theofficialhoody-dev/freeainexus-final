@@ -29,7 +29,7 @@
       "freeReality": "100% FREE • UNLIMITED • NO CARD",
       "status": "green",
       "statusText": "100% Free • Unlimited",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "url": "https://freebuff.com",
       "actionType": "copy-setup",
       "noSignup": true,
@@ -86,7 +86,7 @@
       "freeReality": "100% FREE • NO CARD • FREE API",
       "status": "green",
       "statusText": "100% Free • No Card",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "url": "https://aistudio.google.com",
       "actionType": "copy-setup",
       "noSignup": false,
@@ -138,7 +138,7 @@
       "freeReality": "OPEN SOURCE • :FREE API MODELS",
       "status": "green",
       "statusText": "Open Source • Free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "url": "https://cline.bot",
       "actionType": "copy-setup",
       "noSignup": false,
@@ -207,7 +207,7 @@
         "python"
       ],
       "slug": "github-copilot-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "GitHub Copilot is the inline AI assistant built into VS Code, Visual Studio, JetBrains, and several other editors. Its core behavior is familiar to most developers: it predicts the next lines as you type, offers an alternative solution panel for a function, and provides a chat sidebar that can explain code, propose tests, or answer questions about the files you have opened. It has become the default autocomplete layer for a lot of professional teams.\n\nGitHub offers a free Copilot plan that needs only a GitHub account. The free plan includes a monthly allowance of code completions and chat requests along with access to select models. It is enough for personal projects, learning, and occasional use, though heavy daily use in a large codebase will hit the cap before the month ends.\n\nCopilot is a good first AI coding tool for beginners because it stays inside the editor you already use and does not require API keys or terminal commands. The trade-off is that it is closed-source and sends code context to GitHub's servers, so sensitive repositories may need to stay on other tools or a paid plan with stronger data controls.",
@@ -259,7 +259,7 @@
         "dev"
       ],
       "slug": "rea-reverse-engineer",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "REA is an open-source MCP (Model Context Protocol) toolkit that connects AI coding agents to real reverse-engineering tools. Instead of describing binaries or web bundles to a model by hand, you install REA and it exposes structured tools for Ghidra, JavaScript bundle inspection, Android APK analysis, and network traffic review. An MCP-capable agent can then call these tools to decompile functions, trace routing tables, or list API endpoints and cite where each finding came from.\n\nThe project is MIT-licensed and runs on your own machine, which matters for security work where uploading files is not an option. It is aimed at developers, malware analysts, and bug-bounty researchers who already understand debugging and decompilation basics. Typical tasks include mapping the API surface of a compiled app, checking how a single-page app talks to its backend, or documenting suspicious network behavior with evidence markers.\n\nREA does not replace the reasoning model. You still bring a compatible agent, such as a terminal coding assistant connected over MCP. The value is in reducing manual tool juggling and making the agent's findings traceable, not in automating security conclusions or removing the need for expert review.",
@@ -310,7 +310,7 @@
         "privacy"
       ],
       "slug": "ollama",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Ollama is a local runtime for large language models. You install one binary on macOS, Linux, or Windows, run a command such as ollama run qwen2.5-coder, and it downloads the model weights and starts an interactive chat or local API server. Behind the scenes it handles GPU acceleration on NVIDIA, AMD, and Apple Silicon hardware, so models respond at reasonable speed without any cloud account.\n\nBecause everything happens on your machine, Ollama is a strong choice for private work: drafts you would not paste into a hosted chatbot, internal code, medical or legal notes, or simply using AI when your internet connection is unreliable. It also exposes an OpenAI-compatible API on localhost, so desktop apps, coding agents, and scripts can treat it like a cloud provider without sending data off-device.\n\nThe real cost is hardware. Small models of roughly 3 to 8 billion parameters run comfortably on a modern laptop, while larger models need 16 GB or more of RAM or a dedicated GPU. Model licenses differ, so check terms before commercial use.",
@@ -360,7 +360,7 @@
         "dev"
       ],
       "slug": "open-webui",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Open WebUI is a self-hosted chat interface that looks and feels like a polished ChatGPT clone but runs on your own computer or server. It connects to Ollama out of the box and also speaks the OpenAI-compatible API, which means it can front local models, a home server, or any hosted provider you configure. Installation is a single pip or Docker command, and the web interface opens in your browser on localhost.\n\nFor a local AI setup, Open WebUI adds features raw Ollama lacks: conversation history, multiple users and roles, document upload with built-in retrieval-augmented generation (RAG), web search integration, prompt presets, and voice input. You can drop PDFs or project notes into a workspace and ask questions that cite the uploaded files, all while the data stays inside your network.\n\nIt fits people who want a private AI workspace for a household, a small team, or personal research. Setup asks for some comfort with terminals or Docker, and the project's open-source license includes a branding clause you should read before removing its name from a deployment.",
@@ -410,7 +410,7 @@
         "dev"
       ],
       "slug": "fabric-miessler",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Fabric is an open-source command-line framework created by security researcher Daniel Miessler. Its central idea is that prompts should be reusable, versioned tools rather than one-off messages. The project ships over a hundred community-built patterns, each a carefully written system prompt for a specific job: summarizing a YouTube transcript, extracting insights from an article, writing a threat model, explaining code, or turning a document into a study guide.\n\nYou install Fabric with Go, run fabric --setup to connect a model provider such as OpenAI, Anthropic, Gemini, or a local Ollama server, and then pipe text into a pattern, for example cat article.txt | fabric --pattern extract_wisdom. Output can be streamed to your terminal, saved to a Markdown file, or chained with other Unix tools. That makes it easy to build small, repeatable workflows without writing a script from scratch.\n\nFabric is free and MIT-licensed; you bring the model, and local models keep it entirely private. It suits writers, developers, and researchers who are comfortable in a shell and want consistent results across many documents rather than retyping prompts.",
@@ -460,7 +460,7 @@
         "dev"
       ],
       "slug": "aider",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Aider is an open-source AI pair programmer that lives in your terminal. You start it inside a Git repository, add the files you want in scope, and ask for changes in plain English. Aider edits the files directly, shows a colored diff, and commits each successful change to Git with a sensible message. That commit-per-change habit makes it easy to review, revert, or branch from any AI edit, which is a big reason developers trust it for real projects.\n\nUnder the hood, Aider builds a compact repo map of classes, functions, and call signatures so the model understands how files relate without sending your entire codebase. It supports many models, including frontier APIs and local models served by Ollama. The tool is Apache 2.0 licensed and free to install with a single Python command.\n\nThe catch is model cost: Aider itself is free, but hosted models charge per token. You can stay at $0 by pointing Aider at free OpenRouter endpoints or local models, accepting slower or less capable results in exchange for no bill.",
@@ -514,7 +514,7 @@
         "books"
       ],
       "slug": "notebooklm",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": true,
       "overview": "NotebookLM is Google's research notebook built around source grounding. You create a notebook, upload your own material, such as PDFs, Google Docs, websites, pasted text, or YouTube links, and then ask questions. Unlike a general chatbot, it answers from the sources you provided and attaches numbered citations that jump back to the relevant passage, which makes it far easier to check whether an answer is trustworthy.\n\nTwo features set it apart. Audio Overviews turn your sources into a short podcast-style conversation between two AI hosts, which is surprisingly effective for reviewing dense material during a commute. Studio outputs let you generate study guides, briefing docs, FAQs, and timelines from the same source set. Students, researchers, and analysts use it to compress dozens of documents into something readable without losing the trail back to the original text.\n\nThe free tier is generous for personal use and needs only a Google account. It works best when you curate sources carefully. Poor or contradictory uploads will produce muddled summaries, and the tool is not a live web search engine.",
@@ -564,7 +564,7 @@
         "writing"
       ],
       "slug": "duck-ai",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": true,
       "overview": "Duck.ai is DuckDuckGo's free AI chat service, embedded in the privacy-focused search ecosystem. Open duck.ai in any browser and you can talk to several well-known models, including offerings from OpenAI, Anthropic, Meta, and Mistral, without creating an account. DuckDuckGo's pitch is privacy: chats are anonymized, stripped of identifying metadata, and, according to the company's policy, not used to train AI models. Chat history stays in your browser rather than in a cloud profile.\n\nThat makes it a practical choice for everyday tasks where you want help without handing over an email address or phone number: rewriting an email, explaining a confusing letter, brainstorming a gift list, or getting a plain-language summary of a topic. Because DuckDuckGo routes you to multiple model families, you can compare answers when one model gives a weak reply.\n\nIt is not a workspace. There are no projects, file uploads are limited, and you cannot save prompts to an account. Response quality depends on the model you pick, and busy periods can mean slower replies or temporary limits. For quick, private questions it is one of the simplest options on this list.",
@@ -614,7 +614,7 @@
         "algorithm"
       ],
       "slug": "deepseek-chat",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": true,
       "overview": "DeepSeek Chat is the free web assistant from the Chinese AI lab DeepSeek. It offers two main modes: a fast general model for everyday writing and questions, and a DeepThink reasoning mode that walks through problems step by step before answering. The reasoning model is particularly strong at math, logic puzzles, coding questions, and system design explanations, often showing its chain of thought so you can follow how it reached a conclusion.\n\nThe app is available in a browser and on mobile, with conversation history synced to an account. Signing in with an email address or Google account is required, but the web chat itself is free to use with no credit card and no subscription, which is unusual for a model of this quality. It also supports file uploads for summarizing documents and image input in recent versions.\n\nLimitations include occasional server congestion that can slow responses, Chinese data-handling rules that matter for sensitive information, and a separate paid API for developers. Treat it as a strong reasoning assistant rather than a private vault.",
@@ -665,7 +665,7 @@
         "sources"
       ],
       "slug": "perplexity-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": true,
       "overview": "Perplexity is an AI answer engine that combines a chat model with live web search. You ask a question, and instead of producing a single reply from memory it searches the web, reads relevant pages, and writes a short answer with numbered citations that link to the sources. That makes it much faster than scrolling through search results and blog spam, especially for comparisons, current prices, product recommendations, or news.\n\nThe free tier covers unlimited Quick searches using Perplexity's standard models and a small allowance of Pro searches powered by more advanced models every few hours. You can follow up with clarifying questions, ask it to narrow results to academic papers or specific sites, and upload a limited number of files for analysis. A free account is required to save history.\n\nIt is not a substitute for reading primary sources on high-stakes topics. Citations occasionally point to weak or outdated pages, and Pro queries run out quickly. Still, for first-pass research it is one of the most useful free tools available today.",
@@ -717,7 +717,7 @@
         "mockup"
       ],
       "slug": "google-whisk-imagefx",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Whisk is a Google Labs experiment that remixes images instead of asking you to write a long prompt. You drop pictures into three slots — Subject, Scene and Style — and Whisk uses Gemini to read them, write a description, and pass it to Imagen, Google's image model. The result is a fresh picture that keeps the subject, mood and look you referenced.\n\nThat reverse-prompt approach makes Whisk useful for mood boards, character concepts and product mockups. Drop a photo of your sneaker as Subject, a sunset street as Scene, and a vintage film photo as Style, then generate several variations. You can switch to a text prompt when you want exact control, download the images, and feed a favorite result back in as a new reference.\n\nFree access needs a Google account and no payment card. Usage follows Google Labs fair-use limits, so daily generation counts can change or throttle during busy periods. Outputs carry SynthID, Google's invisible watermark, and you should follow Google's Generative AI terms when you publish or sell images.",
@@ -768,7 +768,7 @@
         "logo"
       ],
       "slug": "microsoft-designer",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": true,
       "overview": "Microsoft Designer is Microsoft's free graphic design app for people who need a polished post, thumbnail or flyer without learning design software. Its Image Creator canvas runs OpenAI's image models, so you describe a picture in plain English and get options to drop into ready-made layouts.\n\nThe editor is the real draw. Pick a template for Instagram, YouTube, a flyer or a presentation, type a headline, and Designer arranges fonts, colors and imagery for you. You can erase an object, expand an image past its edges, restyle a photo or ask for a complete design from one sentence. Because everything runs in the browser with a Microsoft account, it works on a laptop, tablet or phone with nothing to install.\n\nThe free plan gives you a daily allowance of boosts for AI image generation and editing, plus unlimited access to templates and manual tools. When the boosts run out, you can keep editing and downloading your existing designs, but new AI generations wait for the next reset. No credit card is required to start.",
@@ -819,7 +819,7 @@
         "image"
       ],
       "slug": "ideogram-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": true,
       "overview": "Ideogram is an image generator built by a team of former Google Brain researchers, and its specialty is readable text inside pictures. Most image models mangle words; Ideogram handles posters, logos, book covers, T-shirt slogans and event flyers well enough that designers use it for drafts they would otherwise draw by hand.\n\nYou prompt it in natural language and put exact copy inside quotation marks, for example a café poster reading \"EMBER ROAST\". Pick a style such as Design, 3D or Realistic, choose an aspect ratio, and it returns several options per prompt. A Magic Prompt toggle expands short ideas into richer descriptions, and the canvas lets you crop, remix or upscale a chosen result before you download it.\n\nFree accounts get a small pool of slow-generation credits each week — around ten at the last check — with no payment card required. Free images are visible in Ideogram's public feed by default, and the queue is slower than for paying users. Paid plans unlock private generations, larger credit pools, higher resolution and faster renders.",
@@ -868,7 +868,7 @@
         "shorts"
       ],
       "slug": "kling-ai-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Kling AI is a video generator from Chinese company Kuaishou. You type a scene or upload a still image, and it produces a short clip with realistic camera movement, convincing people and fairly smooth physics — usually five or ten seconds per render. It has become a favorite for cinematic B-roll and simple storyboards.\n\nThe studio offers text-to-video, image-to-video, motion brush, lip sync and video extension. Standard mode renders at 720p and uses fewer credits; Professional mode bumps quality to 1080p for more credits. You can set the aspect ratio, camera motion and clip length, then review the generated result and download it as MP4.\n\nFree accounts get a daily login credit allowance — around 66 credits per day at the last check — with no card required. Standard 720p clips are the most economical use of those credits. High-quality modes, longer clips and watermark removal consume credits faster or need a paid plan, so most free users plan a handful of renders each day rather than a long session.",
@@ -917,7 +917,7 @@
         "film"
       ],
       "slug": "hailuo-ai-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Hailuo AI is the video generation service from Chinese AI company MiniMax. You write a scene or upload a still image, and its video model returns a six to ten second clip with fluid character motion and expressive camera movement. It is especially good at tracking shots, dancers, animals and atmospheric scenes.\n\nThe studio supports text-to-video and image-to-video, with style presets and camera-command keywords such as tracking shot or slow zoom. You can generate a few candidates per prompt, preview them in the browser, and download the ones that work. Because clips are short by design, most people use Hailuo for B-roll, social teasers and adding motion to still artwork rather than long scenes.\n\nFree accounts get a daily credit refill after logging in, with no payment card required, which is enough for a small number of standard renders each day. Standard mode is the thrifty choice; higher-quality modes and longer outputs cost more. Free exports carry a watermark, which is the main reason casual creators eventually consider a paid tier.",
@@ -969,7 +969,7 @@
         "open source"
       ],
       "slug": "audacity-openvino",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Audacity is the long-running free, open-source audio editor, and Intel's OpenVINO AI plugins add local machine-learning tools directly to its menus: stem separation, noise suppression, Whisper transcription and text-to-music generation. Together they turn a desktop audio editor into a private AI audio studio.\n\nBecause the plugins use Intel's OpenVINO inference toolkit, the models run on your own computer rather than a cloud server. You can split a podcast into vocals, drums, bass and other stems, clean hiss from a field recording, or transcribe an interview into text without uploading anything. Install Audacity, then run the plugin installer from Intel's GitHub releases page, and the new tools appear under the Effects and Tools menus.\n\nEverything is free, with no account and no card. The plugin installers target Windows and Linux x64 machines, and Intel's builds also run on ARM Linux; macOS support is more limited. A modern multi-core CPU and around 16 GB of RAM make stem separation and transcription comfortable, while older laptops finish the same jobs more slowly.",
@@ -1020,7 +1020,7 @@
         "soundtrack"
       ],
       "slug": "riffusion",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Riffusion began as an open-source experiment that turned Stable Diffusion spectrograms into audio, and it has grown into a browser music studio at riffusion.com. Today it writes complete songs from a text prompt, style tags or your own lyrics, and lets you remix, extend and restyle tracks inside the browser.\n\nYou describe a genre and mood or paste lyrics with simple section hints, and Riffusion returns a short song with vocals, drums and instrumentation. A built-in editor lets you swap the vocal style, change the key or tempo feel, extend an idea into a fuller track, and generate variations of a hook. Because the page runs on any modern browser, it is one of the quickest ways to test a song idea without installing a digital audio workstation.\n\nThe free plan gives you a monthly pool of song generations and does not ask for a credit card to start, although advanced tools such as stem exports and some styles sit behind paid tiers. Before you sell or release a track, check the current licence terms for the plan and model you used, since commercial rights differ between free and paid output.",
@@ -1070,7 +1070,7 @@
         "demo"
       ],
       "slug": "suno-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Suno is the best-known text-to-song generator. You describe a genre, mood and story, or paste your own lyrics with section tags like [Verse] and [Chorus], and Suno returns complete songs with vocals, instruments and a mix in about a minute.\n\nEach prompt usually produces two versions, which you can play, download as MP3 or WAV depending on your plan, and extend or remix. A custom mode gives you lyric and style fields, while a simpler mode writes lyrics for you. Styles range from lo-fi beats and country ballads to synthwave and musical theatre, and the output is often good enough for demos, gifts and short videos.\n\nFree accounts receive a daily credit refill — around 50 credits per day, roughly ten songs at the last check — with no card required. The free plan is limited to non-commercial use and songs are public by default, so you cannot sell tracks or keep them private without an upgrade. Paid plans add commercial rights, private songs, more credits and higher-quality models.",
@@ -1120,7 +1120,7 @@
         "lofi"
       ],
       "slug": "udio-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Udio was founded by former DeepMind engineers and is known for clean instrumentals, natural vocals and fine-grained editing. You give it a prompt, lyrics or style tags, and it produces short song clips that you can extend piece by piece into a full track.\n\nThe workflow is modular: generate a 32-second seed, then extend the intro or outro, or use inpainting to rewrite a single section without regenerating everything. That makes Udio especially handy for people who already know what they want and prefer shaping a song section by section. The audio quality is sharp, and the model handles many genres from jazz and soul to synthwave and metal.\n\nFree accounts get a small daily credit allowance plus promotional monthly credits — around ten per day and one hundred per month at the last check — with no card required. Free tracks are public and covered by a non-commercial licence, and some editing tools are reserved for paid plans. Upgrading unlocks commercial rights, private tracks, stem separation and more concurrent generations.",
@@ -1169,7 +1169,7 @@
         "audio"
       ],
       "slug": "elevenlabs-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "ElevenLabs is a voice AI company whose Text to Speech studio turns written scripts into natural narration. Its voices handle pacing, emphasis and emotion well, and the free tier is genuinely usable for short videos, audiobook samples and prototypes.\n\nPaste a script, pick a voice from the library, adjust stability and similarity settings, and generate an MP3 you can download. The platform also offers sound effects, dubbing, a speech-to-speech voice changer and a voice library shared by the community. For product walkthroughs or faceless videos, the free studio is often the first place people test a script before committing to a longer production.\n\nFree accounts receive a monthly character allowance — about 10,000 characters per month at the last check — with no card required. Free audio is for non-commercial use and requires attribution, and you cannot clone a professional voice or use the highest-quality voices on the free plan. Paid tiers add commercial rights, more characters, voice cloning and higher-quality models.",
@@ -1220,7 +1220,7 @@
         "write code"
       ],
       "slug": "opencode",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "OpenCode is an open-source coding agent that runs in your terminal, as a desktop app or inside your editor. You point it at a repository, describe a task, and it reads the code, plans changes, edits files, runs commands and shows diffs for you to approve.\n\nIt is model-agnostic: connect a paid provider, one of the free cloud endpoints supported through the built-in provider list, or a local model served by Ollama or LM Studio. Because the agent itself is MIT-licensed and stores sessions on your machine, there is no account requirement to start, and a fully local setup can keep code and prompts on your device. Common jobs include refactoring modules, writing tests, explaining unfamiliar code and setting up small features end to end.\n\nThe client is free forever; your only possible cost is the model you choose to connect. Free cloud models and local models keep the bill at $0, while premium frontier models charge per token through their own providers. The project moves quickly, so expect frequent updates and occasional config changes between versions.",
@@ -1270,7 +1270,7 @@
         "write code"
       ],
       "slug": "roo-code",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Roo Code is an open-source AI coding agent that lives inside VS Code. It started as a fork of Cline and adds custom modes, a richer task history and flexible workflows for multi-file edits, terminal commands and code reviews.\n\nInstead of a single chat box, Roo Code lets you switch between roles such as Code, Architect, Ask and Debug, or define your own mode with a tailored system prompt. In practice you describe a feature, the agent outlines a plan, proposes file edits and asks permission before running commands. Diffs are shown in the editor, and checkpoints let you roll back a bad step.\n\nThe extension is free under Apache 2.0 and needs no account. It is bring-your-own-key: connect a free OpenRouter model, a free Google AI Studio key, a paid provider or a local Ollama model. That means your real limits come from the model provider you choose, not from Roo Code itself. Large repositories and long sessions consume more tokens, which matters on metered APIs.",
@@ -1320,7 +1320,7 @@
         "write code"
       ],
       "slug": "continue-dev",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Continue is an open-source AI code assistant for VS Code and JetBrains IDEs, built around keeping models and context under your control. It adds tab autocomplete, inline edits, a chat sidebar and reusable recipes that combine a model, rules and context sources.\n\nYou configure models in a local config file, choosing local models through Ollama or LM Studio or cloud providers with your own API key. In the editor you can @-mention files, docs or terminal output so answers stay grounded in your project. Common workflows include explaining a function, adding doc comments, writing tests or generating a consistent refactor across several files.\n\nThe extension is free under Apache 2.0 and does not require an account or card. With a local model the whole loop is private and costs nothing after the download, while free-tier cloud models give decent chat quality at no cost. Paid providers bill by usage. Local autocomplete is the most hardware-hungry part, so older laptops may prefer a small code model or a free cloud provider for chat only.",
@@ -1370,7 +1370,7 @@
         "write code"
       ],
       "slug": "goose-block",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Goose is an open-source AI coding agent created by Block, the fintech company behind Square and Cash App. It ships as both a command-line tool and a desktop app, and it works on your own computer: it reads files, edits code, runs terminal commands, executes tests, and debugs failures inside your project folder.\n\nWhat separates Goose from single-purpose chat tools is its native Model Context Protocol (MCP) support. Every extension is an MCP server, so you can plug in tools for GitHub, databases, browsers, or custom internal APIs without writing glue code. Goose supports many model providers, including Anthropic, OpenAI, Google, and fully local models through Ollama.\n\nThe project is released under the Apache 2.0 license. The software itself costs nothing, and there is no account requirement. You only supply a model: a free cloud key, a local Ollama model, or your own paid provider key. Developers use Goose as a pair programmer for refactors, test generation, and multi-step chores, and teams build shared MCP extensions so every engineer gets the same automated workflows.",
@@ -1419,7 +1419,7 @@
         "dev"
       ],
       "slug": "openhands",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "OpenHands, formerly known as OpenDevin, is an open-source autonomous software engineering agent from All-Hands AI. Unlike a chat window that only suggests code, OpenHands acts inside a sandboxed runtime: it can edit files, run bash commands, browse documentation pages, execute test suites, and open pull requests, all from a browser interface you host yourself.\n\nThe project is MIT licensed and typically runs through Docker. You start the container, open the local web UI, point it at a repository, and describe the task in plain English. A planning agent breaks the work into steps, then executes them in an isolated environment so mistakes stay contained. Because it is model-agnostic, you can power it with Anthropic, OpenAI, Gemini, OpenRouter, or a local model served through LiteLLM or Ollama.\n\nOpenHands is free to self-host with no seat limits or feature gates. The maintainers also offer a hosted cloud with paid credits, which is optional. It is a strong fit for teams that want agent autonomy on private codebases without sending source to a vendor's hosted runner, as long as they can supply model access and a Docker host.",
@@ -1468,7 +1468,7 @@
         "write code"
       ],
       "slug": "dyad",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Dyad is a free, open-source desktop app that builds full-stack web apps with AI while keeping the code on your own machine. It targets people who like the prompt-to-app flow of hosted builders such as Lovable or Bolt, but dislike per-message credit pricing and cloud lock-in. Projects live in ordinary folders, and you can export or push them to GitHub whenever you want.\n\nInside Dyad you describe an app in plain language, watch the generated files appear, preview the running site, and refine it in follow-up messages. Because it is a local Electron app, it can use your own model: a free Google Gemini API key, a local Ollama model, or any OpenAI-compatible endpoint. It uses standard React, Vite, and TypeScript style project output, so the result is portable code you can maintain with normal tools.\n\nDyad itself is Apache 2.0 licensed and free to download for Windows and macOS. There is no account requirement and no token markup from the vendor. Your only potential cost is the model you choose, which can be $0 with free API tiers or local models. It suits hobby projects, internal tools, and prototypes.",
@@ -1518,7 +1518,7 @@
         "write code"
       ],
       "slug": "zed-editor",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Zed is a fast, open-source code editor written in Rust by Zed Industries, the team behind the Atom editor. It was built around speed and collaboration, with GPU-accelerated rendering that keeps typing and scrolling instant even in large projects. Its AI features are integrated directly into the editor instead of bolted on as a plugin.\n\nThe editor includes an agent panel that can answer questions, edit files, and run multi-step coding tasks. Crucially, Zed is bring-your-own-key: you can connect Anthropic, OpenAI, Google, or other providers with your own API key, or point it at a local Ollama server. It also supports external agents through the Agent Client Protocol, so tools like Claude Code or Gemini CLI can run inside the editor UI. The core editor is free and its source is public.\n\nZed's hosted AI plan is optional. The editor works fully offline for editing, and AI works at $0 when paired with free model tiers or local models. Developers pick Zed for low-latency editing, multiplayer collaboration, and an AI workflow that does not lock code or keys into a single subscription.",
@@ -1568,7 +1568,7 @@
         "dev"
       ],
       "slug": "tabby-ml",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Tabby is a self-hosted, open-source AI coding assistant from TabbyML. It runs as a small server on your own machine or infrastructure and provides inline code completion and chat to IDE extensions for VS Code, JetBrains, Vim, and more. The point is privacy: your source code never leaves your network because the model and the server both run locally.\n\nThe server is distributed as a Docker image and supports modern open coding models such as StarCoder, Qwen2.5-Coder, Codestral, and Nomic's embedding models. A single command pulls the image, downloads a model, and exposes an OpenAI-compatible endpoint on port 8080. You then install the matching IDE plugin and point it at your local server. Tabby can also index repositories for repository-aware answers, giving completion suggestions that fit your codebase.\n\nTabby is Apache 2.0 licensed and free for individuals and companies alike. There are no seats, tokens, or cloud bills from TabbyML itself. The only resource cost is your hardware, ideally a GPU, though small models run acceptably on CPU. It is a practical choice for regulated teams or developers who want Copilot-style completion without sending code to a third party.",
@@ -1617,7 +1617,7 @@
         "app"
       ],
       "slug": "google-antigravity",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Google Antigravity is Google's agent-first development platform, launched alongside Gemini 3. Instead of a classic autocomplete editor, it presents an Agent Manager where you launch agents that plan, write code, run terminal commands, and verify their own work in a real browser. It includes a full VS Code-style editor for manual changes and a command-line tool for terminal workflows.\n\nThe platform is built around artifacts: agents record plans, screenshots, walkthroughs, and test results so you can review what happened without reading every log line. Browser control lets an agent open your running app, click through flows, and capture evidence that a feature works. It connects to Gemini models hosted by Google, so no API key purchase is needed, only a Google account sign-in.\n\nGoogle offers Antigravity free during its preview period, with per-model rate limits that change from time to time. That makes it unusual among agentic IDEs, which usually charge monthly seats. It is best treated as a capable but evolving product: features and quotas can shift, and you should keep code in Git so you can review every agent change.",
@@ -1666,7 +1666,7 @@
         "write code"
       ],
       "slug": "devin-desktop",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Devin Desktop is the AI-native code editor formerly known as Windsurf, rebranded after Cognition acquired Windsurf in 2025. It pairs a familiar VS Code-style editing experience with agentic features that can read across your workspace, propose multi-file edits, and run commands. Its signature feature is Tab, an autocomplete engine that predicts not just the next line but the next edit across nearby files.\n\nThe free plan is generous in one specific way: Tab code completions are unlimited. You sign in with an account, install the desktop app for macOS, Windows, or Linux, and get inline completions immediately. Agent features that call hosted models are metered separately with a small monthly credit allowance on the free tier. Paid Pro and Teams plans unlock more agent usage and larger context.\n\nBecause Tab completions do not consume credits, Devin Desktop is one of the few commercial AI editors where daily coding can stay at $0. It is best suited to developers who want strong autocomplete and occasional agent help, and who are comfortable with a closed-source hosted service that processes code in the cloud.",
@@ -1715,7 +1715,7 @@
         "coding"
       ],
       "slug": "openrouter-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "OpenRouter is a unified API gateway that lets one OpenAI-compatible endpoint call models from many providers. Its free tier is built around models whose names end in :free, such as community versions of Llama, Qwen, DeepSeek, and Mistral, plus an openrouter/free auto-router that picks an available free model for you. That means one base URL and one API key work across a rotating catalog of zero-cost models.\n\nSign-up is free and does not require a credit card to use :free models. You create a key in the dashboard, then send standard chat-completions requests to https://openrouter.ai/api/v1/chat/completions. The same key works with OpenAI SDKs, agent frameworks, and tools like Cline. Paid models are available on the same account, but they require credits; the free models never bill you.\n\nFree capacity is shared and rate-limited: roughly 20 requests per minute and around 50 free requests per day per account, with a higher daily cap if you have purchased credits. Free model availability rotates, and providers may throttle or retire a free endpoint. It is an excellent testing ground and a fine backend for personal scripts, though not a guaranteed production service.",
@@ -1764,7 +1764,7 @@
         "coding"
       ],
       "slug": "groqcloud-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "GroqCloud is the developer API platform from Groq, the company building custom Language Processing Unit chips. Its selling point is speed: open-weight models such as Llama 3.3 70B, Llama 4, GPT-OSS 120B, and Whisper speech recognition return tokens dramatically faster than typical GPU hosts. The endpoint is OpenAI-compatible, so existing SDK code mostly works by changing the base URL and model name.\n\nGroq's free tier is designed for developers to build and test without a credit card. After creating an account and generating an API key, you get per-model rate limits measured in requests per minute, requests per day, and tokens per minute. Those limits reset daily and are visible in the console next to each model, so you always know what a request will cost against your quota.\n\nBecause latency is so low, the free tier works well for real-time interfaces: chat assistants, voice agents, transcription, and fast structured extraction. Paid developer tiers remove or raise the caps for production volume. The free tier remains $0 with no watermark, though throughput is shared and peak-hour demand can still slow responses.",
@@ -1813,7 +1813,7 @@
         "serverless"
       ],
       "slug": "cloudflare-workers-ai",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Cloudflare Workers AI lets you run AI models on Cloudflare's edge network from a Worker script or a REST endpoint. You call models for text generation, embeddings, summarization, image generation, translation, and speech recognition without managing servers. Because it runs on the same platform as Workers and Pages, you can add AI to an existing web app with a single binding.\n\nPricing uses a unit called a Neuron, which measures compute consumed per request. The free allowance is 10,000 Neurons per day, which renews daily and covers a reasonable amount of testing for embedding pipelines, chat prototypes, and small summarization features. Popular models include Llama 3 and Llama 4 variants, Qwen, Mistral, BGE embeddings, and Whisper. You need a Cloudflare account, but the free plan does not require a card.\n\nThe developer experience is code-forward: install Wrangler, write a Worker, add an ai binding, and deploy. That makes Workers AI attractive to developers already hosting on Cloudflare, and less convenient for non-technical users who only want a chat box. Requests fail once the daily Neuron allowance is used, and the counter resets the next day.",
@@ -1862,7 +1862,7 @@
         "coding"
       ],
       "slug": "nvidia-nim",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "NVIDIA NIM is NVIDIA's catalog of optimized inference microservices for open-weight models, hosted for developers at build.nvidia.com. The site offers browser playgrounds where you can chat with or prompt models such as Llama, Nemotron, Mistral, DeepSeek, and diffusion models, then copy an OpenAI-compatible curl command and API key to call them from code.\n\nThe hosted endpoint at integrate.api.nvidia.com works with standard OpenAI SDKs by changing the base URL and model ID. NVIDIA provides a free developer allowance for prototyping, commonly described as 1,000 inference credits on sign-up, without a credit card. That makes it a useful way to evaluate NVIDIA's tuned versions of open models and compare their answers against other hosts.\n\nNVIDIA also ships self-hosted NIM containers for GPUs, which are free to run on your own hardware with an NVIDIA developer account but require capable GPUs. The hosted free tier is meant for development and testing rather than production workloads, and request limits may apply during peak load. For self-hosters, NIM simplifies running optimized models with Docker on your own servers.",
@@ -1910,7 +1910,7 @@
         "coding"
       ],
       "slug": "mistral-experiment",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Mistral AI is a French model lab whose developer console offers a free tier historically called the Experiment plan. It gives access to the Mistral API, including mistral-small-latest, mistral-large-latest, and the open-weight Ministral and Codestral models, through an OpenAI-compatible interface. You create an API key in the console, verify a phone number, and start sending requests.\n\nThe free plan is aimed at evaluation and small projects. It enforces a modest rate limit, usually around one request per second, plus a monthly token budget in the hundreds of millions of input tokens, far more than most individuals use. That is enough to build prototypes, chatbots, and data pipelines without a credit card. Usage is monitored through the console, which shows token consumption per key.\n\nMistral models are known for compact, fast responses and strong multilingual performance, which makes the free tier handy for European-language tasks and lightweight coding helpers. When an app moves to production, Mistral asks you to enable billing and move to a paid plan. Free-tier data and terms can differ from enterprise offerings, so check the current policy before sending confidential content.",
@@ -1958,7 +1958,7 @@
         "monthly"
       ],
       "slug": "cohere-trial",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Cohere's developer platform offers a persistent free trial key aimed at evaluation. Rather than a 14-day countdown, the free trial gives you a monthly allowance of about 1,000 API calls that renews each month. It covers the company's main endpoints: the Command family for chat and generation, Embed for multilingual embeddings, and Rerank, which reorders search results by semantic relevance.\n\nCohere's differentiator is enterprise retrieval rather than general chat. Rerank is particularly popular: you retrieve candidate documents with any vector store, then call Rerank to get much sharper ordering without changing your database. Embed supports over 100 languages, and Command handles tool use and structured output. The SDKs are available for Python, TypeScript, Go, Java, and more, and the REST API is straightforward.\n\nTo start, sign up for a Cohere dashboard account, which may require email verification or a payment card for identity checks even though the trial itself is free. The trial is explicitly for testing and development; production use requires a paid plan. That makes Cohere a good low-commitment way to test reranking or multilingual search quality before adopting it at scale.",
@@ -2006,7 +2006,7 @@
         "open models"
       ],
       "slug": "nous-portal",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Nous Research is the open-model lab behind the Hermes family of fine-tunes, and the Nous Portal is its developer gateway to those models plus a rotating selection of partner open weights. You sign in once, create an API key, and receive an OpenAI-compatible endpoint, so any client that already accepts an OpenAI base URL and key can switch over with a two-line change. The free tier is a standard rate-limited developer allowance rather than a trial credit that runs out and forces an upgrade.\n\nDay to day, you use the portal the way you would use any hosted inference API: send chat completions, test tool calling, or plug the endpoint into a coding assistant, a script, or an automation workflow. Because the catalogue concentrates on open-weight models, it is a useful place to compare how different open models handle structured output, long prompts, and agent-style tool use before you decide to download one for local hardware.\n\nThe free allowance is sized for individual experimentation, so treat it as a testing ground and budget your requests rather than building a production feature on it.",
@@ -2054,7 +2054,7 @@
         "coding"
       ],
       "slug": "sambanova-cloud",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "SambaNova Cloud is the hosted inference service from SambaNova Systems, a chip company that builds its own dataflow accelerators for AI workloads. The free developer tier exposes high-speed endpoints for popular open-weight models such as Meta Llama, Qwen, and DeepSeek, all through an OpenAI-compatible REST interface. Sign-up is free and does not require a credit card; you generate an API key in the console and start sending requests immediately.\n\nThe selling point is speed. SambaNova's hardware is tuned for fast token generation, which matters when you are running an interactive chat, streaming a long code explanation, or iterating on prompts and want the loop to feel instant. The same endpoint works with common SDKs, so you can point a chat client, an editor extension, or a small backend service at it without writing a custom integration.\n\nBecause it is a hosted free tier, the allowance is governed by rate limits rather than an expiring credit balance, and it is intended for evaluation, prototypes, and personal projects instead of high-volume production traffic.",
@@ -2102,7 +2102,7 @@
         "open weights"
       ],
       "slug": "zai-glm",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Z.ai is the international platform of Zhipu AI, the Chinese lab behind the GLM family of bilingual large language models. It bundles two things: a browser chat interface for the flagship GLM models and a developer console that hands out free API keys for the lighter Flash variants. The API is OpenAI-compatible, so the same code that talks to GPT-style endpoints can call GLM by changing the base URL and model name.\n\nGLM models are trained heavily on both Chinese and English text, which makes them unusually practical for bilingual translation, cross-language summarisation, and working with documents that mix the two languages. The Flash models respond quickly and are good candidates for classification, tagging, short summaries, and bulk text cleanup where a slower frontier model would be overkill. Developers can also download open-weight GLM releases from Hugging Face and run them on their own hardware.\n\nZ.ai is a straightforward way to get a capable second model family into your toolkit without paying for a subscription or handing over a card number up front.",
@@ -2152,7 +2152,7 @@
         "dev"
       ],
       "slug": "lm-studio",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "LM Studio is a desktop application for Windows, macOS, and Linux that lets you search for, download, and run local language models from a graphical interface. It uses GGUF and Apple's MLX formats, downloads weights from Hugging Face, and runs them entirely on your own CPU, GPU, or Apple Silicon chip with no account and no cloud dependency. Once a model is loaded, you can chat with it, attach documents, and inspect the raw prompt and settings.\n\nFor developers, the most useful part is the built-in local server. One click or one terminal command starts an OpenAI-compatible endpoint on localhost:1234, which means your editor extension, agent framework, or script can use a local model exactly as if it were a remote API. The command-line tool lms can automate downloads and server startup, and model settings let you trade speed for quality by adjusting context length, GPU offload, and quantization level.\n\nThe app itself is free to install for personal and work use, though it is proprietary software rather than open source. The real cost is hardware: larger models need more RAM or video memory and run much faster with a dedicated GPU.",
@@ -2202,7 +2202,7 @@
         "dev"
       ],
       "slug": "llama-cpp",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "llama.cpp is the MIT-licensed C and C++ inference engine that made running large language models on ordinary computers practical. It is the reference implementation of the GGUF model format and supports a huge range of hardware, from plain CPUs to Apple Metal, CUDA, Vulkan, and ROCm GPUs, with aggressive quantization that shrinks models to 2-bit and 4-bit weights so they fit in limited memory. Almost every local AI app, including LM Studio, Jan, and KoboldCpp, either builds on it or borrows its ideas.\n\nYou can use it as a command-line chat tool, but most people run llama-server, which exposes an OpenAI-compatible HTTP API on a local port. Then any client that speaks the OpenAI protocol can use the model, and you can tune flags for context size, GPU offloading, and flash attention to match your hardware. Model weights can be pulled straight from Hugging Face by name or downloaded as GGUF files.\n\nThere is no account, no telemetry requirement, and no cost beyond electricity. The trade-off is that llama.cpp is a developer-grade tool: installation is via a package manager or a build from source, and configuration lives in command-line flags rather than a friendly window.",
@@ -2251,7 +2251,7 @@
         "dev"
       ],
       "slug": "vllm",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "vLLM is an open-source inference and serving engine for large language models, released under Apache 2.0 by researchers at UC Berkeley and now maintained by a broad contributor community. Its core innovation is PagedAttention, a memory-management technique that stores the attention cache in non-contiguous blocks so GPU memory is not wasted, which lets it serve many concurrent requests with much higher throughput than naive implementations. Continuous batching adds new requests to a running batch instead of waiting for the whole batch to finish.\n\nYou install it with pip and start a server with a single command, for example vllm serve followed by a Hugging Face model name. The server is OpenAI-compatible and supports tool calling, structured output, and tensor parallelism across multiple GPUs. That makes it the standard way to put an open-weight model behind an API for a team, an internal app, or an evaluation pipeline without paying per-token fees.\n\nvLLM is free to use and self-hosted, so the only costs are your hardware or cloud GPU bill. It is designed for machines with serious NVIDIA or AMD GPUs; it is not the right tool for a laptop or a quick desktop chat session.",
@@ -2301,7 +2301,7 @@
         "dev"
       ],
       "slug": "localai",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "LocalAI is a free, MIT-licensed inference server that aims to be a drop-in replacement for the OpenAI and Anthropic APIs on your own hardware. It wraps multiple open-source runtimes into one service and exposes endpoints for chat completions, embeddings, image generation, speech-to-text, text-to-speech, and audio processing. The out-of-the-box Docker image includes a model gallery, so a single command can bring up a local endpoint with no account, no token costs, and no external calls.\n\nIt runs on CPU and optionally on GPU, and it stores models in a local models directory that you can also point at remote model hubs. Applications that already speak the OpenAI REST format can be redirected to LocalAI's address with a configuration change instead of a rewrite. It also supports rerankers, voice cloning, and image generation backends, which makes it useful as a single local hub for many services.\n\nBecause LocalAI bundles many backends, the initial image and model downloads are large, and performance depends on the machine. It is best suited to developers and tinkerers who want a self-contained local API for several AI services at once.",
@@ -2350,7 +2350,7 @@
         "dev"
       ],
       "slug": "litellm",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "LiteLLM is an open-source Python library and proxy server that puts one OpenAI-compatible interface in front of more than a hundred model providers, from hosted APIs like OpenAI, Anthropic, Google, and Groq to local servers such as Ollama, vLLM, and LM Studio. The library translates requests, normalises responses, and gives you features like retries, fallbacks, token counting, and cost tracking in a single place. The proxy extends this with virtual API keys, budgets, and request logging for small teams.\n\nFor an individual developer, the most practical use is resilience. You can define a route that tries a local model first, falls back to a free hosted provider if that fails, and then to another provider as a last resort. Because all providers share one schema, changing which model backs an endpoint is a config edit rather than code surgery.\n\nThe open-source core is installed with pip and is free under the MIT licence. There is an optional paid cloud edition, but the self-hosted proxy and library have no fees and no usage limits; you still pay whatever the upstream providers charge, if anything.",
@@ -2400,7 +2400,7 @@
         "dev"
       ],
       "slug": "jan-ai",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Jan is an offline-first desktop AI assistant released under the Apache 2.0 licence by Menlo Research. The pitch is simple: everything works on your own computer, conversations are stored locally, and you can run it without an internet connection once a model is downloaded. It has a clean chat interface in the style of mainstream assistants, a built-in model hub for pulling GGUF models, and an extensions system for adding tools and capabilities.\n\nUnder the hood it uses a local inference engine, and it can also start a local API server so other applications on the same machine can talk to your models through an OpenAI-compatible endpoint. That means the same download can serve as a private everyday chat app and as a backend for scripts or editor plugins. You can switch between small models for speed and larger ones for quality whenever you want.\n\nBecause it is fully free and open source with no account requirement, the only constraints are your computer's RAM and graphics capability. It is approachable for regular people who want a private ChatGPT alternative without touching a terminal.",
@@ -2450,7 +2450,7 @@
         "dev"
       ],
       "slug": "gpt4all",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "GPT4All is a free desktop application from Nomic for running local language models on a normal computer. It installs like any other app, offers a curated model library with one-click downloads, and works entirely offline after the model is on disk. The chat interface is simple enough for non-technical users, with conversation history, multiple model selection, and adjustable settings for creativity and response length.\n\nIts distinctive feature is LocalDocs, a built-in retrieval system that lets you point the app at folders of documents such as PDFs, text files, and Markdown. The app indexes them locally and answers questions using passages from your own files without sending anything to a cloud service. That makes it a private research assistant for study notes, manuals, or personal archives.\n\nGPT4All is open source and free, with no account and no telemetry required to use the core chat and document features. Performance depends on the hardware; small quantized models run on CPUs, while larger models benefit from a GPU. Nomic also offers paid enterprise products, but the desktop app stays free.",
@@ -2499,7 +2499,7 @@
         "dev"
       ],
       "slug": "koboldcpp",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "KoboldCpp is a single-file executable, built on llama.cpp, that turns a GGUF model file into a local chat and storytelling server with a web interface. Because it is distributed as one portable program for Windows, Linux, and macOS, there is nothing to install and no Python environment to manage. You launch it, point it at a model file, it opens a browser tab, and you are chatting with a local model that never touches the internet.\n\nIt is especially popular in the creative writing and roleplay community because it includes features like context shifting, a lorebook-style world info system, saved presets, and samplers that are exposed as sliders for people who want fine control over prose. It also runs both an OpenAI-compatible API and the older Kobold API, and it can perform image generation and speech synthesis with optional model files.\n\nThe software is free and open source under the AGPL licence. Performance depends on hardware; GPU layers can be offloaded when a compatible graphics card is present, and CPU-only mode still works for smaller models.",
@@ -2549,7 +2549,7 @@
         "dev"
       ],
       "slug": "anythingllm",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "AnythingLLM from Mintplex Labs is an all-in-one application for private document chat and AI workspaces. It runs as a desktop app or a Docker container and organises conversations into workspaces, each with its own set of documents, settings, and chosen model. You can attach PDFs, Word files, spreadsheets, web pages, and more; the app splits them into chunks, embeds them into a local vector database, and lets you ask questions with citations back to the source passages.\n\nA key strength is flexibility. It works with local models through Ollama or LM Studio, or with hosted providers if you supply their keys, and it includes an agent mode with tool and MCP support so the assistant can run web searches, read files, or call external services. Desktop installers are available for Windows, macOS, and Linux, and the Docker image makes it easy to serve several team members from a single machine.\n\nAnythingLLM is free and open source under the MIT licence for self-hosted use, with no token fees. The only costs are hardware and any optional upstream API keys you choose to add.",
@@ -2598,7 +2598,7 @@
         "dev"
       ],
       "slug": "n8n",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "n8n is a visual workflow automation platform that you can self-host for free. It lets you chain hundreds of services together on a drag-and-drop canvas: a trigger such as a webhook, schedule, or new email starts the flow, and nodes then branch, transform data, call APIs, and send results to Slack, Google Sheets, databases, or any HTTP endpoint. It includes native AI nodes and agent building blocks, so you can wire a language model into a workflow with memory and tools without writing a full application.\n\nSelf-hosting is done with Docker or npm, and the database, workflow definitions, and credentials stay on your own server. That makes it attractive for privacy-sensitive automations and for people who want AI agents that act on real business tools. The source code is available and the community version is free with no seat limits or execution quotas when you host it yourself.\n\nIt is not fully open source in the OSI sense: it uses a fair-code licence that permits internal and commercial use but restricts reselling the software as a hosted service. For personal and in-house automation, it is effectively free.",
@@ -2647,7 +2647,7 @@
         "dev"
       ],
       "slug": "dify",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Dify is an open-source platform for building LLM applications without writing all the plumbing yourself. You model a chat assistant or automation as a visual workflow: start with a node, add knowledge retrieval, connect a model provider such as OpenAI, Anthropic, Ollama or another local endpoint, then publish the result as a chat page, embeddable widget or REST API. Created by LangGenius, the project became popular with small teams because it bundles prompt versioning, document chunking and reranking, RAG evaluation, logging and observability in one dashboard. The core runs on your own server with Docker Compose, so no vendor has to hold your data. Model usage is billed by whichever provider you connect, so pairing Dify with a free API key or local Ollama model keeps the whole stack at $0. Treat it as a control room for real AI features rather than a casual chat toy, and expect a short learning curve for workflow nodes. Teams that already know the workflow they want can usually have a first version running in an afternoon, and the built-in logs show exactly which node is slow or which retrieved chunk shaped an answer.",
@@ -2696,7 +2696,7 @@
         "dev"
       ],
       "slug": "activepieces",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Activepieces is an open-source automation builder that positions itself as a friendlier alternative to Zapier and Make. You connect triggers such as an RSS feed, form submission, webhook or schedule to actions in hundreds of integrations called pieces. AI steps can sit in the middle of a flow to classify, summarise or extract data from each item that passes through. The editor is MIT-licensed and self-hosts with one Docker command, which means unlimited flows and runs on your own hardware. The hosted cloud plan has a free tier with a monthly task quota for people who do not want to run a server. Conveniently, AI agent pieces let you build branching assistants that choose tools. Small businesses, solo founders and operations teams use Activepieces to remove copy-paste work between email, spreadsheets, CMS tools and internal APIs while keeping data inside infrastructure they control. Flows are versioned, can be tested branch by branch, and branch logic uses readable conditions instead of hidden code. Because the community publishes new pieces continuously, the catalogue grows without a paid upgrade.",
@@ -2745,7 +2745,7 @@
         "dev"
       ],
       "slug": "browser-use",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Browser Use is an open-source Python library that gives an AI model eyes and hands inside a real browser. Instead of scripting brittle CSS selectors, you describe an outcome in plain language. The library captures the page as structured text and screenshots, and the model decides which buttons to click, forms to fill and links to follow through Playwright automation. It works with many model providers, including free API tiers and local models served by Ollama or vLLM, so the framework adds no cost of its own. Developers use it for tasks that are painful to script the classic way: extracting data from portals with no API, checking that sites still work, filling repetitive forms and testing flows the way a human would. It can run in a headed browser so you can watch the agent work, which makes failures easier to debug. It is a developer tool, so expect to set up Python, install browsers and supply your own model credentials.",
@@ -2793,7 +2793,7 @@
         "dev"
       ],
       "slug": "ui-tars",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "UI-TARS (UI Task Automation and Reasoning System) is an open-source family of computer-use agent models and a desktop application maintained by ByteDance. Unlike browser-only agents, UI-TARS looks at the whole screen and controls the operating system directly: it can read a spreadsheet, open a menu, drag windows, type into an app and follow multi-step instructions visually. The desktop app packages a runner with a local model endpoint, and the model weights can be downloaded and served on your own GPU, which keeps data on the device. It is released under Apache 2.0, so commercial experimentation is allowed. Typical uses include automating repetitive desktop exports, testing GUI software and handling cross-application workflows that have no API. Because it controls the mouse and keyboard, it deserves supervision: start with read-only or easily reversible jobs, confirm each run and keep it away from banking or password tools until you trust the workflow. Recent releases also include a lightweight desktop client and support for remote computer use over a network, which helps when you want the agent to operate a separate test machine instead of your main laptop.",
@@ -2843,7 +2843,7 @@
         "dev"
       ],
       "slug": "langchain-langgraph",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "LangChain and LangGraph are open-source frameworks for building applications on top of language models. LangChain provides the building blocks — model wrappers, prompt templates, document loaders, vector store integrations and tools — so the same code can switch between providers. LangGraph adds a graph-based runtime for stateful, multi-step agents: you define nodes such as LLM calls, tools and human approval steps, then connect them with edges, loops and conditional branches. The runtime manages shared state, checkpoints and resumable runs. That structure makes it practical to build agents that retry, pause for a human or recover from a failed step. Both libraries are MIT-licensed and free to install. You pay only for whatever model API you connect, and local models work just as well. Developers reach for LangGraph when a simple prompt chain is not enough and an agent needs memory, branching logic and durable execution across many tool calls. LangSmith, the companion tracing service, has a free developer tier that shows each node input, output and latency, which is often the fastest way to see why an agent loop misbehaved.",
@@ -2892,7 +2892,7 @@
         "dev"
       ],
       "slug": "llamaindex",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "LlamaIndex is an open-source data framework focused on connecting language models to private knowledge. Its core job is retrieval-augmented generation: load documents in almost any format, split them into chunks, build vector or keyword indexes, then retrieve the most relevant passages and pass them to a model with citations. Beyond basic RAG, the project includes query engines, routers, retrievers with hybrid search, evaluation utilities and agent workflows that call tools over your data. It is MIT-licensed and free to install. Compute and API costs come only from the model and embedding provider you choose, and local embeddings plus Ollama keep everything at zero. Teams use LlamaIndex to build internal search, support assistants and document Q&A over PDFs, codebases and wikis. The learning curve is moderate if you already write Python, but tuning chunk sizes, embeddings and reranking is where most of the real quality gain comes from. The ecosystem is large: connectors exist for Notion, Slack, databases and object storage, and many common patterns ship as templates you can adapt instead of writing from scratch.",
@@ -2941,7 +2941,7 @@
         "dev"
       ],
       "slug": "flowise",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Flowise is an open-source visual builder for LLM applications, built on top of LangChain. Instead of writing orchestration code, you drag nodes onto a canvas — chat models, prompt templates, tools, document loaders, vector stores, memory and output parsers — and draw connections between them. The result can be tested in the built-in chat panel and embedded on a website as a chat widget or called through a REST API. Flowise starts locally with a single npx command or deploys with Docker, and it connects to hosted providers or to local models through Ollama and similar endpoints. The source is Apache 2.0 licensed, so self-hosting is free with no seat limits. It is a useful middle ground for product managers, founders and developers who want a working RAG chatbot or agent without scaffolding a full backend, though complex production logic often still needs custom code. It also supports tools, custom functions and API nodes, so you can call your own internal service from a chatflow, and credentials are stored per workspace rather than hard-coded in prompts.",
@@ -2990,7 +2990,7 @@
         "dev"
       ],
       "slug": "crewai",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "CrewAI is an open-source Python framework for coordinating teams of AI agents that work together on a task. Each agent has a role, a goal and a backstory, and each task has a description and expected output. The framework handles how agents share context, call tools and hand results to one another. You can run agents sequentially or let a manager agent delegate work, and built-in memory and guardrails help keep long jobs coherent. CrewAI is MIT-licensed and free to install. You bring your own model credentials, and it supports local models through Ollama, so the framework itself costs nothing. People use it to automate research briefs, content pipelines, lead qualification and routine analysis where several specialised steps are easier to reason about than one giant prompt. Most teams start with a three-agent crew — researcher, analyst and writer — and refine roles and tools from there. CrewAI Studio and a command-line scaffolding tool make it quick to generate a project skeleton, and verbose mode prints each agent reasoning step so you can spot where a handoff went wrong.",
@@ -3038,7 +3038,7 @@
         "assistant"
       ],
       "slug": "chatgpt-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": true,
       "overview": "ChatGPT is OpenAI's general-purpose assistant, and its free tier remains one of the most capable no-cost AI tools. You type a question or paste text and get conversational help with writing, brainstorming, summarising, translation, basic analysis and coding questions. The free plan includes a fast default model, limited access to stronger reasoning models, file and image uploads with per-window caps, web search, voice mode with daily limits and a small daily allowance of image generation. The interface keeps conversation history and supports projects, custom instructions and memory, so repeated work gets easier over time. It requires a free OpenAI account, but no credit card. Free users see more rate limits during busy periods and get fewer advanced tools than paid subscribers. For everyday drafting, explaining concepts and quick spreadsheet or code help, the free tier covers most casual and small-business needs. A free account also lets you search past chats and keep a few projects with their own files and instructions, which is useful when you return to the same task every week. It is a sensible starting point for someone who has never used an AI assistant before.",
@@ -3086,7 +3086,7 @@
         "research"
       ],
       "slug": "claude-free",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": true,
       "overview": "Claude is Anthropic's assistant, and its free plan is known for careful writing, long-document reading and strong coding help. Free users get access to Claude's Sonnet-class model with usage limits that reset over rolling five-hour windows, plus a daily cap on the most intensive model. Artifacts turn answers into live previews — single-file web apps, diagrams and documents you can edit and share — and Projects keep reference files together for repeat work. You can upload PDFs, images and spreadsheets and ask for analysis or summaries. Claude.ai requires a free account and does not need a card. The main catch is capacity: limits tighten at peak times and heavy users hit them quickly, especially with large files or long coding sessions. It also has no native image generation. It is a good first choice when tone, nuance and structured long-form editing matter more than raw quotas. The mobile apps sync with the web version, and the interface supports sharing an Artifact through a link, which makes it easy to send a working prototype to a colleague for feedback.",
@@ -3134,7 +3134,7 @@
         "research"
       ],
       "slug": "google-gemini-web",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": true,
       "overview": "Google Gemini on the web is Google's free conversational assistant for personal Google accounts. It uses the Gemini family of models and is built into the Google ecosystem: it can read and summarise files from Drive, draft and edit in Docs, analyse YouTube links, use Search grounding for current facts, and generate or edit images with a daily limit. The free plan includes access to capable flash and pro-class models with per-window message limits and a long context window for big documents. Extensions connect it to Google apps such as Gmail, Calendar and Drive. You need a Google account, but no payment card. Usage limits reset on a rolling schedule and vary with demand, and the most advanced features are reserved for paid plans. Because it sits beside Docs and Gmail, it is especially handy for people who already live in Google Workspace and want a free assistant that can work with those files. Deep Research mode can also compile multi-page reports from web sources, although the number of runs is limited on the free plan.",
@@ -3182,7 +3182,7 @@
         "automation"
       ],
       "slug": "perplexity-comet",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Perplexity Comet is Perplexity's AI-native web browser, available as a free download on Windows, macOS, iOS and Android. It looks like a standard Chromium-based browser, but its sidebar assistant can read the pages you have open, answer questions with citations, compare tabs, summarise long articles and run multi-step tasks such as filling forms or collecting details from several sites. The idea is that search and chat happen alongside browsing rather than in a separate tab. Comet is free to use with a Perplexity account. Some agentic features and the most advanced models are tied to a paid Max plan or carry usage limits. If you value privacy or dislike signing in, Comet may not be for you, but for everyday research and shopping comparisons it is one of the most practical free agentic browser options at the end of 2026. The browser imports bookmarks and extensions from Chrome or Edge on first launch, so switching does not mean starting over. Its default search points at Perplexity, and the sidebar can be collapsed when you want a clean reading view.",
@@ -3231,7 +3231,7 @@
         "dev"
       ],
       "slug": "hugging-face",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Hugging Face is the largest open repository for machine learning models, datasets, and demo applications. It hosts hundreds of thousands of model checkpoints—from small text embeddings to large language models like Qwen, Llama, and Mistral—along with the datasets used to train and evaluate them. Anyone can download these files without paying, because most publishers release weights under open licenses, and the platform itself is free to browse.\n\nThe most beginner-friendly part is Spaces, where creators publish live Gradio or Streamlit apps that run inside your browser. You can try image generators, speech recognizers, or chat models instantly, even if a model is far too big for your own computer. For developers, the huggingface_hub Python library and CLI download models with one command, and the free Inference API provides limited hosted requests.\n\nHugging Face is equally useful for testing new models before committing to a local setup. Create a free account to save your work, or browse anonymously if you only need to grab files and try demos.",
@@ -3280,7 +3280,7 @@
         "notebooks"
       ],
       "slug": "google-colab",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Google Colab is a free Jupyter notebook environment that runs entirely in your browser. Instead of installing Python, CUDA drivers, and gigabytes of libraries on your own machine, you open a notebook at colab.research.google.com and run code on Google's cloud servers. The free tier includes CPUs and, subject to availability, an NVIDIA T4 GPU or TPU runtime, which is enough to fine-tune small models, run Stable Diffusion, or experiment with AI libraries. Google handles all the driver and package maintenance behind the scenes.\n\nBecause notebooks are shareable documents, Colab has become the default classroom and quick-start format for tutorials and open-source AI projects. Many GitHub repositories ship a one-click 'Open in Colab' badge that installs their dependencies and runs a demo. The environment resets when a session ends, so you keep your work by saving to Drive or downloading files.\n\nColab is not meant for long-running jobs or production services, but it is an excellent free sandbox for learning and for tasks that need occasional GPU bursts without paying for a cloud account.",
@@ -3328,7 +3328,7 @@
         "research"
       ],
       "slug": "elicit",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": false,
       "isBeginnerPick": false,
       "overview": "Elicit is an AI research assistant built for literature review. You type a research question, and it searches a large library of academic papers, then builds a table showing each paper's relevant columns—such as sample size, population, methodology, or outcome measures. Instead of reading dozens of abstracts, you get a structured matrix you can sort and export.\n\nThe product was designed for students, clinicians, and analysts who need evidence quickly. You can upload your own PDFs, ask follow-up questions inside a paper, and let the system summarize findings with links back to the original source. Each answer cites the paper it came from, which makes it easy to check claims before using them in an essay or report.\n\nElicit works best as a first-pass sieve. It finds relevant work and extracts details faster than manual searching, but it does not replace careful reading. Treat its extracted numbers as leads to verify against the full text, and always read the key papers yourself before citing them in final work.",
@@ -3378,7 +3378,7 @@
         "open source"
       ],
       "slug": "comfyui",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "ComfyUI is an open-source, node-based interface for running image and video generation models locally. Instead of typing a prompt into one box, you connect a graph of nodes: a model loader, a text encoder, sampler settings, control inputs, and an output saver. Each node exposes its parameters, so the whole pipeline is visible and reproducible.\n\nBecause it runs on your own GPU, there are no per-image fees, no queues, and no content filters from a hosting provider. It supports Stable Diffusion, SDXL, Flux, and video models such as Wan, plus ControlNet, IPAdapter, LoRAs, inpainting, and upscaling workflows. When someone shares a complex image workflow online, it is often a ComfyUI JSON graph you can drag onto the canvas and adapt.\n\nThe catch is the learning curve. Installing it takes a bit of setup, and local models need a capable GPU. Once configured, it is one of the most flexible ways to generate images and video for free, and the community shares thousands of ready-made graphs you can study.",
@@ -3427,7 +3427,7 @@
         "open source"
       ],
       "slug": "automatic1111-forge",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Automatic1111's Stable Diffusion WebUI is the classic local image-generation interface, and Forge is a faster, actively maintained fork that keeps the familiar layout. Both run on your own computer and open in a browser tab, with text-to-image, img2img, inpainting, upscaling, and extension support for Stable Diffusion and Flux models.\n\nThe interface is simpler than a node graph: you write a prompt and negative prompt, adjust steps, guidance scale, sampler, and resolution, then generate. Forge adds optimizations that cut VRAM use and speed up generation on mid-range GPUs, which makes it a good choice on laptops and older graphics cards. A large community shares LoRA models, embeddings, ControlNet models, and extensions that plug into the UI. Model files download from sites like Civitai or Hugging Face, and you choose one as the active checkpoint.\n\nSetup takes a bit of work—installing Python and downloading a checkpoint—but once running, generation is private, unlimited, and free, with no account and no credits to manage. It works well on Windows, Linux, and Apple Silicon macOS.",
@@ -3477,7 +3477,7 @@
         "open source"
       ],
       "slug": "faster-whisper",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Whisper is OpenAI's open-source speech recognition model, and Faster-Whisper is a reimplementation built on CTranslate2 that runs the same models several times faster with lower memory use. It supports dozens of languages, automatic language detection, timestamps, and translation to English.\n\nThe project is a Python library aimed at developers and power users. You install it with pip and point it at an audio file; it can output plain text, subtitle files, or token-level timestamps. Because it runs locally on CPU or GPU, there are no uploads, no minutes limits, and no monthly fees. This makes it a favorite for transcribing interviews, podcasts, meetings, and video footage on your own machine.\n\nAccuracy depends on model size. The tiny and base models are fast and run comfortably on a laptop CPU, while the large models deliver higher accuracy at the cost of speed. A bundled VAD filter skips silence, and batch mode speeds up long recordings. You can also load a model once and transcribe many files in a row from a single script.",
@@ -3527,7 +3527,7 @@
         "open source"
       ],
       "slug": "kokoro-piper-tts",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Kokoro and Piper are two lightweight, open-source text-to-speech engines that run offline on a normal computer. Piper, from the Rhasspy project, focuses on fast, compact voices using ONNX models and is optimized for single-board computers like a Raspberry Pi. Kokoro is a newer 82-million-parameter model that produces noticeably natural English speech while remaining small enough to run on a laptop CPU.\n\nBoth take plain text and write a WAV or streamed audio file in seconds. You can script narration for videos, generate speech for a game or accessibility tool, or build a voice assistant, all with no API keys and no per-character billing. A Python install gets either engine running, and community wrappers add voice selection and speed controls.\n\nNeither tool clones a voice from a recording out of the box; they use a library of preset voices. For most projects, that is enough: consistent, natural speech with zero cloud fees and no speaker data leaving your machine. You can also adjust speaking rate and choose among several English and international voices.",
@@ -3576,7 +3576,7 @@
         "dev"
       ],
       "slug": "marker-pdf",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Marker is an open-source Python tool that converts PDFs into clean Markdown, JSON, or HTML, with particular care for hard documents: multi-column layouts, tables, formulas, figures, and scanned pages. It pairs a layout-detection model with a text-recognition model and an optional OCR pass, then reassembles the content in reading order.\n\nFor anyone building a retrieval-augmented generation pipeline or feeding documents to a language model, Marker solves a common problem: raw PDF text extraction jumbles columns and loses tables. Marker keeps headings, lists, bold text, equations as LaTeX, and images in place, which makes downstream chunking far more useful. It can also use an optional language model to improve table and equation formatting.\n\nMarker runs locally on CPU or GPU, with modest GPU requirements recommended. It takes a bit of setup through pip, but once installed a single command converts a file or a whole folder. There are also hosted API options for teams that do not want to run it themselves, with the local package covering most individual needs.",
@@ -3626,7 +3626,7 @@
         "dev"
       ],
       "slug": "docling",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Docling is IBM's open-source document parser, released under the MIT license. It converts PDFs, DOCX, PPTX, XLSX, HTML, and images into a unified structured representation, and exports to Markdown, JSON, or DocTags. It understands reading order, tables, headings, lists, captions, and code blocks, and OCR handles scanned pages.\n\nThe project was built for document-AI and RAG workflows, and it integrates with popular frameworks including LangChain, LlamaIndex, and Haystack. A command-line tool converts a single file in seconds, while a Python API lets you customize pipeline options. It also supports chunking, so you can go straight from a PDF to retrieval-ready segments.\n\nUnlike cloud parsers, Docling runs on your own hardware with no per-page fees or document uploads. It is a practical choice for legal, financial, or research teams that handle sensitive files and also want to experiment for free. Newer versions add vision-model pipelines for complex pages, and the project ships example scripts for RAG chunking and table export. IBM continues to release frequent updates and improvements.",
@@ -3676,7 +3676,7 @@
         "open source"
       ],
       "slug": "upscayl",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "runsLocally": true,
       "isBeginnerPick": false,
       "overview": "Upscayl is a free desktop application that enlarges low-resolution images using local AI models. You install it on Windows, macOS, or Linux, pick a folder or image, choose an upscaling model, and it uses your GPU—Vulkan on Windows and Linux, Metal on Mac—to run Real-ESRGAN and similar models. Results come back four times larger with sharper edges and reduced compression artifacts.\n\nBecause everything runs offline, there are no uploads, no credit quotas, and no subscriptions. The app has a simple graphical interface with batch mode, custom output sizes, PNG and JPG output, and a choice of models tuned for photos, digital art, or anime. It is popular with photographers, print-shop customers, and sellers who need better product images without paying per-image cloud fees.\n\nIt works best on images that are sharp but small. Blurry photos will not magically recover lost detail, and heavy noise can be exaggerated, so it is worth trying two or three models and comparing results on a single image before upscaling a whole folder.",
@@ -3710,7 +3710,7 @@
       "freeReality": "100% FREE • NO SIGN-UP • SELF-DESTRUCT CHAT",
       "status": "yellow",
       "statusText": "Endpoint Unreachable",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "url": "https://kontiki.chat",
       "actionType": "share-status",
       "noSignup": true,
@@ -3763,7 +3763,7 @@
       "freeReality": "100% FREE TO BROWSE • NO CARD",
       "status": "green",
       "statusText": "Free Community Directory",
-      "lastVerified": "Verified Dec 31, 2026",
+      "lastVerified": "Verified Jan 1, 2027",
       "url": "https://peerpush.net",
       "actionType": "share-status",
       "noSignup": true,
