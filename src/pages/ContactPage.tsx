@@ -3,12 +3,12 @@ import { FormEvent, useEffect, useState } from 'react';
 
 type InquiryType =
   | 'Submit a Free Tool'
-  | 'Report a Paywall/Broken Link'
+  | 'Report Paywall / Limit Change'
   | 'General Inquiry';
 
 const INQUIRY_TYPES: InquiryType[] = [
   'Submit a Free Tool',
-  'Report a Paywall/Broken Link',
+  'Report Paywall / Limit Change',
   'General Inquiry',
 ];
 
@@ -18,6 +18,7 @@ export function ContactPage() {
   );
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [toolName, setToolName] = useState('');
   const [toolUrl, setToolUrl] = useState('');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -26,19 +27,21 @@ export function ContactPage() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const typeParam = params.get('type');
+    const issueParam = params.get('issue');
     const toolParam = params.get('tool');
     const urlParam = params.get('url');
 
-    if (typeParam === 'report' || toolParam) {
-      setInquiryType('Report a Paywall/Broken Link');
+    if (issueParam === 'paywall' || typeParam === 'report' || toolParam) {
+      setInquiryType('Report Paywall / Limit Change');
+    }
+    if (toolParam) {
+      setToolName(toolParam);
+      setMessage(
+        `Reporting a paywall or outdated free-tier limit for ${toolParam}:\n\n`
+      );
     }
     if (urlParam) {
       setToolUrl(urlParam);
-    }
-    if (toolParam) {
-      setMessage(
-        `Reporting a pricing, paywall, or link change for ${toolParam}:\n\n`
-      );
     }
   }, []);
 
@@ -48,6 +51,7 @@ export function ContactPage() {
       `Type: ${inquiryType}`,
       name.trim() ? `Name: ${name.trim()}` : '',
       email.trim() ? `Reply Email: ${email.trim()}` : '',
+      toolName.trim() ? `Tool Name: ${toolName.trim()}` : '',
       toolUrl.trim() ? `Tool URL: ${toolUrl.trim()}` : '',
       '',
       message.trim(),
@@ -85,7 +89,7 @@ export function ContactPage() {
         </p>
       </header>
 
-      <div className="rounded-3xl border border-white/10 bg-[#0B0D11]/25 p-6 backdrop-blur-xl sm:p-9">
+      <div className="nexus-machined-slab rounded-3xl p-6 sm:p-9">
         {submitted ? (
           <div className="space-y-5 py-4 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#10B981]/40 bg-[#10B981]/15 text-[#10B981]">
@@ -189,21 +193,40 @@ export function ContactPage() {
             </div>
 
             {inquiryType !== 'General Inquiry' && (
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="contact-url"
-                  className="block font-mono text-xs text-[#9CA3AF]"
-                >
-                  Tool URL
-                </label>
-                <input
-                  id="contact-url"
-                  type="url"
-                  value={toolUrl}
-                  onChange={(e) => setToolUrl(e.target.value)}
-                  placeholder="https://example.com"
-                  className="w-full rounded-xl border border-white/12 bg-[#0B0D11]/55 px-4 py-2.5 text-sm text-white placeholder:text-[#9CA3AF]/50 focus:border-[#10B981] focus:outline-none"
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="contact-tool-name"
+                    className="block font-mono text-xs text-[#9CA3AF]"
+                  >
+                    Tool Name
+                  </label>
+                  <input
+                    id="contact-tool-name"
+                    type="text"
+                    value={toolName}
+                    onChange={(e) => setToolName(e.target.value)}
+                    placeholder="e.g., Kontiki"
+                    className="w-full rounded-xl border border-white/12 bg-[#0B0D11]/55 px-4 py-2.5 text-sm text-white placeholder:text-[#9CA3AF]/50 focus:border-[#10B981] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="contact-url"
+                    className="block font-mono text-xs text-[#9CA3AF]"
+                  >
+                    Tool URL (optional)
+                  </label>
+                  <input
+                    id="contact-url"
+                    type="url"
+                    value={toolUrl}
+                    onChange={(e) => setToolUrl(e.target.value)}
+                    placeholder="https://example.com"
+                    className="w-full rounded-xl border border-white/12 bg-[#0B0D11]/55 px-4 py-2.5 text-sm text-white placeholder:text-[#9CA3AF]/50 focus:border-[#10B981] focus:outline-none"
+                  />
+                </div>
               </div>
             )}
 
@@ -223,8 +246,8 @@ export function ContactPage() {
                 placeholder={
                   inquiryType === 'Submit a Free Tool'
                     ? 'Tell us what the tool does, confirm whether it requires a sign-up or credit card, and note any daily free limits.'
-                    : inquiryType === 'Report a Paywall/Broken Link'
-                      ? 'Tell us which tool changed pricing, added a paywall, or stopped loading so our team can re-audit it.'
+                    : inquiryType === 'Report Paywall / Limit Change'
+                      ? 'Tell us which tool changed pricing, added a paywall, or updated its daily cap so our team can re-audit it.'
                       : 'How can we help?'
                 }
                 className="w-full resize-y rounded-xl border border-white/12 bg-[#0B0D11]/55 px-4 py-3 text-sm leading-relaxed text-white placeholder:text-[#9CA3AF]/50 focus:border-[#10B981] focus:outline-none"

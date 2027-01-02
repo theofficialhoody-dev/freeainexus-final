@@ -46,6 +46,11 @@ import {
   getStepRequiredCapabilities,
   modelHasAnyCapability,
 } from './utils/toolCapabilities';
+import {
+  hasFreeApiTool,
+  isNewTool,
+  isOpenSourceTool,
+} from './utils/toolTrust';
 
 const dataset = rawModelsData as RadarDataset;
 
@@ -175,6 +180,9 @@ export default function App({ initialPath }: AppProps) {
   const [activeCategory, setActiveCategory] = useState<CategoryFilterId>('all');
   const [noSignupOnly, setNoSignupOnly] = useState(false);
   const [runsLocallyOnly, setRunsLocallyOnly] = useState(false);
+  const [newOnly, setNewOnly] = useState(false);
+  const [openSourceOnly, setOpenSourceOnly] = useState(false);
+  const [freeApiOnly, setFreeApiOnly] = useState(false);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_TOOLS);
   const [sonarPulse, setSonarPulse] = useState(false);
   const [sonarShockwave, setSonarShockwave] = useState(false);
@@ -317,7 +325,16 @@ export default function App({ initialPath }: AppProps) {
     setVisibleCount(
       viewMode === 'dense' ? INITIAL_DENSE_TOOLS : INITIAL_VISIBLE_TOOLS
     );
-  }, [query, activeCategory, noSignupOnly, runsLocallyOnly, viewMode]);
+  }, [
+    query,
+    activeCategory,
+    noSignupOnly,
+    runsLocallyOnly,
+    newOnly,
+    openSourceOnly,
+    freeApiOnly,
+    viewMode,
+  ]);
 
   const normalizedQueryKey = query.trim().toLowerCase();
 
@@ -394,6 +411,15 @@ export default function App({ initialPath }: AppProps) {
       if (runsLocallyOnly && model.runsLocally !== true) {
         return false;
       }
+      if (newOnly && !isNewTool(model)) {
+        return false;
+      }
+      if (openSourceOnly && !isOpenSourceTool(model)) {
+        return false;
+      }
+      if (freeApiOnly && !hasFreeApiTool(model)) {
+        return false;
+      }
       return true;
     });
 
@@ -401,6 +427,9 @@ export default function App({ initialPath }: AppProps) {
       (activeCategory === 'all' || activeCategory === 'beginner') &&
       !noSignupOnly &&
       !runsLocallyOnly &&
+      !newOnly &&
+      !openSourceOnly &&
+      !freeApiOnly &&
       !query.trim()
     ) {
       return [...filtered].sort((a, b) => {
@@ -421,6 +450,9 @@ export default function App({ initialPath }: AppProps) {
     activeCategory,
     noSignupOnly,
     runsLocallyOnly,
+    newOnly,
+    openSourceOnly,
+    freeApiOnly,
     query,
   ]);
 
@@ -428,6 +460,9 @@ export default function App({ initialPath }: AppProps) {
     activeCategory !== 'all' ||
     noSignupOnly ||
     runsLocallyOnly ||
+    newOnly ||
+    openSourceOnly ||
+    freeApiOnly ||
     Boolean(query.trim());
 
   const highlightedRadarIds = useMemo(
@@ -453,7 +488,10 @@ export default function App({ initialPath }: AppProps) {
     Boolean(query.trim()) ||
     activeCategory !== 'all' ||
     noSignupOnly ||
-    runsLocallyOnly;
+    runsLocallyOnly ||
+    newOnly ||
+    openSourceOnly ||
+    freeApiOnly;
 
   const resetAllFilters = () => {
     setActiveWorkflow(null);
@@ -464,6 +502,9 @@ export default function App({ initialPath }: AppProps) {
     setActiveCategory('all');
     setNoSignupOnly(false);
     setRunsLocallyOnly(false);
+    setNewOnly(false);
+    setOpenSourceOnly(false);
+    setFreeApiOnly(false);
   };
 
   const handleClearSearch = () => {
@@ -507,6 +548,33 @@ export default function App({ initialPath }: AppProps) {
     setSwapOverrides({});
     setDismissedQueryKey(null);
     setRunsLocallyOnly((prev) => !prev);
+  };
+
+  const handleToggleNew = () => {
+    setQuery('');
+    setActiveWorkflow(null);
+    setSharedStackState(null);
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
+    setNewOnly((prev) => !prev);
+  };
+
+  const handleToggleOpenSource = () => {
+    setQuery('');
+    setActiveWorkflow(null);
+    setSharedStackState(null);
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
+    setOpenSourceOnly((prev) => !prev);
+  };
+
+  const handleToggleFreeApi = () => {
+    setQuery('');
+    setActiveWorkflow(null);
+    setSharedStackState(null);
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
+    setFreeApiOnly((prev) => !prev);
   };
 
   const handleToggleWorkflowStack = () => {
@@ -707,6 +775,9 @@ export default function App({ initialPath }: AppProps) {
       audio: m.filter((item) => item.category === 'Music & Audio').length,
       noSignup: m.filter((item) => item.noSignup === true).length,
       local: m.filter((item) => item.runsLocally === true).length,
+      newTools: m.filter((item) => isNewTool(item)).length,
+      openSource: m.filter((item) => isOpenSourceTool(item)).length,
+      freeApi: m.filter((item) => hasFreeApiTool(item)).length,
     };
   }, []);
 
@@ -868,12 +939,25 @@ export default function App({ initialPath }: AppProps) {
           <CategoryCommandBar
             activeCategory={activeCategory}
             counts={categoryCounts}
+            filterCounts={{
+              noSignup: categoryCounts.noSignup,
+              local: categoryCounts.local,
+              newTools: categoryCounts.newTools,
+              openSource: categoryCounts.openSource,
+              freeApi: categoryCounts.freeApi,
+            }}
             noSignupOnly={noSignupOnly}
             runsLocallyOnly={runsLocallyOnly}
+            newOnly={newOnly}
+            openSourceOnly={openSourceOnly}
+            freeApiOnly={freeApiOnly}
             viewMode={viewMode}
             onSelectCategory={handleCategorySelect}
             onToggleNoSignup={handleToggleNoSignup}
             onToggleLocal={handleToggleRunsLocally}
+            onToggleNew={handleToggleNew}
+            onToggleOpenSource={handleToggleOpenSource}
+            onToggleFreeApi={handleToggleFreeApi}
             onChangeViewMode={setViewMode}
             onResetFilters={resetAllFilters}
           />
@@ -883,7 +967,7 @@ export default function App({ initialPath }: AppProps) {
               <>
                 {viewMode === 'cards' ? (
                   <div
-                    key={`bento-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
+                    key={`bento-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}-${newOnly}-${openSourceOnly}-${freeApiOnly}`}
                     className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
                   >
                     {visibleModels.map((model) => (

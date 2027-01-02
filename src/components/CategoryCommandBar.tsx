@@ -2,7 +2,9 @@ import {
   Check,
   ChevronDown,
   Code2,
+  GitBranch,
   Image,
+  KeyRound,
   LayoutGrid,
   List,
   Lock,
@@ -77,15 +79,30 @@ export const CATEGORY_OPTIONS: CategoryMeta[] = [
   },
 ];
 
+export interface ExtraFilterCounts {
+  noSignup: number;
+  local: number;
+  newTools: number;
+  openSource: number;
+  freeApi: number;
+}
+
 interface CategoryCommandBarProps {
   activeCategory: CategoryFilterId;
   counts: Record<CategoryFilterId, number>;
+  filterCounts: ExtraFilterCounts;
   noSignupOnly: boolean;
   runsLocallyOnly: boolean;
+  newOnly: boolean;
+  openSourceOnly: boolean;
+  freeApiOnly: boolean;
   viewMode: 'cards' | 'dense';
   onSelectCategory: (id: CategoryFilterId) => void;
   onToggleNoSignup: () => void;
   onToggleLocal: () => void;
+  onToggleNew: () => void;
+  onToggleOpenSource: () => void;
+  onToggleFreeApi: () => void;
   onChangeViewMode: (mode: 'cards' | 'dense') => void;
   onResetFilters: () => void;
 }
@@ -93,12 +110,19 @@ interface CategoryCommandBarProps {
 export function CategoryCommandBar({
   activeCategory,
   counts,
+  filterCounts,
   noSignupOnly,
   runsLocallyOnly,
+  newOnly,
+  openSourceOnly,
+  freeApiOnly,
   viewMode,
   onSelectCategory,
   onToggleNoSignup,
   onToggleLocal,
+  onToggleNew,
+  onToggleOpenSource,
+  onToggleFreeApi,
   onChangeViewMode,
   onResetFilters,
 }: CategoryCommandBarProps) {
@@ -109,7 +133,12 @@ export function CategoryCommandBar({
     CATEGORY_OPTIONS.find((opt) => opt.id === activeCategory) ||
     CATEGORY_OPTIONS[0];
   const ActiveIcon = activeMeta.icon;
-  const activeFilterCount = (noSignupOnly ? 1 : 0) + (runsLocallyOnly ? 1 : 0);
+  const activeFilterCount =
+    (noSignupOnly ? 1 : 0) +
+    (runsLocallyOnly ? 1 : 0) +
+    (newOnly ? 1 : 0) +
+    (openSourceOnly ? 1 : 0) +
+    (freeApiOnly ? 1 : 0);
 
   useEffect(() => {
     if (!sheetOpen) return;
@@ -180,8 +209,10 @@ export function CategoryCommandBar({
           {activeFilterCount > 0 && (
             <span
               aria-hidden="true"
-              className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_8px_#34D399]"
-            />
+              className="absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#10B981] px-1 font-mono text-[10px] font-bold tabular-nums text-[#050807] shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+            >
+              {activeFilterCount}
+            </span>
           )}
         </button>
 
@@ -228,7 +259,7 @@ export function CategoryCommandBar({
         </div>
       </div>
 
-      {/* Inline Collapsible Glass Filter Drawer (only shown when toggled open) */}
+      {/* Inline Collapsible Liquid Glass Filter Drawer (No Sign-Up, Local, New, Open Source, Free API) */}
       {filtersOpen && (
         <div className="nexus-liquid-nav squircle-card squircle-2xl flex flex-wrap items-center gap-2 p-3">
           <button
@@ -238,19 +269,22 @@ export function CategoryCommandBar({
               triggerHaptic();
               onToggleNoSignup();
             }}
-            className={`optical-pill optical-trim inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-medium whitespace-nowrap transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+            className={`nexus-tactile optical-pill optical-trim inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
               noSignupOnly
                 ? 'liquid-emerald-glass border-emerald-400/45 text-emerald-100'
-                : 'border-white/[0.09] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/35 hover:text-white'
+                : 'border-white/[0.09] bg-white/[0.03] text-[#CBD5D0] hover:text-white'
             }`}
           >
             <Zap
-              className={`h-3.5 w-3.5 ${
+              className={`h-3.5 w-3.5 shrink-0 ${
                 noSignupOnly ? 'text-emerald-300' : 'text-[#10B981]'
               }`}
               aria-hidden="true"
             />
             <span>No Sign-Up</span>
+            <span className="font-mono text-[10.5px] tabular-nums text-[#8FA199]">
+              {filterCounts.noSignup}
+            </span>
           </button>
 
           <button
@@ -260,19 +294,97 @@ export function CategoryCommandBar({
               triggerHaptic();
               onToggleLocal();
             }}
-            className={`optical-pill optical-trim inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-medium whitespace-nowrap transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+            className={`nexus-tactile optical-pill optical-trim inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
               runsLocallyOnly
                 ? 'liquid-emerald-glass border-emerald-400/45 text-emerald-100'
-                : 'border-white/[0.09] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/35 hover:text-white'
+                : 'border-white/[0.09] bg-white/[0.03] text-[#CBD5D0] hover:text-white'
             }`}
           >
             <Lock
-              className={`h-3.5 w-3.5 ${
+              className={`h-3.5 w-3.5 shrink-0 ${
                 runsLocallyOnly ? 'text-emerald-300' : 'text-emerald-400/90'
               }`}
               aria-hidden="true"
             />
             <span>Local</span>
+            <span className="font-mono text-[10.5px] tabular-nums text-[#8FA199]">
+              {filterCounts.local}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={newOnly}
+            onClick={() => {
+              triggerHaptic();
+              onToggleNew();
+            }}
+            className={`nexus-tactile optical-pill optical-trim inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+              newOnly
+                ? 'liquid-emerald-glass border-emerald-400/45 text-emerald-100'
+                : 'border-white/[0.09] bg-white/[0.03] text-[#CBD5D0] hover:text-white'
+            }`}
+          >
+            <Sparkles
+              className={`h-3.5 w-3.5 shrink-0 ${
+                newOnly ? 'text-emerald-300' : 'text-teal-300'
+              }`}
+              aria-hidden="true"
+            />
+            <span>New</span>
+            <span className="font-mono text-[10.5px] tabular-nums text-[#8FA199]">
+              {filterCounts.newTools}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={openSourceOnly}
+            onClick={() => {
+              triggerHaptic();
+              onToggleOpenSource();
+            }}
+            className={`nexus-tactile optical-pill optical-trim inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+              openSourceOnly
+                ? 'liquid-emerald-glass border-emerald-400/45 text-emerald-100'
+                : 'border-white/[0.09] bg-white/[0.03] text-[#CBD5D0] hover:text-white'
+            }`}
+          >
+            <GitBranch
+              className={`h-3.5 w-3.5 shrink-0 ${
+                openSourceOnly ? 'text-emerald-300' : 'text-sky-300'
+              }`}
+              aria-hidden="true"
+            />
+            <span>Open Source</span>
+            <span className="font-mono text-[10.5px] tabular-nums text-[#8FA199]">
+              {filterCounts.openSource}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={freeApiOnly}
+            onClick={() => {
+              triggerHaptic();
+              onToggleFreeApi();
+            }}
+            className={`nexus-tactile optical-pill optical-trim inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+              freeApiOnly
+                ? 'liquid-emerald-glass border-emerald-400/45 text-emerald-100'
+                : 'border-white/[0.09] bg-white/[0.03] text-[#CBD5D0] hover:text-white'
+            }`}
+          >
+            <KeyRound
+              className={`h-3.5 w-3.5 shrink-0 ${
+                freeApiOnly ? 'text-emerald-300' : 'text-amber-300'
+              }`}
+              aria-hidden="true"
+            />
+            <span>Free API</span>
+            <span className="font-mono text-[10.5px] tabular-nums text-[#8FA199]">
+              {filterCounts.freeApi}
+            </span>
           </button>
 
           {activeFilterCount > 0 && (

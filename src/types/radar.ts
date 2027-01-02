@@ -35,6 +35,8 @@ export interface RadarModel {
   status: LiveStatus;
   statusText: string;
   lastVerified?: string;
+  verifiedDate?: string;
+  limitNote?: string;
   url: string;
   actionType: 'copy-setup' | 'share-status';
   starterPrompt: string;

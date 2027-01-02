@@ -2,6 +2,7 @@ import {
   ArrowUpRight,
   Check,
   Code2,
+  Flag,
   Image,
   MessageSquare,
   Music,
@@ -10,10 +11,15 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { RadarModel } from '../types/radar';
-import { AppLink } from '../utils/navigation';
 import { triggerHaptic } from '../utils/motion';
+import { AppLink } from '../utils/navigation';
 import { getFrictionlessBadge } from '../utils/router';
 import { getToolSlug } from '../utils/seo';
+import {
+  buildFlagPaywallHref,
+  getTrustMicroLine,
+  isNewTool,
+} from '../utils/toolTrust';
 
 interface ToolCardProps {
   model: RadarModel;
@@ -58,6 +64,9 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
   const faviconUrl = domain
     ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`
     : null;
+  const isNew = isNewTool(model);
+  const trustLine = getTrustMicroLine(model);
+  const flagHref = buildFlagPaywallHref(model);
 
   useEffect(() => {
     return () => {
@@ -108,18 +117,26 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
                 <CategoryFallbackIcon category={model.category} />
               )}
             </span>
-            <span
-              className={`optical-pill optical-trim inline-flex shrink-0 items-center rounded-full px-2 py-1.5 text-[10.5px] font-medium whitespace-nowrap tabular-nums ${
-                accessBadge.tone === 'emerald'
-                  ? 'bg-emerald-500/[0.12] text-emerald-300'
-                  : 'bg-white/[0.06] text-[#CBD5D0]'
-              }`}
-            >
-              {accessBadge.label}
-            </span>
+            <div className="flex min-w-0 items-center justify-end gap-1">
+              {isNew && (
+                <span className="optical-pill optical-trim inline-flex shrink-0 items-center gap-0.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-1.5 py-1 text-[9.5px] font-semibold whitespace-nowrap text-emerald-200">
+                  <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                  <span>New</span>
+                </span>
+              )}
+              <span
+                className={`optical-pill optical-trim inline-flex shrink-0 items-center rounded-full px-2 py-1.5 text-[10px] font-medium whitespace-nowrap tabular-nums ${
+                  accessBadge.tone === 'emerald'
+                    ? 'bg-emerald-500/[0.12] text-emerald-300'
+                    : 'bg-white/[0.06] text-[#CBD5D0]'
+                }`}
+              >
+                {accessBadge.label}
+              </span>
+            </div>
           </div>
 
-          {/* Title + Full Description (Zero awkward mid-sentence truncation) */}
+          {/* Title + Description + Trust Micro-line */}
           <div className="min-w-0 flex-1">
             <h3 className="font-display text-[14px] font-semibold leading-snug tracking-[-0.015em] text-[#F4F7F5] transition-colors group-hover:text-emerald-200 sm:text-[15px]">
               {model.name}
@@ -127,19 +144,22 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
             <p className="bento-desc-expand pretty-copy mt-1.5 text-[11.5px] leading-[1.48] text-[#95A39D] sm:text-[12.5px]">
               {model.purpose}
             </p>
+            <p className="mt-2 font-mono text-[10px] leading-snug tabular-nums text-[#7C8E87]">
+              {trustLine}
+            </p>
           </div>
         </AppLink>
 
-        {/* Footer: Tactile + Stack action on left, Explore ↗ link on right */}
+        {/* Footer: + Stack left, Flag Paywall + Explore ↗ right */}
         <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2.5">
           <button
             type="button"
             onClick={handleAddClick}
             aria-label={`Add ${model.name} to active 3-step loadout`}
-            className={`optical-pill optical-trim inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+            className={`nexus-tactile optical-pill optical-trim inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
               justAdded
                 ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-                : 'border-white/[0.1] bg-white/[0.04] text-[#CBD5D0] hover:border-emerald-400/40 hover:bg-emerald-500/[0.12] hover:text-emerald-200'
+                : 'border-white/[0.1] bg-white/[0.04] text-[#CBD5D0] hover:bg-emerald-500/[0.12] hover:text-emerald-200'
             }`}
           >
             {justAdded ? (
@@ -155,16 +175,27 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
             )}
           </button>
 
-          <AppLink
-            href={`/tool/${slug}`}
-            className="optical-pill optical-trim inline-flex items-center gap-0.5 rounded-md py-1 text-[11.5px] font-medium whitespace-nowrap text-[#9BA8A2] transition-colors hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-          >
-            <span>Explore</span>
-            <ArrowUpRight
-              className="h-3.5 w-3.5 shrink-0 text-[#10B981]/85 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-300"
-              aria-hidden="true"
-            />
-          </AppLink>
+          <div className="flex items-center gap-1.5">
+            <AppLink
+              href={flagHref}
+              title="Report paywall or outdated limit"
+              aria-label={`Report paywall or outdated limit for ${model.name}`}
+              className="nexus-tactile inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.02] text-[#6E7F78] hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+            >
+              <Flag className="h-3 w-3" aria-hidden="true" />
+            </AppLink>
+
+            <AppLink
+              href={`/tool/${slug}`}
+              className="optical-pill optical-trim inline-flex items-center gap-0.5 rounded-md py-1 text-[11.5px] font-medium whitespace-nowrap text-[#9BA8A2] transition-colors hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+            >
+              <span>Explore</span>
+              <ArrowUpRight
+                className="h-3.5 w-3.5 shrink-0 text-[#10B981]/85 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-300"
+                aria-hidden="true"
+              />
+            </AppLink>
+          </div>
         </div>
       </div>
     </article>

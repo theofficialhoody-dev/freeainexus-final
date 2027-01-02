@@ -2,6 +2,7 @@ import {
   ArrowUpRight,
   Check,
   Code2,
+  Flag,
   Image,
   MessageSquare,
   Music,
@@ -14,6 +15,11 @@ import { triggerHaptic } from '../utils/motion';
 import { AppLink } from '../utils/navigation';
 import { getFrictionlessBadge } from '../utils/router';
 import { getToolSlug } from '../utils/seo';
+import {
+  buildFlagPaywallHref,
+  getTrustMicroLine,
+  isNewTool,
+} from '../utils/toolTrust';
 
 interface DenseToolRowProps {
   model: RadarModel;
@@ -60,6 +66,9 @@ export function DenseToolRow({
     ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`
     : null;
   const href = model.affiliateUrl || model.url;
+  const isNew = isNewTool(model);
+  const trustLine = getTrustMicroLine(model);
+  const flagHref = buildFlagPaywallHref(model);
 
   useEffect(() => {
     return () => {
@@ -99,22 +108,30 @@ export function DenseToolRow({
         )}
       </span>
 
-      {/* Name + exact free limit */}
+      {/* Name + New badge + exact cap / Verified micro-line */}
       <AppLink
         href={`/tool/${slug}`}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+        className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
       >
-        <span className="truncate font-display text-[13px] font-semibold tracking-[-0.01em] text-[#F4F7F5] transition-colors group-hover:text-emerald-200 sm:text-[13.5px]">
-          {model.name}
-        </span>
-        <span className="hidden min-w-0 truncate font-mono text-[10.5px] text-[#7E8F88] md:inline">
-          {model.freeReality}
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate font-display text-[13px] font-semibold tracking-[-0.01em] text-[#F4F7F5] transition-colors group-hover:text-emerald-200 sm:text-[13.5px]">
+            {model.name}
+          </span>
+          {isNew && (
+            <span className="optical-pill optical-trim inline-flex shrink-0 items-center gap-0.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold whitespace-nowrap text-emerald-200">
+              <Sparkles className="h-2 w-2 shrink-0" aria-hidden="true" />
+              <span>New</span>
+            </span>
+          )}
+        </div>
+        <span className="truncate font-mono text-[10px] tabular-nums text-[#7C8E87]">
+          {trustLine}
         </span>
       </AppLink>
 
       {/* Free tier pill */}
       <span
-        className={`optical-pill optical-trim hidden shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-medium whitespace-nowrap sm:inline-flex ${
+        className={`optical-pill optical-trim hidden shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-medium whitespace-nowrap tabular-nums sm:inline-flex ${
           badge.tone === 'emerald'
             ? 'bg-emerald-500/[0.12] text-emerald-300'
             : 'bg-white/[0.06] text-[#CBD5D0]'
@@ -123,32 +140,25 @@ export function DenseToolRow({
         {badge.label}
       </span>
 
-      {/* Mobile compact allowance dot/label */}
-      <span
-        className={`optical-pill optical-trim inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[9.5px] font-medium whitespace-nowrap sm:hidden ${
-          badge.tone === 'emerald'
-            ? 'bg-emerald-500/[0.12] text-emerald-300'
-            : 'bg-white/[0.06] text-[#CBD5D0]'
-        }`}
+      {/* Flag Paywall / Outdated Limit */}
+      <AppLink
+        href={flagHref}
+        title="Report paywall or outdated limit"
+        aria-label={`Report paywall or outdated limit for ${model.name}`}
+        className="nexus-tactile inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.02] text-[#6E7F78] hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
       >
-        {model.runsLocally
-          ? 'Local'
-          : model.noSignup
-            ? 'No Sign-Up'
-            : model.status === 'green'
-              ? 'Unlimited'
-              : 'Free Tier'}
-      </span>
+        <Flag className="h-3 w-3" aria-hidden="true" />
+      </AppLink>
 
       {/* + Stack compact button */}
       <button
         type="button"
         onClick={handleAdd}
         aria-label={`Add ${model.name} to active 3-step loadout`}
-        className={`optical-pill optical-trim inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 text-[10.5px] font-medium whitespace-nowrap transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+        className={`nexus-tactile optical-pill optical-trim inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2 text-[10.5px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
           justAdded
             ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-            : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/40 hover:bg-emerald-500/[0.12] hover:text-emerald-200'
+            : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:bg-emerald-500/[0.12] hover:text-emerald-200'
         }`}
       >
         {justAdded ? (
@@ -175,7 +185,7 @@ export function DenseToolRow({
           triggerHaptic();
           onLaunch?.(model);
         }}
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03] text-emerald-300 transition-colors hover:border-emerald-400/45 hover:bg-emerald-500/15 hover:text-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+        className="nexus-tactile inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03] text-emerald-300 hover:bg-emerald-500/15 hover:text-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
       >
         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
       </a>
