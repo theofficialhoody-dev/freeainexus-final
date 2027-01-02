@@ -106,19 +106,11 @@ export function interpolateToolsIntoPrompt(
     }
   });
 
-  // Guarantee the active 3-tool chain is explicitly echoed when any tool is absent
+  // Always keep the explicit (Stack: Tool 1 → Tool 2 → Tool 3) chain synchronized
   const activeNames = activeModels.map((m) => m.name);
-  const missingAny = activeNames.some(
-    (name) => !prompt.toLowerCase().includes(name.toLowerCase())
-  );
-
-  if (missingAny) {
-    const stripped = prompt.replace(/\s*\(Stack:[^)]+\)\.?$/i, '').trim();
-    const withDot = /[.!?]$/.test(stripped) ? stripped : `${stripped}.`;
-    return `${withDot} (Stack: ${activeNames.join(' → ')})`;
-  }
-
-  return prompt;
+  const stripped = prompt.replace(/\s*\(Stack:[^)]+\)\.?$/i, '').trim();
+  const withDot = /[.!?]$/.test(stripped) ? stripped : `${stripped}.`;
+  return `${withDot} (Stack: ${activeNames.join(' → ')})`;
 }
 
 export function buildStepMicroPrompt(
@@ -146,13 +138,29 @@ export function buildLoadoutFromWorkflow(
       ? allModels.find((m) => m.id === overrideId)
       : undefined;
 
-    // Enforce strict capability compatibility on workflow step tools
+    // Enforce strict capability compatibility on workflow step tools & overrides
     const requiredCaps = getStepRequiredCapabilities(step.role, originalModel);
+    const isStrictAudio =
+      requiredCaps[0] === 'audio' &&
+      !/(pdf|overview|script|notes)/.test(step.role.toLowerCase());
+    const isStrictVisual =
+      requiredCaps[0] === 'image' || requiredCaps[0] === 'video';
+    const isStrictUpscale = requiredCaps[0] === 'upscale';
+
+    const isAllowed = (m: RadarModel) => {
+      if (isStrictAudio && m.category !== 'Music & Audio') return false;
+      if (isStrictVisual && (m.category !== 'Image & Video' || m.id === 'upscayl')) {
+        return false;
+      }
+      if (isStrictUpscale && m.id !== 'upscayl') return false;
+      return modelHasAnyCapability(m, requiredCaps);
+    };
+
     let chosenModel = originalModel;
 
-    if (overrideModel) {
+    if (overrideModel && isAllowed(overrideModel)) {
       chosenModel = overrideModel;
-    } else if (!modelHasAnyCapability(originalModel, requiredCaps)) {
+    } else if (!isAllowed(originalModel)) {
       const compatible = pickToolForCapabilities(
         requiredCaps,
         allModels,

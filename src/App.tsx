@@ -42,6 +42,10 @@ import { runScopedViewTransition, triggerHaptic } from './utils/motion';
 import { normalizePathname } from './utils/navigation';
 import { isWebReady, routeModels } from './utils/router';
 import { applyDocumentMeta, getRouteMeta, getToolBySlug } from './utils/seo';
+import {
+  getStepRequiredCapabilities,
+  modelHasAnyCapability,
+} from './utils/toolCapabilities';
 
 const dataset = rawModelsData as RadarDataset;
 
@@ -738,10 +742,14 @@ export default function App({ initialPath }: AppProps) {
       return;
     }
 
-    const slot = Math.min(
-      nextInjectSlotRef.current,
-      activeLoadout.steps.length - 1
-    );
+    const compatibleSlot = activeLoadout.steps.findIndex((step) => {
+      const req = getStepRequiredCapabilities(step.role, step.model);
+      return modelHasAnyCapability(model, req);
+    });
+    const slot =
+      compatibleSlot !== -1
+        ? compatibleSlot
+        : Math.min(nextInjectSlotRef.current, activeLoadout.steps.length - 1);
     setSwapOverrides((prev) => ({ ...prev, [slot]: model.id }));
     nextInjectSlotRef.current = slot <= 0 ? activeLoadout.steps.length - 1 : slot - 1;
     triggerSonarPulse();
@@ -890,7 +898,7 @@ export default function App({ initialPath }: AppProps) {
                 ) : (
                   <div
                     key={`dense-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
-                    className="squircle-card squircle-2xl divide-y divide-white/[0.06] overflow-hidden border border-white/[0.08] bg-[#111614] shadow-[0_16px_40px_-16px_rgba(0,0,0,0.75)] backdrop-blur-xl"
+                    className="nexus-glass-card squircle-card squircle-2xl divide-y divide-white/[0.06] overflow-hidden"
                   >
                     {visibleModels.map((model) => (
                       <DenseToolRow
@@ -920,7 +928,7 @@ export default function App({ initialPath }: AppProps) {
                 </div>
               </>
             ) : (
-              <div className="squircle-card squircle-2xl border border-white/[0.08] bg-[#111614] px-6 py-16 text-center">
+              <div className="nexus-glass-card squircle-card squircle-2xl px-6 py-16 text-center">
                 <p className="text-sm text-[#8FA199]">
                   No tools matched your search or filter.
                 </p>
@@ -940,22 +948,21 @@ export default function App({ initialPath }: AppProps) {
       );
     }
 
-    // Default Build View — Clean, Breathing Obsidian Focus (NO 76-tool dump below)
+    // Default Build View — Zero-Scroll Mobile Hero + Focus-Activated Command Palette
     return (
       <section
         aria-label="Build a free AI loadout or search verified tools"
-        className="mx-auto flex max-w-3xl flex-col gap-6 pt-3 text-center sm:pt-8"
+        className="mx-auto flex max-w-3xl flex-col gap-3 pt-1 text-center sm:gap-5 sm:pt-4"
       >
-        <h1 className="mx-auto max-w-2xl text-balance font-display text-[clamp(1.75rem,4.5vw,3.35rem)] font-semibold leading-[1.06] tracking-[-0.028em] text-[#F4F7F5]">
-          What do you want to build for{' '}
-          <span className="text-[#10B981]">$0</span>?
+        <h1 className="mx-auto max-w-2xl font-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#F4F7F5] sm:text-3xl">
+          Build anything for <span className="text-[#10B981]">$0</span>.
         </h1>
 
-        <div className="flex flex-col gap-4">
-          {/* Single Unified Glass Command Pill (Search + Inline Glowing Shuffle Pill) */}
+        <div className="flex flex-col gap-2">
+          {/* Single Unified Glass Command Pill + Focus-Activated Command Palette */}
           <form
             onSubmit={handleSearchSubmit}
-            className="relative mx-auto w-full max-w-2xl"
+            className="relative z-30 mx-auto w-full max-w-2xl"
           >
             {sonarShockwave && (
               <span
@@ -964,7 +971,7 @@ export default function App({ initialPath }: AppProps) {
                 className="sonar-thin-ring pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[180px] w-[180px] rounded-full border border-emerald-400/65"
               />
             )}
-            <div className="flex h-[54px] items-center gap-2 rounded-full border border-white/[0.08] bg-[#111614] pl-4 pr-1.5 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.8)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:border-emerald-400/50 focus-within:shadow-[0_0_32px_-8px_rgba(16,185,129,0.28)] sm:h-[58px] sm:gap-2.5 sm:pl-5">
+            <div className="nexus-glass-card flex h-[48px] items-center gap-2 rounded-full pl-3.5 pr-1.5 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:border-emerald-400/50 focus-within:shadow-[0_0_32px_-8px_rgba(16,185,129,0.3)] sm:h-[54px] sm:gap-2.5 sm:pl-4">
               <Search
                 className="h-4 w-4 shrink-0 text-[#8A9892]"
                 aria-hidden="true"
@@ -988,7 +995,7 @@ export default function App({ initialPath }: AppProps) {
                   setQuery(nextVal);
                 }}
                 placeholder="Describe a goal..."
-                className="w-full min-w-0 bg-transparent text-[15px] text-[#F4F7F5] placeholder:text-[#7E8D87] focus:outline-none"
+                className="w-full min-w-0 bg-transparent text-[14.5px] text-[#F4F7F5] placeholder:text-[#7E8D87] focus:outline-none sm:text-[15px]"
               />
 
               {query.trim() && (
@@ -1006,11 +1013,11 @@ export default function App({ initialPath }: AppProps) {
                 type="button"
                 onClick={handleShuffleWorkflow}
                 aria-label="Shuffle a $0 AI stack"
-                className="group/hero inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-500 px-3.5 text-[13px] font-semibold whitespace-nowrap text-[#050A08] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_0_22px_-4px_rgba(16,185,129,0.65)] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:from-emerald-300 hover:to-emerald-400 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 sm:h-11 sm:gap-2 sm:px-4"
+                className="nexus-tactile group/hero inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-500 px-3 text-[12.5px] font-semibold whitespace-nowrap text-[#050A08] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_0_22px_-4px_rgba(16,185,129,0.65)] hover:from-emerald-300 hover:to-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 sm:h-10 sm:gap-2 sm:px-4 sm:text-[13px]"
               >
                 <span
                   aria-hidden="true"
-                  className="relative flex h-4.5 w-4.5 shrink-0 items-center justify-center"
+                  className="relative flex h-4 w-4 shrink-0 items-center justify-center sm:h-4.5 sm:w-4.5"
                 >
                   {mascotCelebrating && (
                     <span
@@ -1022,7 +1029,7 @@ export default function App({ initialPath }: AppProps) {
                     key={
                       mascotCelebrating ? `mascot-${mascotNonce}` : 'mascot-idle'
                     }
-                    size={18}
+                    size={17}
                     idle={!mascotCelebrating}
                     lookX={isSearchFocused || query.length > 0 ? -2.0 : 0}
                     lookY={0}
@@ -1036,30 +1043,51 @@ export default function App({ initialPath }: AppProps) {
                 <span className="hidden min-[360px]:inline">Shuffle</span>
               </button>
             </div>
-          </form>
 
-          {/* Symmetric 2x2 Quick Goal Chips */}
-          <div className="mx-auto grid w-full max-w-2xl grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center">
-            {INTENT_PILLS.map((intent) => {
-              const isSelected =
-                query.trim().toLowerCase() === intent.toLowerCase();
-              return (
-                <button
-                  key={intent}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => handleIntentSelect(intent)}
-                  className={`inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center rounded-full border px-3 py-1 text-[12.5px] font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:min-h-[34px] sm:w-auto sm:px-3.5 sm:text-xs ${
-                    isSelected
-                      ? 'liquid-emerald-glass border-emerald-400/45 text-[#F4F7F5]'
-                      : 'border-white/[0.08] bg-[#111614] text-[#9BA8A2] hover:border-white/[0.16] hover:text-[#F4F7F5]'
-                  }`}
-                >
-                  {intent}
-                </button>
-              );
-            })}
-          </div>
+            {/* Focus-Activated Floating Command Palette Dropdown */}
+            {isSearchFocused && (
+              <div
+                role="listbox"
+                aria-label="Quick goal presets"
+                className="nexus-glass-card absolute inset-x-0 top-full z-40 mt-2 rounded-2xl p-2 text-left"
+              >
+                <p className="px-2 pb-1.5 pt-0.5 text-[10.5px] font-medium uppercase tracking-wider text-[#8FA199]">
+                  Quick Goals
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {INTENT_PILLS.map((intent) => {
+                    const isSelected =
+                      query.trim().toLowerCase() === intent.toLowerCase();
+                    return (
+                      <button
+                        key={intent}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                        }}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          triggerHaptic();
+                          handleIntentSelect(intent);
+                          setIsSearchFocused(false);
+                          inputRef.current?.blur();
+                        }}
+                        className={`nexus-tactile inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center rounded-xl border px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
+                          isSelected
+                            ? 'liquid-emerald-glass border-emerald-400/50 text-emerald-100'
+                            : 'border-white/[0.08] bg-white/[0.03] text-[#D7E0DC] hover:bg-emerald-500/[0.1] hover:text-white'
+                        }`}
+                      >
+                        {intent}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </form>
         </div>
 
         {/* Single 3-Step Loadout Card */}
@@ -1088,7 +1116,7 @@ export default function App({ initialPath }: AppProps) {
   return (
     <div
       id="top"
-      className="relative flex min-h-screen flex-col bg-[#080B0A] pb-32 text-[#F4F7F5]"
+      className="nexus-canvas-bg relative flex min-h-screen flex-col pb-32 text-[#F4F7F5]"
     >
       {/* Full-bleed unclipped ambient radial glow + subtle centered orbital radar */}
       <AmbientRadarField
@@ -1112,7 +1140,7 @@ export default function App({ initialPath }: AppProps) {
         formattedAuditDate={formattedAuditDate}
       />
 
-      <main className="relative z-10 flex-1 px-4 pb-8 pt-4 sm:px-6 sm:pt-6">
+      <main className="relative z-10 flex-1 px-4 pb-4 pt-1.5 sm:px-6 sm:pb-8 sm:pt-4">
         {renderPage()}
       </main>
 

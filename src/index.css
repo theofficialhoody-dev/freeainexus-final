@@ -11,13 +11,13 @@
     font-family: var(--font-sans);
     color-scheme: dark;
     overflow-x: hidden;
-    background-color: #080B0A;
+    background-color: #060908;
     interpolate-size: allow-keywords;
   }
 
   body {
     overflow-x: hidden;
-    background-color: #080B0A;
+    background-color: #060908;
   }
 
   h1, h2, h3, .font-display {
@@ -31,6 +31,57 @@
 
 :root {
   --spring-apple: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 18.8%, 1.031 20.4%, 1.006 24.4%, 0.998 28.4%, 1);
+  --nexus-obsidian: #060908;
+  --nexus-emerald: #10b981;
+  --nexus-mint: #34d399;
+  --spring-tactile: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 18.8%, 1.031 20.4%, 1.006 24.4%, 0.998 28.4%, 1);
+}
+
+.nexus-glass-card {
+  background: linear-gradient(180deg, rgba(22, 30, 27, 0.78) 0%, rgba(11, 15, 14, 0.92) 100%);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.5),
+    0 18px 40px -15px rgba(0, 0, 0, 0.75);
+}
+
+.nexus-hero-aura {
+  position: relative;
+}
+.nexus-hero-aura::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.42) 0%, rgba(16, 185, 129, 0.08) 45%, rgba(255, 255, 255, 0.06) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.nexus-tactile {
+  transition: transform 280ms var(--spring-tactile), border-color 200ms ease, box-shadow 250ms ease;
+}
+.nexus-tactile:hover {
+  transform: translateY(-1px) scale(1.01);
+  border-color: rgba(52, 211, 153, 0.32);
+}
+.nexus-tactile:active {
+  transform: scale(0.975);
+}
+
+.nexus-canvas-bg {
+  background-color: var(--nexus-obsidian);
+  background-image:
+    radial-gradient(ellipse 90% 45% at 50% -8%, rgba(16, 185, 129, 0.16), transparent 68%),
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 100% 100%, 36px 36px, 36px 36px;
 }
 
 @supports (corner-shape: squircle) {
@@ -867,7 +918,8 @@
   .audit-telemetry-popover,
   .command-dock-surface,
   .bento-desc-expand,
-  .sheet-spring {
+  .sheet-spring,
+  .nexus-tactile {
     transition: none;
   }
   .radar-node-transition {

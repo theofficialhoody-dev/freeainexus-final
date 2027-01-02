@@ -50,7 +50,12 @@ export function Footer({ lastChecked, verifiedCount = 76 }: FooterProps) {
         </nav>
 
         {/* Tasteful Fuel the Index pill */}
-        <SupportButton placement="footer" />
+        <div className="flex flex-col items-center gap-1 lg:items-end">
+          <SupportButton placement="footer" />
+          <span className="text-[10.5px] text-[#7B8B84]">
+            Optional Ko-fi tip · no ads or sponsors
+          </span>
+        </div>
       </div>
     </footer>
   );

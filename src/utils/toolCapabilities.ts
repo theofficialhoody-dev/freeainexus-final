@@ -68,7 +68,7 @@ export const TOOL_CAPABILITIES: Record<string, ToolCapability[]> = {
   anythingllm: ['text', 'pdf', 'research'],
 
   // Chat, Research & PDF Digestion
-  notebooklm: ['pdf', 'research', 'text', 'audio'],
+  notebooklm: ['pdf', 'research', 'text'],
   'duck-ai': ['text', 'research'],
   'deepseek-chat': ['text', 'research', 'code'],
   'perplexity-free': ['research', 'text'],
@@ -219,15 +219,19 @@ export function getCompatibleSwapPool(
   const requiredCaps = getStepRequiredCapabilities(role, currentModel);
   const primaryCap = requiredCaps[0];
 
-  // For audio/music/voice steps, exclude NotebookLM unless it's already the step
-  // so swapping "Compose track" or "Voice narration" always stays in pure audio tools.
   const isStrictAudioRole =
     primaryCap === 'audio' &&
     !/(pdf|overview|script|notes)/.test(role.toLowerCase());
+  const isStrictVisualRole = primaryCap === 'image' || primaryCap === 'video';
+  const isStrictUpscaleRole = primaryCap === 'upscale';
 
   const filtered = allModels.filter((m) => {
     if (otherStepIds.has(m.id)) return false;
     if (isStrictAudioRole && m.category !== 'Music & Audio') return false;
+    if (isStrictVisualRole && (m.category !== 'Image & Video' || m.id === 'upscayl')) {
+      return false;
+    }
+    if (isStrictUpscaleRole && m.id !== 'upscayl') return false;
     return modelHasAnyCapability(m, requiredCaps);
   });
 
@@ -251,9 +255,15 @@ export function pickToolForCapabilities(
   preferredOrder: string[] = []
 ): RadarModel | null {
   const primaryCap = caps[0];
-  const candidates = allModels.filter(
-    (m) => !usedIds.has(m.id) && modelHasAnyCapability(m, caps)
-  );
+  const candidates = allModels.filter((m) => {
+    if (usedIds.has(m.id)) return false;
+    if (primaryCap === 'audio' && m.category !== 'Music & Audio') return false;
+    if ((primaryCap === 'image' || primaryCap === 'video') && (m.category !== 'Image & Video' || m.id === 'upscayl')) {
+      return false;
+    }
+    if (primaryCap === 'upscale' && m.id !== 'upscayl') return false;
+    return modelHasAnyCapability(m, caps);
+  });
   if (candidates.length === 0) return null;
 
   candidates.sort((a, b) => {

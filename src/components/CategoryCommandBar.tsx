@@ -135,7 +135,7 @@ export function CategoryCommandBar({
           }}
           aria-haspopup="dialog"
           aria-expanded={sheetOpen}
-          className="squircle-card squircle-2xl flex h-11 min-w-0 cursor-pointer items-center justify-between gap-2 border border-white/[0.08] bg-[#111614] px-3.5 text-left transition-all duration-200 hover:border-emerald-400/40 hover:bg-[#141B18] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+          className="nexus-glass-card nexus-tactile squircle-card squircle-2xl flex h-11 min-w-0 cursor-pointer items-center justify-between gap-2 px-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
         >
           <span className="flex min-w-0 items-center gap-2.5">
             <ActiveIcon
@@ -170,10 +170,10 @@ export function CategoryCommandBar({
               ? `Filters (${activeFilterCount} active)`
               : 'Toggle filters'
           }
-          className={`relative inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl border transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+          className={`nexus-tactile relative inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
             filtersOpen || activeFilterCount > 0
               ? 'liquid-emerald-glass border-emerald-400/45 text-emerald-200'
-              : 'border-white/[0.08] bg-[#111614] text-[#CBD5D0] hover:border-emerald-400/35 hover:text-white'
+              : 'nexus-glass-card text-[#CBD5D0] hover:text-white'
           }`}
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -189,7 +189,7 @@ export function CategoryCommandBar({
         <div
           role="group"
           aria-label="Directory view mode"
-          className="inline-flex h-11 shrink-0 items-center rounded-2xl border border-white/[0.08] bg-[#111614] p-1"
+          className="nexus-glass-card inline-flex h-11 shrink-0 items-center rounded-2xl p-1"
         >
           <button
             type="button"
@@ -230,7 +230,7 @@ export function CategoryCommandBar({
 
       {/* Inline Collapsible Glass Filter Drawer (only shown when toggled open) */}
       {filtersOpen && (
-        <div className="squircle-card squircle-2xl flex flex-wrap items-center gap-2 border border-white/[0.08] bg-[#111614] p-3">
+        <div className="nexus-glass-card squircle-card squircle-2xl flex flex-wrap items-center gap-2 p-3">
           <button
             type="button"
             aria-pressed={noSignupOnly}
@@ -304,7 +304,7 @@ export function CategoryCommandBar({
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
           />
 
-          <div className="sheet-spring sheet-lock squircle-sheet squircle-card relative z-10 w-full max-w-lg border border-white/[0.1] bg-[#0C110F]/95 px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-3 shadow-[0_-24px_72px_-12px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:rounded-3xl sm:p-5">
+          <div className="nexus-glass-card sheet-spring sheet-lock squircle-sheet squircle-card relative z-10 w-full max-w-lg px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-3 sm:rounded-3xl sm:p-5">
             <div
               className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 sm:hidden"
               aria-hidden="true"
@@ -343,10 +343,10 @@ export function CategoryCommandBar({
                       onSelectCategory(option.id);
                       setSheetOpen(false);
                     }}
-                    className={`squircle-card squircle-2xl flex cursor-pointer flex-col items-start gap-2 border p-3.5 text-left transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                    className={`nexus-tactile squircle-card squircle-2xl flex cursor-pointer flex-col items-start gap-2 border p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
                       isSelected
                         ? 'liquid-emerald-glass border-emerald-400/45 text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                        : 'border-white/[0.08] bg-[#111614] text-[#E5E7EB] hover:border-emerald-400/30 hover:bg-[#141B18]'
+                        : 'nexus-glass-card text-[#E5E7EB]'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-2">

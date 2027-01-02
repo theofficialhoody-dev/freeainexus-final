@@ -53,9 +53,9 @@ export function BottomAppBar({
   return (
     <nav
       aria-label="App navigation"
-      className="sheet-lock fixed bottom-0 inset-x-0 z-50 border-t border-white/10 bg-[#090D0C]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.85)]"
+      className="nexus-glass-card sheet-lock fixed bottom-0 inset-x-0 z-50 !border-x-0 !border-b-0 !border-t-white/10 pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="mx-auto grid h-[60px] max-w-2xl grid-cols-4 items-center px-1.5 sm:px-3">
+      <div className="mx-auto grid h-[58px] max-w-2xl grid-cols-4 items-center px-1.5 sm:h-[60px] sm:px-3">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -69,7 +69,7 @@ export function BottomAppBar({
               }}
               aria-current={isActive ? 'page' : undefined}
               aria-label={tab.ariaLabel}
-              className={`group relative flex h-[48px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+              className={`nexus-tactile group relative flex h-[46px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:h-[48px] ${
                 isActive
                   ? 'liquid-emerald-glass border border-emerald-400/35 text-emerald-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
                   : 'border border-transparent text-[#8B9A94] hover:bg-white/[0.04] hover:text-[#F4F7F5]'

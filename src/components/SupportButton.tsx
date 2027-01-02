@@ -71,16 +71,23 @@ export function SupportButton({ placement = 'header' }: SupportButtonProps) {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={open ? popoverId : undefined}
+        title="Optional Ko-fi tip to help cover hosting and keep FreeAI Nexus $0 & ad-free"
         onClick={() => setOpen((prev) => !prev)}
-        className={triggerClassName}
+        className={`nexus-tactile ${triggerClassName}`}
       >
         <Coffee
           className="h-3.5 w-3.5 shrink-0 text-[#10B981]"
           aria-hidden="true"
         />
         <span>
-          Fuel
-          <span className="hidden sm:inline"> the Index</span>
+          {isFooter ? (
+            'Fuel the Index • $0 & Ad-Free'
+          ) : (
+            <>
+              Fuel
+              <span className="hidden sm:inline"> the Index</span>
+            </>
+          )}
         </span>
       </button>
 
@@ -98,7 +105,7 @@ export function SupportButton({ placement = 'header' }: SupportButtonProps) {
             role="dialog"
             aria-modal="false"
             aria-labelledby={titleId}
-            className={`support-popover-enter fixed inset-x-4 bottom-4 z-50 rounded-2xl border border-white/[0.12] bg-[#0D1016]/95 p-5 text-left shadow-[0_24px_64px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl sm:absolute sm:inset-x-auto sm:right-0 sm:w-[21.5rem] ${desktopAnchorClass}`}
+            className={`nexus-glass-card support-popover-enter fixed inset-x-4 bottom-4 z-50 rounded-2xl p-5 text-left sm:absolute sm:inset-x-auto sm:right-0 sm:w-[21.5rem] ${desktopAnchorClass}`}
           >
             {/* Header row */}
             <div className="flex items-center justify-between gap-3">

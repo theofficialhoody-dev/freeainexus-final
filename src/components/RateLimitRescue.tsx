@@ -229,7 +229,7 @@ export function RateLimitRescue({
         </span>
       </div>
 
-      <div className="squircle-card squircle-2xl border border-white/[0.08] bg-[#111614] p-4 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] sm:p-6">
+      <div className="nexus-glass-card nexus-hero-aura squircle-card squircle-2xl p-4 sm:p-6">
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="text-[11.5px] font-medium uppercase tracking-wider text-[#8FA199]">
             What hit a limit?
@@ -264,10 +264,10 @@ export function RateLimitRescue({
                   triggerHaptic();
                   setSelectedId(preset.id);
                 }}
-                className={`optical-pill optical-trim inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-xl border px-3 text-[12.5px] font-semibold whitespace-nowrap transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:flex-1 ${
+                className={`nexus-tactile optical-pill optical-trim inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-xl border px-3 text-[12.5px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:flex-1 ${
                   isSelected
                     ? 'liquid-emerald-glass border-emerald-400/50 text-emerald-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_0_18px_-6px_rgba(16,185,129,0.55)]'
-                    : 'border-white/[0.09] bg-white/[0.03] text-[#CBD5D0] hover:border-white/20 hover:bg-white/[0.06] hover:text-white'
+                    : 'border-white/[0.09] bg-white/[0.03] text-[#CBD5D0] hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
                 {preset.label}
@@ -298,7 +298,7 @@ export function RateLimitRescue({
               return (
                 <li
                   key={`${selectedId}-${model.id}`}
-                  className="bento-stagger squircle-card squircle-2xl flex flex-col gap-3 border border-white/[0.09] border-t-white/[0.14] bg-[#0B100E]/90 p-3.5 transition-colors hover:border-emerald-400/35 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+                  className="bento-stagger nexus-glass-card nexus-hero-aura nexus-tactile squircle-card squircle-2xl flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <span
@@ -310,8 +310,8 @@ export function RateLimitRescue({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-emerald-300/90">
-                          #{idx + 1}
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-wide tabular-nums text-emerald-300/90">
+                          {String(idx + 1).padStart(2, '0')}
                         </span>
                         <AppLink
                           href={`/tool/${slug}`}
@@ -347,7 +347,7 @@ export function RateLimitRescue({
                       triggerHaptic();
                       onLaunchTool(model);
                     }}
-                    className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-4 text-[12.5px] font-semibold whitespace-nowrap text-[#050807] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_20px_-8px_rgba(16,185,129,0.55)] transition-all duration-200 hover:bg-emerald-400 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
+                    className="nexus-tactile inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-4 text-[12.5px] font-semibold whitespace-nowrap text-[#050807] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_20px_-8px_rgba(16,185,129,0.55)] hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
                   >
                     <span>Launch Backup</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
