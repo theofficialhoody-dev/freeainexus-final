@@ -81,7 +81,7 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
   };
 
   return (
-    <article className="bento-stagger nexus-glass-card nexus-tactile squircle-card squircle-2xl group flex h-full flex-col p-3.5 text-left motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:p-4">
+    <article className="bento-stagger nexus-machined-slab nexus-tactile squircle-card squircle-2xl group flex h-full flex-col p-3.5 text-left motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:p-4">
       <div className="bento-scroll-focus flex h-full flex-col justify-between gap-3 sm:gap-3.5">
         <AppLink
           href={`/tool/${slug}`}

@@ -105,7 +105,7 @@ export function SupportButton({ placement = 'header' }: SupportButtonProps) {
             role="dialog"
             aria-modal="false"
             aria-labelledby={titleId}
-            className={`nexus-glass-card support-popover-enter fixed inset-x-4 bottom-4 z-50 rounded-2xl p-5 text-left sm:absolute sm:inset-x-auto sm:right-0 sm:w-[21.5rem] ${desktopAnchorClass}`}
+            className={`nexus-liquid-nav support-popover-enter fixed inset-x-4 bottom-4 z-50 rounded-2xl p-5 text-left sm:absolute sm:inset-x-auto sm:right-0 sm:w-[21.5rem] ${desktopAnchorClass}`}
           >
             {/* Header row */}
             <div className="flex items-center justify-between gap-3">

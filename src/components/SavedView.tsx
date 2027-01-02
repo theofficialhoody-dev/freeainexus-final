@@ -66,7 +66,7 @@ export function SavedView({
       </div>
 
       {loadouts.length === 0 ? (
-        <div className="nexus-glass-card squircle-card squircle-2xl flex flex-col items-center gap-4 px-6 py-14 text-center">
+        <div className="nexus-machined-slab squircle-card squircle-2xl flex flex-col items-center gap-4 px-6 py-14 text-center">
           <span
             aria-hidden="true"
             className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#0B0F0E] text-[#6E7D77]"
@@ -105,7 +105,7 @@ export function SavedView({
             return (
               <li
                 key={item.id}
-                className="nexus-glass-card nexus-tactile squircle-card squircle-2xl p-4 sm:p-5"
+                className="nexus-machined-slab nexus-tactile squircle-card squircle-2xl p-4 sm:p-5"
               >
                 <div className="min-w-0">
                   <h2 className="font-display text-[16px] font-semibold tracking-[-0.015em] text-[#F4F7F5]">

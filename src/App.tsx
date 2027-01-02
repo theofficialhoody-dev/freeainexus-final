@@ -898,7 +898,7 @@ export default function App({ initialPath }: AppProps) {
                 ) : (
                   <div
                     key={`dense-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
-                    className="nexus-glass-card squircle-card squircle-2xl divide-y divide-white/[0.06] overflow-hidden"
+                    className="nexus-machined-slab squircle-card squircle-2xl divide-y divide-white/[0.06] overflow-hidden"
                   >
                     {visibleModels.map((model) => (
                       <DenseToolRow
@@ -928,7 +928,7 @@ export default function App({ initialPath }: AppProps) {
                 </div>
               </>
             ) : (
-              <div className="nexus-glass-card squircle-card squircle-2xl px-6 py-16 text-center">
+              <div className="nexus-machined-slab squircle-card squircle-2xl px-6 py-16 text-center">
                 <p className="text-sm text-[#8FA199]">
                   No tools matched your search or filter.
                 </p>
@@ -954,12 +954,15 @@ export default function App({ initialPath }: AppProps) {
         aria-label="Build a free AI loadout or search verified tools"
         className="mx-auto flex max-w-3xl flex-col gap-3 pt-1 text-center sm:gap-5 sm:pt-4"
       >
-        <h1 className="mx-auto max-w-2xl font-display text-2xl font-bold leading-tight tracking-[-0.03em] text-[#F4F7F5] sm:text-3xl">
-          Build anything for <span className="text-[#10B981]">$0</span>.
+        <h1 className="mx-auto max-w-2xl font-display text-[31px] font-extrabold leading-[1.08] tracking-[-0.035em] text-[#F5F8F6] sm:text-4xl">
+          Build anything for{' '}
+          <span className="bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
+            $0.
+          </span>
         </h1>
 
         <div className="flex flex-col gap-2">
-          {/* Single Unified Glass Command Pill + Focus-Activated Command Palette */}
+          {/* Single Unified Liquid Glass Command Pill + Focus-Activated Command Palette */}
           <form
             onSubmit={handleSearchSubmit}
             className="relative z-30 mx-auto w-full max-w-2xl"
@@ -971,7 +974,7 @@ export default function App({ initialPath }: AppProps) {
                 className="sonar-thin-ring pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[180px] w-[180px] rounded-full border border-emerald-400/65"
               />
             )}
-            <div className="nexus-glass-card flex h-[48px] items-center gap-2 rounded-full pl-3.5 pr-1.5 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:border-emerald-400/50 focus-within:shadow-[0_0_32px_-8px_rgba(16,185,129,0.3)] sm:h-[54px] sm:gap-2.5 sm:pl-4">
+            <div className="nexus-liquid-nav flex h-[48px] items-center gap-2 rounded-full pl-3.5 pr-1.5 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:border-emerald-400/50 focus-within:shadow-[0_0_32px_-8px_rgba(16,185,129,0.3)] sm:h-[54px] sm:gap-2.5 sm:pl-4">
               <Search
                 className="h-4 w-4 shrink-0 text-[#8A9892]"
                 aria-hidden="true"
@@ -1013,7 +1016,7 @@ export default function App({ initialPath }: AppProps) {
                 type="button"
                 onClick={handleShuffleWorkflow}
                 aria-label="Shuffle a $0 AI stack"
-                className="nexus-tactile group/hero inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-500 px-3 text-[12.5px] font-semibold whitespace-nowrap text-[#050A08] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_0_22px_-4px_rgba(16,185,129,0.65)] hover:from-emerald-300 hover:to-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 sm:h-10 sm:gap-2 sm:px-4 sm:text-[13px]"
+                className="nexus-tactile group/hero inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-3 text-[12.5px] font-semibold whitespace-nowrap text-emerald-300 hover:bg-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:h-10 sm:gap-2 sm:px-4 sm:text-[13px]"
               >
                 <span
                   aria-hidden="true"
@@ -1049,7 +1052,7 @@ export default function App({ initialPath }: AppProps) {
               <div
                 role="listbox"
                 aria-label="Quick goal presets"
-                className="nexus-glass-card absolute inset-x-0 top-full z-40 mt-2 rounded-2xl p-2 text-left"
+                className="nexus-liquid-nav absolute inset-x-0 top-full z-40 mt-2 rounded-2xl p-2 text-left"
               >
                 <p className="px-2 pb-1.5 pt-0.5 text-[10.5px] font-medium uppercase tracking-wider text-[#8FA199]">
                   Quick Goals

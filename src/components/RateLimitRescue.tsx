@@ -229,7 +229,7 @@ export function RateLimitRescue({
         </span>
       </div>
 
-      <div className="nexus-glass-card nexus-hero-aura squircle-card squircle-2xl p-4 sm:p-6">
+      <div className="nexus-machined-slab squircle-card squircle-2xl p-4 sm:p-6">
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="text-[11.5px] font-medium uppercase tracking-wider text-[#8FA199]">
             What hit a limit?
@@ -298,7 +298,7 @@ export function RateLimitRescue({
               return (
                 <li
                   key={`${selectedId}-${model.id}`}
-                  className="bento-stagger nexus-glass-card nexus-hero-aura nexus-tactile squircle-card squircle-2xl flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+                  className="bento-stagger nexus-machined-slab nexus-tactile squircle-card squircle-2xl flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <span

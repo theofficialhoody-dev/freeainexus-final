@@ -135,7 +135,7 @@ export function CategoryCommandBar({
           }}
           aria-haspopup="dialog"
           aria-expanded={sheetOpen}
-          className="nexus-glass-card nexus-tactile squircle-card squircle-2xl flex h-11 min-w-0 cursor-pointer items-center justify-between gap-2 px-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+          className="nexus-liquid-nav nexus-tactile squircle-card squircle-2xl flex h-11 min-w-0 cursor-pointer items-center justify-between gap-2 px-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
         >
           <span className="flex min-w-0 items-center gap-2.5">
             <ActiveIcon
@@ -173,7 +173,7 @@ export function CategoryCommandBar({
           className={`nexus-tactile relative inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
             filtersOpen || activeFilterCount > 0
               ? 'liquid-emerald-glass border-emerald-400/45 text-emerald-200'
-              : 'nexus-glass-card text-[#CBD5D0] hover:text-white'
+              : 'nexus-liquid-nav text-[#CBD5D0] hover:text-white'
           }`}
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -189,7 +189,7 @@ export function CategoryCommandBar({
         <div
           role="group"
           aria-label="Directory view mode"
-          className="nexus-glass-card inline-flex h-11 shrink-0 items-center rounded-2xl p-1"
+          className="nexus-liquid-nav inline-flex h-11 shrink-0 items-center rounded-2xl p-1"
         >
           <button
             type="button"
@@ -230,7 +230,7 @@ export function CategoryCommandBar({
 
       {/* Inline Collapsible Glass Filter Drawer (only shown when toggled open) */}
       {filtersOpen && (
-        <div className="nexus-glass-card squircle-card squircle-2xl flex flex-wrap items-center gap-2 p-3">
+        <div className="nexus-liquid-nav squircle-card squircle-2xl flex flex-wrap items-center gap-2 p-3">
           <button
             type="button"
             aria-pressed={noSignupOnly}
@@ -304,7 +304,7 @@ export function CategoryCommandBar({
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
           />
 
-          <div className="nexus-glass-card sheet-spring sheet-lock squircle-sheet squircle-card relative z-10 w-full max-w-lg px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-3 sm:rounded-3xl sm:p-5">
+          <div className="nexus-liquid-nav sheet-spring sheet-lock squircle-sheet squircle-card relative z-10 w-full max-w-lg px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-3 sm:rounded-3xl sm:p-5">
             <div
               className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 sm:hidden"
               aria-hidden="true"
@@ -346,7 +346,7 @@ export function CategoryCommandBar({
                     className={`nexus-tactile squircle-card squircle-2xl flex cursor-pointer flex-col items-start gap-2 border p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
                       isSelected
                         ? 'liquid-emerald-glass border-emerald-400/45 text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                        : 'nexus-glass-card text-[#E5E7EB]'
+                        : 'nexus-machined-slab text-[#E5E7EB]'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-2">

@@ -2,10 +2,14 @@ import {
   ArrowUpRight,
   Bookmark,
   Check,
+  Code2,
   Copy,
+  Image,
+  MessageSquare,
+  Music,
   RefreshCw,
   Share2,
-  X,
+  Sparkles,
 } from 'lucide-react';
 import { RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { RadarModel } from '../types/radar';
@@ -17,6 +21,60 @@ import {
 } from '../utils/loadoutBuilder';
 import { triggerHaptic } from '../utils/motion';
 import { buildPromptLaunchUrl } from '../utils/promptLinks';
+
+function getToolDomain(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+}
+
+function StepFavicon({ model }: { model: RadarModel }) {
+  const [failed, setFailed] = useState(false);
+  const domain = getToolDomain(model.url);
+  const faviconUrl = domain
+    ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`
+    : null;
+
+  useEffect(() => {
+    setFailed(false);
+  }, [model.id]);
+
+  if (faviconUrl && !failed) {
+    return (
+      <img
+        src={faviconUrl}
+        alt=""
+        width={22}
+        height={22}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+        className="h-[18px] w-[18px] rounded-[4px] object-contain"
+      />
+    );
+  }
+
+  switch (model.category) {
+    case 'Coding & Agents':
+      return <Code2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />;
+    case 'Image & Video':
+      return <Image className="h-3.5 w-3.5 text-emerald-200" aria-hidden="true" />;
+    case 'Music & Audio':
+      return <Music className="h-3.5 w-3.5 text-teal-200" aria-hidden="true" />;
+    case 'Chat & Research':
+      return (
+        <MessageSquare className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+      );
+    default:
+      return <Sparkles className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />;
+  }
+}
+
+function stripDebugStackSuffix(prompt: string): string {
+  return prompt.replace(/\s*\(Stack:[^)]+\)\.?$/i, '').trim();
+}
 
 interface LoadoutCardProps {
   loadout: DynamicLoadout;
@@ -36,7 +94,6 @@ export function LoadoutCard({
   cardRef,
   isStackSaved,
   onShuffleAgain,
-  onClose,
   onSwapStep,
   onCopyPrompt,
   onShareLoadout,
@@ -75,14 +132,19 @@ export function LoadoutCard({
     };
   }, []);
 
-  const promptTokens = useMemo(
-    () => parsePromptTokens(loadout.starterPrompt),
+  const cleanStarterPrompt = useMemo(
+    () => stripDebugStackSuffix(loadout.starterPrompt),
     [loadout.starterPrompt]
   );
 
+  const promptTokens = useMemo(
+    () => parsePromptTokens(cleanStarterPrompt),
+    [cleanStarterPrompt]
+  );
+
   const customizedPrompt = useMemo(
-    () => resolveCustomizedPrompt(loadout.starterPrompt, placeholderValues),
-    [loadout.starterPrompt, placeholderValues]
+    () => resolveCustomizedPrompt(cleanStarterPrompt, placeholderValues),
+    [cleanStarterPrompt, placeholderValues]
   );
 
   const handleCopyPrimary = async () => {
@@ -156,7 +218,7 @@ export function LoadoutCard({
       ref={cardRef}
       role="region"
       aria-label={`${loadout.label} AI loadout`}
-      className="loadout-card-enter nexus-glass-card nexus-hero-aura relative mx-auto w-full max-w-2xl rounded-[24px] px-3.5 py-3 text-left will-change-transform sm:px-5 sm:py-4"
+      className="loadout-card-enter nexus-machined-slab relative mx-auto w-full max-w-2xl rounded-[24px] px-3.5 py-3 text-left will-change-transform sm:px-5 sm:py-4"
     >
       {/* Compact Header */}
       <div className="flex items-center justify-between gap-2 pb-1.5">
@@ -178,27 +240,15 @@ export function LoadoutCard({
           </h2>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={onShuffleAgain}
-            aria-label="Shuffle another $0 stack"
-            title="Shuffle Again"
-            className="nexus-tactile inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#9BA8A2] hover:bg-white/[0.08] hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close loadout card"
-            title="Close"
-            className="nexus-tactile inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#9BA8A2] hover:bg-white/[0.08] hover:text-[#F4F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onShuffleAgain}
+          aria-label="Shuffle another $0 stack"
+          className="nexus-tactile optical-pill optical-trim inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 text-[11.5px] font-medium whitespace-nowrap text-[#CBD5D0] hover:bg-white/[0.08] hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+        >
+          <RefreshCw className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span>New Stack</span>
+        </button>
       </div>
 
       {/* Borderless 3-Step Horizontal Rows with Glowing Vertical Emerald Track */}
@@ -221,7 +271,7 @@ export function LoadoutCard({
           return (
             <li
               key={`${loadout.id}-step-${idx}-${step.model.id}`}
-              className="relative flex items-center gap-2.5 py-2 sm:gap-3 sm:py-2.5"
+              className="relative flex items-center gap-2 py-2 sm:gap-2.5 sm:py-2.5"
             >
               {/* Circular step node on the track */}
               <span
@@ -237,6 +287,14 @@ export function LoadoutCard({
                 ) : (
                   paddedStep
                 )}
+              </span>
+
+              {/* Real 22x22 tool favicon with crisp frame & SVG fallback */}
+              <span
+                aria-hidden="true"
+                className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.06] p-0.5"
+              >
+                <StepFavicon model={step.model} />
               </span>
 
               {/* Borderless clickable row (copies micro-prompt & opens tool) */}

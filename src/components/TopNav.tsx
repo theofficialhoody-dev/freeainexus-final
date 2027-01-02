@@ -82,22 +82,22 @@ export function TopNav({
   }, [auditPopoverOpen]);
 
   return (
-    <header className="relative z-40 mx-auto max-w-6xl px-4 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] sm:px-6 sm:py-3">
-      <div className="flex h-8 items-center justify-between gap-3 sm:h-9">
-        {/* Left: Razor-thin Brand Wordmark */}
+    <header className="relative z-40 mx-auto max-w-6xl px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.625rem)] sm:px-6 sm:py-3">
+      <div className="flex h-9 items-center justify-between gap-3">
+        {/* Left: Commanding Brand Wordmark */}
         <AppLink
           href="/"
           aria-label={brandName}
           className="inline-flex shrink-0 items-center gap-2 rounded-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
         >
-          <BrandMark size={26} className="h-[24px] w-[24px] sm:h-7 sm:w-7" />
-          <span className="inline-flex items-baseline font-display text-[17px] leading-none tracking-[-0.045em] lowercase sm:text-[20px]">
+          <BrandMark size={26} className="h-[26px] w-[26px]" />
+          <span className="inline-flex items-baseline font-display text-lg font-bold leading-none tracking-[-0.03em] lowercase sm:text-[20px]">
             <span className="font-bold text-white">freeai</span>
             <span className="font-medium text-[#9CA3AF]">nexus</span>
           </span>
         </AppLink>
 
-        {/* Right: Single Live Audit Telemetry Pill */}
+        {/* Right: Crisp Live Audit Telemetry Pill */}
         <div className="relative shrink-0">
           <button
             type="button"
@@ -105,14 +105,14 @@ export function TopNav({
             aria-haspopup="dialog"
             aria-expanded={auditPopoverOpen}
             aria-controls="audit-telemetry-popover"
-            className="audit-pill-anchor nexus-tactile optical-pill optical-trim inline-flex min-h-[30px] cursor-pointer items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.035] px-2.5 text-[11.5px] font-medium tabular-nums text-[#9FB0A9] backdrop-blur-md hover:border-emerald-400/40 hover:text-[#F4F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:px-3 sm:text-[12px]"
+            className="audit-pill-anchor nexus-liquid-nav nexus-tactile optical-pill optical-trim inline-flex min-h-[30px] cursor-pointer items-center gap-2 rounded-full px-3 text-[11.5px] font-medium tabular-nums text-[#CBD5D0] hover:text-[#F4F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:text-[12px]"
           >
             <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
               <span className="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
             </span>
             <span className="whitespace-nowrap tabular-nums">
-              {verifiedCount} tools verified $0
+              {verifiedCount} verified $0
             </span>
           </button>
 
@@ -124,7 +124,7 @@ export function TopNav({
             data-open={auditPopoverOpen ? 'true' : 'false'}
             role="dialog"
             aria-label="Live zero-paywall audit details"
-            className="audit-telemetry-popover nexus-glass-card sheet-spring sheet-lock squircle-card squircle-2xl p-4 text-left"
+            className="audit-telemetry-popover nexus-liquid-nav sheet-spring sheet-lock squircle-card squircle-2xl p-4 text-left"
           >
             <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
               <div className="flex items-center gap-2">

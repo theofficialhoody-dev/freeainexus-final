@@ -53,7 +53,7 @@ export function BottomAppBar({
   return (
     <nav
       aria-label="App navigation"
-      className="nexus-glass-card sheet-lock fixed bottom-0 inset-x-0 z-50 !border-x-0 !border-b-0 !border-t-white/10 pb-[env(safe-area-inset-bottom)]"
+      className="nexus-liquid-nav sheet-lock fixed bottom-0 inset-x-0 z-50 !border-x-0 !border-b-0 !border-t-white/10 pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto grid h-[58px] max-w-2xl grid-cols-4 items-center px-1.5 sm:h-[60px] sm:px-3">
         {tabs.map((tab) => {
