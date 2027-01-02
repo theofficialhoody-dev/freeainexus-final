@@ -1,8 +1,37 @@
-import { Bookmark, Check, Play, Share2, Trash2 } from 'lucide-react';
+import { Bookmark, Check, Play, Plus, Share2, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SavedLoadout } from '../hooks/useSavedStack';
 import { RadarModel } from '../types/radar';
 import { triggerHaptic } from '../utils/motion';
+
+export type StarterBlueprint = Omit<SavedLoadout, 'id' | 'savedAt'>;
+
+const STARTER_BLUEPRINTS: StarterBlueprint[] = [
+  {
+    label: 'PDF → Cited Podcast',
+    summary:
+      'Turn any dense PDF into a grounded audio brief, polish the mix, and synthesize clean narration.',
+    starterPrompt:
+      'Summarize the attached PDF into a tight 5-minute podcast script with clear source citations, 3 surprising takeaways, and a memorable closing line.',
+    toolIds: ['notebooklm', 'audacity-openvino', 'kokoro-piper-tts'],
+  },
+  {
+    label: 'Zero-Cost Full-Stack App',
+    summary:
+      'Build a responsive web app, attach serverless AI inference, and wire automated workflows.',
+    starterPrompt:
+      'Build a clean habit tracker web app with a calm dark UI, daily streaks, quick add/delete controls, and automatic local saving. Keep the code modular and mobile-ready.',
+    toolIds: ['freebuff', 'cloudflare-workers-ai', 'n8n'],
+  },
+  {
+    label: 'Faceless Short Video',
+    summary:
+      'Research viral hooks, generate crisp visual scenes, and record natural voiceover at $0.',
+    starterPrompt:
+      'Write a punchy 45-second faceless short-form video script about a surprising tech fact. Break it into 5 visual scene prompts with matching voiceover lines.',
+    toolIds: ['perplexity-free', 'kling-ai-free', 'kokoro-piper-tts'],
+  },
+];
 
 interface SavedViewProps {
   loadouts: SavedLoadout[];
@@ -11,6 +40,7 @@ interface SavedViewProps {
   onShare: (toolIds: string[]) => Promise<void>;
   onDelete: (id: string) => void;
   onGoToBuild: () => void;
+  onSaveStarter?: (blueprint: StarterBlueprint) => void;
 }
 
 export function SavedView({
@@ -20,6 +50,7 @@ export function SavedView({
   onShare,
   onDelete,
   onGoToBuild,
+  onSaveStarter,
 }: SavedViewProps) {
   const [sharedId, setSharedId] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -66,33 +97,88 @@ export function SavedView({
       </div>
 
       {loadouts.length === 0 ? (
-        <div className="nexus-machined-slab squircle-card squircle-2xl flex flex-col items-center gap-4 px-6 py-14 text-center">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#0B0F0E] text-[#6E7D77]"
-          >
-            <Bookmark className="h-5 w-5" />
-          </span>
-          <div className="max-w-sm space-y-1.5">
-            <h2 className="font-display text-[17px] font-semibold text-[#F4F7F5]">
-              No saved stacks yet
-            </h2>
-            <p className="pretty-copy text-[13px] leading-relaxed text-[#8FA199]">
-              Tap <span className="font-medium text-[#E5E7EB]">Save Loadout</span>{' '}
-              on any 3-step stack in Build to keep your favorite $0 workflows one
-              tap away.
-            </p>
+        <div className="space-y-4">
+          <div className="nexus-machined-slab squircle-card squircle-2xl flex flex-col items-center gap-4 px-6 py-12 text-center">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.08] bg-[#0B0F0E] text-[#6E7D77]"
+            >
+              <Bookmark className="h-5 w-5" />
+            </span>
+            <div className="max-w-sm space-y-1.5">
+              <h2 className="font-display text-[17px] font-semibold text-[#F4F7F5]">
+                No saved stacks yet
+              </h2>
+              <p className="pretty-copy text-[13px] leading-relaxed text-[#8FA199]">
+                Tap{' '}
+                <span className="font-medium text-[#E5E7EB]">Save Loadout</span>{' '}
+                on any 3-step stack in Build to keep your favorite $0 workflows
+                one tap away.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic();
+                onGoToBuild();
+              }}
+              className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-[#10B981] px-5 text-[13px] font-semibold text-[#050807] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition-all hover:bg-emerald-400 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
+            >
+              Go to Build
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic();
-              onGoToBuild();
-            }}
-            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-[#10B981] px-5 text-[13px] font-semibold text-[#050807] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition-all hover:bg-emerald-400 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
-          >
-            Go to Build
-          </button>
+
+          {onSaveStarter && (
+            <div className="nexus-machined-slab squircle-card squircle-2xl p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="font-display text-[14px] font-semibold tracking-[-0.01em] text-[#F4F7F5]">
+                  Quick-Add Popular $0 Blueprints
+                </h3>
+                <span className="font-mono text-[10.5px] text-emerald-300/90">
+                  1-tap save
+                </span>
+              </div>
+
+              <ul className="space-y-2.5">
+                {STARTER_BLUEPRINTS.map((blueprint) => {
+                  const names = blueprint.toolIds
+                    .map(
+                      (id) => allModels.find((m) => m.id === id)?.name || id
+                    )
+                    .filter(Boolean);
+
+                  return (
+                    <li
+                      key={blueprint.label}
+                      className="flex flex-col gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-display text-[14.5px] font-semibold tracking-[-0.015em] text-[#F4F7F5]">
+                          {blueprint.label}
+                        </p>
+                        <p className="mt-0.5 text-[12px] text-emerald-200/85">
+                          {names.join(' → ')}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic();
+                          onSaveStarter(blueprint);
+                        }}
+                        aria-label={`Quick-add ${blueprint.label} blueprint`}
+                        className="nexus-tactile inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/[0.12] px-3.5 text-[12px] font-semibold whitespace-nowrap text-emerald-200 hover:bg-emerald-500/[0.2] hover:text-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                      >
+                        <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Save Blueprint</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </div>
       ) : (
         <ul className="space-y-3.5">

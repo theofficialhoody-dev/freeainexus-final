@@ -423,14 +423,11 @@ export function LoadoutCard({
             }`}
           >
             {copiedShareLink ? (
-              <>
-                <Check className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
-                <span>✓ Link Copied</span>
-              </>
+              <span>✓ Link Copied</span>
             ) : (
               <>
                 <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Share</span>
+                <span>Copy Stack Link</span>
               </>
             )}
           </button>

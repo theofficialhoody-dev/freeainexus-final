@@ -857,6 +857,7 @@ export default function App({ initialPath }: AppProps) {
                 : `${m.name} saved to My Stack.`
             );
           }}
+          onAddToLoadout={handleAddToolToLoadout}
           onCopyText={handleCopyText}
           onLaunch={handleLaunchTool}
         />
@@ -899,6 +900,10 @@ export default function App({ initialPath }: AppProps) {
           allModels={dataset.models}
           onBackToBuild={() => handleSelectAppTab('build')}
           onLaunchTool={handleLaunchTool}
+          onAddToBuild={(model) => {
+            handleAddToolToLoadout(model);
+            handleSelectAppTab('build');
+          }}
         />
       );
     }
@@ -913,6 +918,12 @@ export default function App({ initialPath }: AppProps) {
           onShare={handleShareLoadout}
           onDelete={handleDeleteSavedLoadout}
           onGoToBuild={() => handleSelectAppTab('build')}
+          onSaveStarter={(blueprint) => {
+            saveLoadout(blueprint);
+            saveMany(blueprint.toolIds);
+            triggerMascotCelebrate();
+            showToast(`Saved "${blueprint.label}" to your stacks.`);
+          }}
         />
       );
     }
@@ -1235,6 +1246,7 @@ export default function App({ initialPath }: AppProps) {
       <Footer
         lastChecked={dataset.lastChecked}
         verifiedCount={dataset.models.length}
+        showAuditPill={!(currentPath === '/' && activeTab === 'build')}
       />
 
       {/* Persistent 4-Tab Bottom App Bar */}

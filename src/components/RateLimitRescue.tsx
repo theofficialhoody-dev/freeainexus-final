@@ -186,6 +186,7 @@ interface RateLimitRescueProps {
   initialBlocked?: BlockedToolId;
   onBackToBuild: () => void;
   onLaunchTool: (model: RadarModel) => void;
+  onAddToBuild?: (model: RadarModel) => void;
 }
 
 export function RateLimitRescue({
@@ -193,6 +194,7 @@ export function RateLimitRescue({
   initialBlocked = 'claude',
   onBackToBuild,
   onLaunchTool,
+  onAddToBuild,
 }: RateLimitRescueProps) {
   const [selectedId, setSelectedId] = useState<BlockedToolId>(initialBlocked);
 
@@ -339,19 +341,35 @@ export function RateLimitRescue({
                     </div>
                   </div>
 
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => {
-                      triggerHaptic();
-                      onLaunchTool(model);
-                    }}
-                    className="nexus-tactile inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-4 text-[12.5px] font-semibold whitespace-nowrap text-[#050807] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_20px_-8px_rgba(16,185,129,0.55)] hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200"
-                  >
-                    <span>Launch Backup</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        triggerHaptic();
+                        onLaunchTool(model);
+                      }}
+                      className="nexus-tactile inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-4 text-[12.5px] font-semibold whitespace-nowrap text-[#050807] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_20px_-8px_rgba(16,185,129,0.55)] hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 sm:flex-none"
+                    >
+                      <span>Launch Backup</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+
+                    {onAddToBuild && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic();
+                          onAddToBuild(model);
+                        }}
+                        aria-label={`Add ${model.name} to active Build loadout`}
+                        className="nexus-tactile inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] px-3 text-[12px] font-semibold whitespace-nowrap text-[#D7E0DC] hover:border-emerald-400/45 hover:bg-emerald-500/[0.12] hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                      >
+                        + Build
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             })}
