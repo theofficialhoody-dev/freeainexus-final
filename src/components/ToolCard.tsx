@@ -81,7 +81,7 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
   };
 
   return (
-    <article className="bento-stagger squircle-card squircle-2xl group flex h-full flex-col border border-[rgba(255,255,255,0.08)] border-t border-t-white/15 bg-[#0F1412]/72 p-3.5 text-left shadow-[0_10px_28px_-16px_rgba(0,0,0,0.68)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-emerald-400/35 hover:bg-[#131A17]/86 hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.78),0_0_20px_-12px_rgba(16,185,129,0.28)] active:translate-y-0 active:scale-[0.98] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:p-4">
+    <article className="bento-stagger squircle-card squircle-2xl group flex h-full flex-col border border-white/[0.08] bg-[#111614] p-3.5 text-left shadow-[0_10px_28px_-16px_rgba(0,0,0,0.7)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-emerald-400/35 hover:bg-[#151C19] hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.78),0_0_20px_-12px_rgba(16,185,129,0.28)] active:translate-y-0 active:scale-[0.98] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:p-4">
       <div className="bento-scroll-focus flex h-full flex-col justify-between gap-3 sm:gap-3.5">
         <AppLink
           href={`/tool/${slug}`}

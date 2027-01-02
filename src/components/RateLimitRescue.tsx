@@ -7,7 +7,6 @@ import {
   Music,
   ShieldAlert,
   Sparkles,
-  Zap,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { RadarModel } from '../types/radar';
@@ -209,46 +208,43 @@ export function RateLimitRescue({
 
   return (
     <section
-      aria-label="Hit a rate limit? Instant free backup utility"
-      className="mx-auto max-w-2xl pb-8 pt-2 sm:pt-4"
+      aria-label="Blocked by a paywall or limit? Instant free backup utility"
+      className="mx-auto flex max-w-2xl flex-col gap-6 pt-2"
     >
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic();
-            onBackToBuild();
-          }}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-[#CBD5D0] transition-colors hover:border-emerald-400/40 hover:text-[#F4F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Back to Build</span>
-        </button>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-[25px] font-semibold leading-tight tracking-[-0.028em] text-[#F4F7F5] sm:text-[32px]">
+            Blocked by a Paywall or Limit?
+          </h1>
+          <p className="pretty-copy mt-1 text-[13px] leading-relaxed text-[#8FA199]">
+            Pick what stopped you for the top 3 verified $0 unlimited backups.
+          </p>
+        </div>
 
-        <span className="optical-pill optical-trim inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/12 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
-          <Zap className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span>Live $0 Failover</span>
+        <span
+          aria-hidden="true"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-500/12 text-emerald-300"
+        >
+          <ShieldAlert className="h-5 w-5" />
         </span>
       </div>
 
-      <div className="squircle-card squircle-2xl border border-white/[0.1] border-t-white/15 bg-[#0F1412]/82 p-4 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85),0_18px_48px_-24px_rgba(16,185,129,0.24)] backdrop-blur-2xl sm:p-6">
-        <div className="flex items-start gap-3">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/35 bg-emerald-500/15 text-emerald-300 shadow-[0_0_20px_-8px_rgba(16,185,129,0.6)]"
-          >
-            <ShieldAlert className="h-5 w-5" />
+      <div className="squircle-card squircle-2xl border border-white/[0.08] bg-[#111614] p-4 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] sm:p-6">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <span className="text-[11.5px] font-medium uppercase tracking-wider text-[#8FA199]">
+            What hit a limit?
           </span>
-          <div className="min-w-0">
-            <h1 className="font-display text-[21px] font-semibold leading-tight tracking-[-0.025em] text-[#F4F7F5] sm:text-[26px]">
-              Hit a Rate Limit? Instant Free Backup
-            </h1>
-            <p className="pretty-copy mt-1 text-[13px] leading-relaxed text-[#95A39D]">
-              Pick what blocked you to pull the top 3 verified $0 replacements
-              from our {allModels.length}-tool index—prioritizing No Sign-Up and
-              Unlimited tiers.
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic();
+              onBackToBuild();
+            }}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium text-[#9BA8A2] transition-colors hover:text-[#F4F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+          >
+            <ArrowLeft className="h-3 w-3" aria-hidden="true" />
+            <span>Build</span>
+          </button>
         </div>
 
         {/* 6 Blocked-Tool Selector Chips (3×2 mobile, single row desktop) */}

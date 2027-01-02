@@ -11,13 +11,13 @@
     font-family: var(--font-sans);
     color-scheme: dark;
     overflow-x: hidden;
-    background-color: #090C0B;
+    background-color: #080B0A;
     interpolate-size: allow-keywords;
   }
 
   body {
     overflow-x: hidden;
-    background-color: #090C0B;
+    background-color: #080B0A;
   }
 
   h1, h2, h3, .font-display {

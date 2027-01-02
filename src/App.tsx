@@ -1,22 +1,17 @@
-import {
-  ArrowRight,
-  Check,
-  LayoutGrid,
-  List,
-  Lock,
-  Search,
-  X,
-  Zap,
-} from 'lucide-react';
+import { Check, Search, X } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { AppTabId, BottomAppBar } from './components/BottomAppBar';
 import { GhostMascot } from './components/BrandLogo';
+import {
+  CategoryCommandBar,
+  CategoryFilterId,
+} from './components/CategoryCommandBar';
 import { DenseToolRow } from './components/DenseToolRow';
 import { Footer } from './components/Footer';
 import { LoadoutCard } from './components/LoadoutCard';
 import { RateLimitRescue } from './components/RateLimitRescue';
-import { SavedLoadoutsDrawer } from './components/SavedLoadoutsDrawer';
+import { SavedView } from './components/SavedView';
 import { ToolCard } from './components/ToolCard';
 import { TopNav } from './components/TopNav';
 import { getGuideBySlug } from './data/guides';
@@ -60,23 +55,6 @@ const INTENT_PILLS = [
   'Write Code',
   'Private Chat',
 ] as const;
-
-type CategoryFilterId =
-  | 'all'
-  | 'beginner'
-  | 'write'
-  | 'code'
-  | 'images'
-  | 'audio';
-
-const CATEGORY_FILTERS: { id: CategoryFilterId; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'beginner', label: 'Beginner' },
-  { id: 'write', label: 'Write' },
-  { id: 'code', label: 'Code' },
-  { id: 'images', label: 'Images' },
-  { id: 'audio', label: 'Audio' },
-];
 
 const CATEGORY_AMBIENT_GLOW: Record<CategoryFilterId, string> = {
   all: 'rgba(16,185,129,0.12)',
@@ -188,12 +166,8 @@ export default function App({ initialPath }: AppProps) {
   const [dismissedQueryKey, setDismissedQueryKey] = useState<string | null>(
     null
   );
-  const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'build' | 'rescue' | 'index'>(
-    'build'
-  );
+  const [activeTab, setActiveTab] = useState<AppTabId>('build');
   const [viewMode, setViewMode] = useState<'cards' | 'dense'>('cards');
-  const [isDockStuck, setIsDockStuck] = useState(false);
   const [activeCategory, setActiveCategory] = useState<CategoryFilterId>('all');
   const [noSignupOnly, setNoSignupOnly] = useState(false);
   const [runsLocallyOnly, setRunsLocallyOnly] = useState(false);
@@ -221,8 +195,6 @@ export default function App({ initialPath }: AppProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const loadoutCardRef = useRef<HTMLDivElement>(null);
   const directoryGridRef = useRef<HTMLDivElement>(null);
-  const indexSectionRef = useRef<HTMLElement>(null);
-  const dockRef = useRef<HTMLDivElement>(null);
   const nextInjectSlotRef = useRef<number>(2);
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
@@ -567,7 +539,7 @@ export default function App({ initialPath }: AppProps) {
   };
 
   const handleLoadSavedLoadout = (saved: SavedLoadout) => {
-    setSavedDrawerOpen(false);
+    setActiveTab('build');
     setQuery('');
     setDismissedQueryKey(null);
     setSwapOverrides({});
@@ -578,6 +550,9 @@ export default function App({ initialPath }: AppProps) {
       summary: saved.summary,
       starterPrompt: saved.starterPrompt,
     });
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     triggerSonarPulse();
     triggerMascotCelebrate();
     showToast(`Loaded "${saved.label}".`);
@@ -710,58 +685,12 @@ export default function App({ initialPath }: AppProps) {
   };
 
   const handleSelectAppTab = (tab: AppTabId) => {
-    if (tab === 'saved') {
-      setSavedDrawerOpen(true);
-      return;
-    }
-
-    if (tab === 'rescue') {
-      navigateHomeClient();
-      setActiveTab('rescue');
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      return;
-    }
-
-    if (tab === 'index') {
-      const wasOffHome = currentPath !== '/' || activeTab === 'rescue';
-      navigateHomeClient();
-      setActiveTab('index');
-      window.setTimeout(
-        () => {
-          indexSectionRef.current?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start',
-          });
-        },
-        wasOffHome ? 60 : 0
-      );
-      return;
-    }
-
     navigateHomeClient();
-    setActiveTab('build');
+    setActiveTab(tab);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || currentPath !== '/') {
-      setIsDockStuck(false);
-      return;
-    }
-    const updateStuck = () => {
-      const el = dockRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      setIsDockStuck(rect.top <= 1);
-    };
-    updateStuck();
-    window.addEventListener('scroll', updateStuck, { passive: true });
-    return () => window.removeEventListener('scroll', updateStuck);
-  }, [currentPath]);
 
   const categoryCounts = useMemo(() => {
     const m = dataset.models;
@@ -884,38 +813,149 @@ export default function App({ initialPath }: AppProps) {
       return <ContactPage />;
     }
 
-    // Default Homepage (/) — Intent-First, Calm, Apple-Inspired Utility
+    // Dedicated Rescue Tab View
     if (activeTab === 'rescue') {
       return (
         <RateLimitRescue
           allModels={dataset.models}
-          onBackToBuild={() => {
-            setActiveTab('build');
-            if (typeof window !== 'undefined') {
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-          }}
+          onBackToBuild={() => handleSelectAppTab('build')}
           onLaunchTool={handleLaunchTool}
         />
       );
     }
 
-    return (
-      <>
-        {/* 1. Tightened Zero-Scroll Hero + Unified Command Pill + Rescue Trigger + Loadout Card */}
-        <section
-          aria-label="Build a free AI loadout or search verified tools"
-          className="relative mx-auto max-w-3xl pt-1 pb-6 text-center sm:pt-4 sm:pb-10"
-        >
-          <h1 className="mx-auto max-w-2xl text-balance font-display text-[clamp(1.65rem,4.3vw,3.2rem)] font-semibold leading-[1.06] tracking-[-0.028em] text-[#F4F7F5]">
-            What do you want to build for{' '}
-            <span className="text-[#10B981]">$0</span>?
-          </h1>
+    // Dedicated Saved (X) Tab View
+    if (activeTab === 'saved') {
+      return (
+        <SavedView
+          loadouts={savedLoadouts}
+          allModels={dataset.models}
+          onLoad={handleLoadSavedLoadout}
+          onShare={handleShareLoadout}
+          onDelete={handleDeleteSavedLoadout}
+          onGoToBuild={() => handleSelectAppTab('build')}
+        />
+      );
+    }
 
+    // Dedicated Index (76) Tab View — Category Trigger + 2-Column Category Grid Sheet + Cards/Dense Toggle
+    if (activeTab === 'index') {
+      return (
+        <section
+          aria-label="Free AI tool directory"
+          className="mx-auto flex max-w-6xl flex-col gap-6 pt-2"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.028em] text-[#F4F7F5] sm:text-[32px]">
+                Tool Index
+              </h1>
+              <p className="mt-1 text-[13px] tabular-nums text-[#8FA199]">
+                {filteredModels.length} of {dataset.models.length} verified $0
+                tools shown
+              </p>
+            </div>
+          </div>
+
+          <CategoryCommandBar
+            activeCategory={activeCategory}
+            counts={categoryCounts}
+            noSignupOnly={noSignupOnly}
+            runsLocallyOnly={runsLocallyOnly}
+            viewMode={viewMode}
+            onSelectCategory={handleCategorySelect}
+            onToggleNoSignup={handleToggleNoSignup}
+            onToggleLocal={handleToggleRunsLocally}
+            onChangeViewMode={setViewMode}
+            onResetFilters={resetAllFilters}
+          />
+
+          <div ref={directoryGridRef} className="space-y-6">
+            {visibleModels.length > 0 ? (
+              <>
+                {viewMode === 'cards' ? (
+                  <div
+                    key={`bento-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
+                    className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
+                  >
+                    {visibleModels.map((model) => (
+                      <ToolCard
+                        key={model.id}
+                        model={model}
+                        onLaunch={handleLaunchTool}
+                        onAddToStack={handleAddToolToLoadout}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    key={`dense-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
+                    className="squircle-card squircle-2xl divide-y divide-white/[0.06] overflow-hidden border border-white/[0.08] bg-[#111614] shadow-[0_16px_40px_-16px_rgba(0,0,0,0.75)] backdrop-blur-xl"
+                  >
+                    {visibleModels.map((model) => (
+                      <DenseToolRow
+                        key={model.id}
+                        model={model}
+                        onLaunch={handleLaunchTool}
+                        onAddToStack={handleAddToolToLoadout}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-col items-center gap-2 pt-2">
+                  {remainingCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handleLoadMore}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full border border-white/[0.1] bg-[#111614] px-6 py-2.5 text-sm font-medium tabular-nums text-[#F4F7F5] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.75)] transition-all duration-200 hover:border-emerald-400/45 hover:bg-[#151C19] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                    >
+                      <span>Load More Tools ({remainingCount} remaining)</span>
+                    </button>
+                  ) : (
+                    <p className="text-xs tabular-nums text-[#788881]">
+                      Showing all {filteredModels.length} verified $0 tools
+                    </p>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="squircle-card squircle-2xl border border-white/[0.08] bg-[#111614] px-6 py-16 text-center">
+                <p className="text-sm text-[#8FA199]">
+                  No tools matched your search or filter.
+                </p>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-full border border-[#10B981]/35 bg-[#10B981]/[0.14] px-5 py-2 text-xs font-medium text-[#F4F7F5] transition-colors hover:bg-[#10B981]/[0.22] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70"
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    }
+
+    // Default Build View — Clean, Breathing Obsidian Focus (NO 76-tool dump below)
+    return (
+      <section
+        aria-label="Build a free AI loadout or search verified tools"
+        className="mx-auto flex max-w-3xl flex-col gap-6 pt-3 text-center sm:pt-8"
+      >
+        <h1 className="mx-auto max-w-2xl text-balance font-display text-[clamp(1.75rem,4.5vw,3.35rem)] font-semibold leading-[1.06] tracking-[-0.028em] text-[#F4F7F5]">
+          What do you want to build for{' '}
+          <span className="text-[#10B981]">$0</span>?
+        </h1>
+
+        <div className="flex flex-col gap-4">
           {/* Single Unified Glass Command Pill (Search + Inline Glowing Shuffle Pill) */}
           <form
             onSubmit={handleSearchSubmit}
-            className="relative mx-auto mt-3 max-w-2xl sm:mt-5"
+            className="relative mx-auto w-full max-w-2xl"
           >
             {sonarShockwave && (
               <span
@@ -924,7 +964,7 @@ export default function App({ initialPath }: AppProps) {
                 className="sonar-thin-ring pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[180px] w-[180px] rounded-full border border-emerald-400/65"
               />
             )}
-            <div className="flex h-[52px] items-center gap-2 rounded-full border border-white/[0.1] border-t-white/[0.16] bg-[#0F1412]/80 pl-4 pr-1.5 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.78)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:border-emerald-400/50 focus-within:shadow-[0_0_32px_-8px_rgba(16,185,129,0.3)] sm:h-[56px] sm:gap-2.5 sm:pl-5">
+            <div className="flex h-[54px] items-center gap-2 rounded-full border border-white/[0.08] bg-[#111614] pl-4 pr-1.5 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.8)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:border-emerald-400/50 focus-within:shadow-[0_0_32px_-8px_rgba(16,185,129,0.28)] sm:h-[58px] sm:gap-2.5 sm:pl-5">
               <Search
                 className="h-4 w-4 shrink-0 text-[#8A9892]"
                 aria-hidden="true"
@@ -998,29 +1038,8 @@ export default function App({ initialPath }: AppProps) {
             </div>
           </form>
 
-          {/* Instant Rate-Limit Rescue Trigger Banner */}
-          <div className="mx-auto mt-2.5 max-w-2xl">
-            <button
-              type="button"
-              onClick={() => handleSelectAppTab('rescue')}
-              className="group/rescue inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-emerald-400/22 bg-emerald-500/[0.07] px-3 py-1.5 text-[11.5px] font-medium text-emerald-200/95 transition-all duration-200 hover:border-emerald-400/45 hover:bg-emerald-500/[0.13] hover:text-emerald-100 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:w-auto sm:px-4 sm:text-[12px]"
-            >
-              <Zap className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
-              <span className="truncate">
-                Hit a limit on Claude, ChatGPT, or Midjourney?{' '}
-                <span className="font-semibold text-emerald-300">
-                  $0 backup
-                </span>
-              </span>
-              <ArrowRight
-                className="h-3.5 w-3.5 shrink-0 text-emerald-300 transition-transform duration-200 group-hover/rescue:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-
-          {/* Symmetric 2x2 Goal Pills on Mobile (< 640px), Clean Single Row on Desktop */}
-          <div className="mx-auto mt-2.5 grid max-w-2xl grid-cols-2 gap-1.5 sm:mt-3 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
+          {/* Symmetric 2x2 Quick Goal Chips */}
+          <div className="mx-auto grid w-full max-w-2xl grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center">
             {INTENT_PILLS.map((intent) => {
               const isSelected =
                 query.trim().toLowerCase() === intent.toLowerCase();
@@ -1030,10 +1049,10 @@ export default function App({ initialPath }: AppProps) {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => handleIntentSelect(intent)}
-                  className={`inline-flex min-h-[36px] w-full cursor-pointer items-center justify-center rounded-full border px-3 py-1 text-[12.5px] font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:min-h-[34px] sm:w-auto sm:px-3.5 sm:text-xs ${
+                  className={`inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center rounded-full border px-3 py-1 text-[12.5px] font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:min-h-[34px] sm:w-auto sm:px-3.5 sm:text-xs ${
                     isSelected
-                      ? 'border-[#10B981]/45 bg-[#10B981]/[0.18] text-[#F4F7F5]'
-                      : 'border-white/[0.08] bg-white/[0.03] text-[#9BA8A2] hover:border-white/[0.16] hover:text-[#F4F7F5]'
+                      ? 'liquid-emerald-glass border-emerald-400/45 text-[#F4F7F5]'
+                      : 'border-white/[0.08] bg-[#111614] text-[#9BA8A2] hover:border-white/[0.16] hover:text-[#F4F7F5]'
                   }`}
                 >
                   {intent}
@@ -1041,267 +1060,35 @@ export default function App({ initialPath }: AppProps) {
               );
             })}
           </div>
+        </div>
 
-          {/* Active Loadout Card sits directly beneath (pre-loaded on mount with Today's $0 Loadout) */}
-          {activeLoadout && (
-            <LoadoutCard
-              cardRef={loadoutCardRef}
-              loadout={activeLoadout}
-              isStackSaved={isWorkflowStackSaved}
-              onShuffleAgain={handleShuffleWorkflow}
-              onClose={handleCloseLoadout}
-              onSwapStep={handleSwapLoadoutStep}
-              onCopyPrompt={handleCopyText}
-              onShareLoadout={handleShareLoadout}
-              onToggleSaveStack={handleToggleWorkflowStack}
-              onLaunchTool={handleLaunchTool}
-            />
-          )}
-          <p className="sr-only">Last audited {formattedAuditDate}.</p>
-        </section>
-
-        {/* 2. Scroll-State Adaptive Command Dock + Cards / Dense List 76-Tool Index */}
-        <section
-          ref={indexSectionRef}
-          id="tool-index"
-          aria-label="Free AI tool directory"
-          className="mx-auto max-w-6xl scroll-mt-4 space-y-5"
-        >
-          {/* Scroll-State Adaptive Sticky Command Dock */}
-          <div
-            ref={dockRef}
-            data-stuck={isDockStuck ? 'true' : 'false'}
-            className="command-dock-sticky -mx-4 px-4 pt-1 sm:-mx-6 sm:px-6"
-          >
-            <div className="command-dock-surface squircle-card squircle-2xl px-2.5 sm:px-3">
-              {/* Row 1: Frosted Segmented Category Capsule Track with Tabular Counts */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] md:[mask-image:none]">
-                <nav
-                  aria-label="Filter tools by category"
-                  className="squircle-card squircle-2xl flex shrink-0 items-center gap-1 border border-white/10 bg-white/[0.03] p-1"
-                >
-                  {CATEGORY_FILTERS.map((cat) => {
-                    const isActive = activeCategory === cat.id;
-                    const count = categoryCounts[cat.id];
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => handleCategorySelect(cat.id)}
-                        className={`optical-pill optical-trim inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:px-3.5 sm:text-[13px] ${
-                          isActive
-                            ? 'liquid-emerald-glass border border-emerald-400/35 bg-[#10B981]/[0.18] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_0_18px_-6px_rgba(16,185,129,0.55)]'
-                            : 'border border-transparent text-[#8FA199] hover:bg-white/[0.05] hover:text-[#F4F7F5]'
-                        }`}
-                      >
-                        <span>{cat.label}</span>
-                        <span
-                          className={`font-mono text-[10.5px] tabular-nums ${
-                            isActive ? 'text-emerald-200' : 'text-[#6E7D77]'
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </nav>
-
-                <span className="ml-auto hidden shrink-0 pl-3 pr-1 font-mono text-[11px] tabular-nums text-[#7E8E88] md:inline">
-                  {filteredModels.length}{' '}
-                  {filteredModels.length === 1 ? 'tool' : 'tools'}
-                </span>
-              </div>
-
-              {/* Row 2: Secondary Hardware Toggle Sub-Strip */}
-              <div
-                role="group"
-                aria-label="Quick access filters"
-                className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-2"
-              >
-                <button
-                  type="button"
-                  aria-pressed={noSignupOnly}
-                  onClick={handleToggleNoSignup}
-                  className={`optical-pill optical-trim inline-flex min-h-[32px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-medium whitespace-nowrap transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
-                    noSignupOnly
-                      ? 'border-emerald-400/50 bg-[#10B981]/[0.18] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_0_14px_-6px_rgba(16,185,129,0.55)]'
-                      : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/40 hover:text-[#F4F7F5]'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full transition-all ${
-                      noSignupOnly
-                        ? 'bg-emerald-300 shadow-[0_0_8px_#34D399]'
-                        : 'bg-white/20'
-                    }`}
-                  />
-                  <Zap
-                    className={`h-3 w-3 ${
-                      noSignupOnly ? 'text-emerald-300' : 'text-[#10B981]'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>No Sign-Up</span>
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={runsLocallyOnly}
-                  onClick={handleToggleRunsLocally}
-                  className={`optical-pill optical-trim inline-flex min-h-[32px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-medium whitespace-nowrap transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
-                    runsLocallyOnly
-                      ? 'border-emerald-400/50 bg-[#10B981]/[0.18] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_0_14px_-6px_rgba(16,185,129,0.55)]'
-                      : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/40 hover:text-[#F4F7F5]'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full transition-all ${
-                      runsLocallyOnly
-                        ? 'bg-emerald-300 shadow-[0_0_8px_#34D399]'
-                        : 'bg-white/20'
-                    }`}
-                  />
-                  <Lock
-                    className={`h-3 w-3 ${
-                      runsLocallyOnly ? 'text-emerald-300' : 'text-emerald-400/90'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>Local</span>
-                </button>
-
-                {/* FMHY-Style Cards | Dense List Segmented View Toggle */}
-                <div
-                  role="group"
-                  aria-label="Directory view mode"
-                  className="ml-auto inline-flex shrink-0 items-center rounded-full border border-white/[0.1] bg-white/[0.03] p-0.5"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'cards'}
-                    onClick={() => {
-                      triggerHaptic();
-                      setViewMode('cards');
-                    }}
-                    className={`optical-pill optical-trim inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-medium whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
-                      viewMode === 'cards'
-                        ? 'liquid-emerald-glass text-emerald-100'
-                        : 'text-[#8FA199] hover:text-[#F4F7F5]'
-                    }`}
-                  >
-                    <LayoutGrid className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>Cards</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'dense'}
-                    onClick={() => {
-                      triggerHaptic();
-                      setViewMode('dense');
-                    }}
-                    className={`optical-pill optical-trim inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-medium whitespace-nowrap transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
-                      viewMode === 'dense'
-                        ? 'liquid-emerald-glass text-emerald-100'
-                        : 'text-[#8FA199] hover:text-[#F4F7F5]'
-                    }`}
-                  >
-                    <List className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>Dense List</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 76-Tool Index: Cards Bento Grid OR FMHY-Style High-Density List */}
-          <div ref={directoryGridRef} className="scroll-mt-28 space-y-6">
-            {visibleModels.length > 0 ? (
-              <>
-                {viewMode === 'cards' ? (
-                  <div
-                    key={`bento-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
-                    className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
-                  >
-                    {visibleModels.map((model) => (
-                      <ToolCard
-                        key={model.id}
-                        model={model}
-                        onLaunch={handleLaunchTool}
-                        onAddToStack={handleAddToolToLoadout}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <div
-                    key={`dense-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}`}
-                    className="squircle-card squircle-2xl divide-y divide-white/[0.06] overflow-hidden border border-white/[0.09] bg-[#0D1210]/82 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.75)] backdrop-blur-xl"
-                  >
-                    {visibleModels.map((model) => (
-                      <DenseToolRow
-                        key={model.id}
-                        model={model}
-                        onLaunch={handleLaunchTool}
-                        onAddToStack={handleAddToolToLoadout}
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {/* Clean Load More pill replacing clunky numbered pagination */}
-                <div className="flex flex-col items-center gap-2 pt-2">
-                  {remainingCount > 0 ? (
-                    <button
-                      type="button"
-                      onClick={handleLoadMore}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-[#0F1412]/80 px-6 py-2.5 text-sm font-medium tabular-nums text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_12px_32px_-12px_rgba(0,0,0,0.7)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-emerald-400/45 hover:bg-[#141B18] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-                    >
-                      <span>Load More Tools ({remainingCount} remaining)</span>
-                    </button>
-                  ) : (
-                    <p className="text-xs tabular-nums text-[#788881]">
-                      Showing all {filteredModels.length} verified $0 tools
-                    </p>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="rounded-2xl border border-white/[0.08] bg-[#0F1412]/60 px-6 py-16 text-center backdrop-blur-xl">
-                <p className="text-sm text-[#8FA199]">
-                  No tools matched your search or filter.
-                </p>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-full border border-[#10B981]/35 bg-[#10B981]/[0.14] px-5 py-2 text-xs font-medium text-[#F4F7F5] transition-colors hover:bg-[#10B981]/[0.22] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70"
-                  >
-                    Clear filters
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
-      </>
+        {/* Single 3-Step Loadout Card */}
+        {activeLoadout && (
+          <LoadoutCard
+            cardRef={loadoutCardRef}
+            loadout={activeLoadout}
+            isStackSaved={isWorkflowStackSaved}
+            onShuffleAgain={handleShuffleWorkflow}
+            onClose={handleCloseLoadout}
+            onSwapStep={handleSwapLoadoutStep}
+            onCopyPrompt={handleCopyText}
+            onShareLoadout={handleShareLoadout}
+            onToggleSaveStack={handleToggleWorkflowStack}
+            onLaunchTool={handleLaunchTool}
+          />
+        )}
+        <p className="sr-only">Last audited {formattedAuditDate}.</p>
+      </section>
     );
   };
 
-  const bottomBarActiveTab: AppTabId = savedDrawerOpen
-    ? 'saved'
-    : currentPath === '/'
-      ? activeTab
-      : isToolRoute
-        ? 'index'
-        : 'build';
+  const bottomBarActiveTab: AppTabId =
+    currentPath === '/' ? activeTab : isToolRoute ? 'index' : 'build';
 
   return (
     <div
       id="top"
-      className="relative min-h-screen bg-[#090C0B] pb-32 text-[#F4F7F5]"
+      className="relative flex min-h-screen flex-col bg-[#080B0A] pb-32 text-[#F4F7F5]"
     >
       {/* Full-bleed unclipped ambient radial glow + subtle centered orbital radar */}
       <AmbientRadarField
@@ -1325,7 +1112,7 @@ export default function App({ initialPath }: AppProps) {
         formattedAuditDate={formattedAuditDate}
       />
 
-      <main className="relative z-10 px-4 pb-8 pt-2 sm:px-6 sm:pt-5">
+      <main className="relative z-10 flex-1 px-4 pb-8 pt-4 sm:px-6 sm:pt-6">
         {renderPage()}
       </main>
 
@@ -1341,16 +1128,6 @@ export default function App({ initialPath }: AppProps) {
         verifiedCount={dataset.models.length}
         savedCount={savedLoadoutsCount}
         onSelectTab={handleSelectAppTab}
-      />
-
-      {/* Saved Loadouts Slide-Over Drawer */}
-      <SavedLoadoutsDrawer
-        open={savedDrawerOpen}
-        loadouts={savedLoadouts}
-        allModels={dataset.models}
-        onClose={() => setSavedDrawerOpen(false)}
-        onLoad={handleLoadSavedLoadout}
-        onDelete={handleDeleteSavedLoadout}
       />
 
       {/* Minimal Toast Notification positioned cleanly above Bottom App Bar */}
