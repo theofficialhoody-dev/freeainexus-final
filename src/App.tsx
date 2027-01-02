@@ -1,18 +1,14 @@
-import { ArrowUpRight, Bookmark, Check, Copy, Lock, Search, Star, X, Zap } from 'lucide-react';
+import { Check, Lock, Search, Star, X, Zap } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { GhostMascot } from './components/BrandLogo';
 import { Footer } from './components/Footer';
 import { LiveTelemetryBar } from './components/LiveTelemetryBar';
+import { LoadoutCard } from './components/LoadoutCard';
 import { ToolCard } from './components/ToolCard';
 import { TopNav } from './components/TopNav';
 import { getGuideBySlug } from './data/guides';
-import {
-  HumanGoal,
-  HumanGoalStep,
-  SHUFFLE_WORKFLOWS,
-  shuffleGoals,
-} from './data/humanGoals';
+import { SHUFFLE_WORKFLOWS, shuffleGoals } from './data/humanGoals';
 import rawModelsData from './data/models.json';
 import { useLiveMetrics } from './hooks/useLiveMetrics';
 import { useSavedStack } from './hooks/useSavedStack';
@@ -24,17 +20,15 @@ import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { ToolDetail } from './pages/ToolDetail';
 import { RadarDataset, RadarModel } from './types/radar';
-import { AppLink, normalizePathname } from './utils/navigation';
-import { buildPromptLaunchUrl } from './utils/promptLinks';
-import { buildRadarSummary, isWebReady, routeModels } from './utils/router';
 import {
-  applyDocumentMeta,
-  getRouteMeta,
-  getToolBySlug,
-  getToolSlug,
-} from './utils/seo';
-
-type ShuffleWorkflow = HumanGoal & { steps: HumanGoalStep[] };
+  ShuffleWorkflow,
+  buildLoadoutFromQuery,
+  buildLoadoutFromWorkflow,
+  getNextSwapToolId,
+} from './utils/loadoutBuilder';
+import { normalizePathname } from './utils/navigation';
+import { buildRadarSummary, isWebReady, routeModels } from './utils/router';
+import { applyDocumentMeta, getRouteMeta, getToolBySlug } from './utils/seo';
 
 const dataset = rawModelsData as RadarDataset;
 
@@ -177,7 +171,12 @@ export default function App({ initialPath }: AppProps) {
   const [activeWorkflow, setActiveWorkflow] = useState<ShuffleWorkflow | null>(
     null
   );
-  const [copiedWorkflowPrompt, setCopiedWorkflowPrompt] = useState(false);
+  const [swapOverrides, setSwapOverrides] = useState<Record<number, string>>(
+    {}
+  );
+  const [dismissedQueryKey, setDismissedQueryKey] = useState<string | null>(
+    null
+  );
   const [activeCategory, setActiveCategory] = useState<CategoryFilterId>('all');
   const [noSignupOnly, setNoSignupOnly] = useState(false);
   const [runsLocallyOnly, setRunsLocallyOnly] = useState(false);
@@ -280,7 +279,8 @@ export default function App({ initialPath }: AppProps) {
         }
         if (activeWorkflow || query.trim()) {
           setActiveWorkflow(null);
-          setCopiedWorkflowPrompt(false);
+          setSwapOverrides({});
+          setDismissedQueryKey(null);
           setQuery('');
         }
       }
@@ -301,17 +301,27 @@ export default function App({ initialPath }: AppProps) {
     setShowAllPages(false);
   }, [query, activeCategory, noSignupOnly, runsLocallyOnly, savedOnly]);
 
-  const workflowStepModels = useMemo(() => {
-    if (!activeWorkflow) return [];
-    return activeWorkflow.steps
-      .map((step) => {
-        const model = dataset.models.find((m) => m.id === step.toolId);
-        return model ? { step, model } : null;
-      })
-      .filter((entry): entry is { step: HumanGoalStep; model: RadarModel } =>
-        Boolean(entry)
+  const normalizedQueryKey = query.trim().toLowerCase();
+
+  const activeLoadout = useMemo(() => {
+    if (normalizedQueryKey.length >= 2 && dismissedQueryKey !== normalizedQueryKey) {
+      return buildLoadoutFromQuery(query, dataset.models, swapOverrides);
+    }
+    if (activeWorkflow) {
+      return buildLoadoutFromWorkflow(
+        activeWorkflow,
+        dataset.models,
+        swapOverrides
       );
-  }, [activeWorkflow]);
+    }
+    return null;
+  }, [
+    normalizedQueryKey,
+    dismissedQueryKey,
+    query,
+    activeWorkflow,
+    swapOverrides,
+  ]);
 
   const searchRanked = useMemo(() => {
     return routeModels(dataset.models, query);
@@ -403,28 +413,17 @@ export default function App({ initialPath }: AppProps) {
   );
 
   const beaconRadarIds = useMemo(
-    () => new Set(workflowStepModels.map(({ model }) => model.id)),
-    [workflowStepModels]
+    () => new Set((activeLoadout?.steps || []).map((step) => step.model.id)),
+    [activeLoadout]
   );
 
   const ambientGlow = savedOnly
     ? 'rgba(250,204,21,0.10)'
     : CATEGORY_AMBIENT_GLOW[activeCategory];
 
-  const workflowPromptLaunch = useMemo(() => {
-    if (!activeWorkflow) return null;
-    for (const { model } of workflowStepModels) {
-      const link = buildPromptLaunchUrl(model, activeWorkflow.starterPrompt);
-      if (link.prefilled) {
-        return { model, url: link.url };
-      }
-    }
-    return null;
-  }, [activeWorkflow, workflowStepModels]);
-
   const isWorkflowStackSaved =
-    workflowStepModels.length > 0 &&
-    workflowStepModels.every(({ model }) => isSaved(model.id));
+    Boolean(activeLoadout && activeLoadout.steps.length > 0) &&
+    activeLoadout!.steps.every((step) => isSaved(step.model.id));
 
   const totalPages = Math.max(
     1,
@@ -448,7 +447,8 @@ export default function App({ initialPath }: AppProps) {
 
   const resetAllFilters = () => {
     setActiveWorkflow(null);
-    setCopiedWorkflowPrompt(false);
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
     setQuery('');
     setActiveCategory('all');
     setNoSignupOnly(false);
@@ -458,45 +458,54 @@ export default function App({ initialPath }: AppProps) {
 
   const handleClearSearch = () => {
     setQuery('');
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
     inputRef.current?.focus();
   };
 
-  const handleCloseWorkflow = () => {
+  const handleCloseLoadout = () => {
+    if (normalizedQueryKey.length >= 2) {
+      setDismissedQueryKey(normalizedQueryKey);
+    }
     setActiveWorkflow(null);
-    setCopiedWorkflowPrompt(false);
+    setSwapOverrides({});
   };
 
   const handleCategorySelect = (catId: CategoryFilterId) => {
     setQuery('');
     setActiveWorkflow(null);
-    setCopiedWorkflowPrompt(false);
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
     setActiveCategory(catId);
   };
 
   const handleToggleNoSignup = () => {
     setQuery('');
     setActiveWorkflow(null);
-    setCopiedWorkflowPrompt(false);
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
     setNoSignupOnly((prev) => !prev);
   };
 
   const handleToggleRunsLocally = () => {
     setQuery('');
     setActiveWorkflow(null);
-    setCopiedWorkflowPrompt(false);
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
     setRunsLocallyOnly((prev) => !prev);
   };
 
   const handleToggleSavedOnly = () => {
     setQuery('');
     setActiveWorkflow(null);
-    setCopiedWorkflowPrompt(false);
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
     setSavedOnly((prev) => !prev);
   };
 
   const handleToggleWorkflowStack = () => {
-    if (!workflowStepModels.length) return;
-    const ids = workflowStepModels.map(({ model }) => model.id);
+    if (!activeLoadout || !activeLoadout.steps.length) return;
+    const ids = activeLoadout.steps.map((step) => step.model.id);
     if (isWorkflowStackSaved) {
       ids.forEach((id) => {
         if (savedIds.includes(id)) toggleSaved(id);
@@ -506,6 +515,27 @@ export default function App({ initialPath }: AppProps) {
       saveMany(ids);
       triggerMascotCelebrate();
       showToast(`Saved ${ids.length} tools to My Stack.`);
+    }
+  };
+
+  const handleSwapLoadoutStep = (stepIndex: number) => {
+    if (!activeLoadout) return;
+    const currentStep = activeLoadout.steps[stepIndex];
+    if (!currentStep) return;
+    const otherIds = new Set(
+      activeLoadout.steps
+        .filter((_, idx) => idx !== stepIndex)
+        .map((step) => step.model.id)
+    );
+    const nextId = getNextSwapToolId(
+      currentStep.model,
+      dataset.models,
+      otherIds
+    );
+    const nextModel = dataset.models.find((m) => m.id === nextId);
+    setSwapOverrides((prev) => ({ ...prev, [stepIndex]: nextId }));
+    if (nextModel && nextModel.id !== currentStep.model.id) {
+      showToast(`Swapped Step ${stepIndex + 1} to ${nextModel.name}.`);
     }
   };
 
@@ -536,25 +566,20 @@ export default function App({ initialPath }: AppProps) {
       workflowIdxRef.current = altIdx;
     }
 
-    setCopiedWorkflowPrompt(false);
+    // Never keep an old search query overriding the freshly shuffled stack
+    setQuery('');
+    setDismissedQueryKey(null);
+    setSwapOverrides({});
     setActiveWorkflow(next);
     triggerSonarPulse();
     triggerSonarShockwave();
     triggerMascotCelebrate();
   };
 
-  const handleCopyWorkflowPrompt = async () => {
-    if (!activeWorkflow) return;
-    await copyToClipboard(activeWorkflow.starterPrompt);
-    setCopiedWorkflowPrompt(true);
-    triggerMascotCelebrate();
-    showToast(`Starter prompt copied for "${activeWorkflow.label}".`);
-    window.setTimeout(() => setCopiedWorkflowPrompt(false), 1800);
-  };
-
   const handleIntentSelect = (intent: string) => {
     setActiveWorkflow(null);
-    setCopiedWorkflowPrompt(false);
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
     if (query.trim().toLowerCase() === intent.toLowerCase()) {
       setQuery('');
       return;
@@ -569,13 +594,9 @@ export default function App({ initialPath }: AppProps) {
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
+    setActiveWorkflow(null);
+    setDismissedQueryKey(null);
     triggerSonarPulse();
-    window.requestAnimationFrame(() => {
-      directoryGridRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    });
   };
 
   const handlePageChange = (page: number) => {
@@ -691,279 +712,171 @@ export default function App({ initialPath }: AppProps) {
     // Default Homepage (/) — Intent-First, Calm, Apple-Inspired Utility
     return (
       <>
-        {/* 1. Hero Stage: Diffused Emerald Spotlight + Shuffle Centerpiece + Visual Loadout Card + Clean Search */}
+        {/* 1. Unified Command Stage: Telemetry Pill + Headline + Merged Search/Shuffle + Live Loadout Card */}
         <section
-          aria-label="Build a free AI stack or search verified tools"
-          className="relative mx-auto max-w-4xl pt-6 pb-10 text-center sm:pt-12 sm:pb-14"
+          aria-label="Build a free AI loadout or search verified tools"
+          className="relative mx-auto max-w-4xl pt-4 pb-10 text-center sm:pt-10 sm:pb-14"
         >
-          {/* Diffused radial emerald spotlight behind the hero stage */}
+          {/* Soft diffused radial emerald spotlight behind the hero stage */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-12 -top-16 bottom-0 -z-10 bg-[radial-gradient(ellipse_62%_58%_at_50%_24%,rgba(16,185,129,0.22)_0%,rgba(16,185,129,0.08)_38%,rgba(8,10,14,0)_74%)]"
+            className="pointer-events-none absolute -inset-x-12 -top-16 bottom-0 -z-10 bg-[radial-gradient(ellipse_60%_54%_at_50%_20%,rgba(16,185,129,0.20)_0%,rgba(16,185,129,0.07)_38%,rgba(10,13,12,0)_72%)]"
           />
 
-          <h1 className="mx-auto max-w-3xl text-balance font-display text-[clamp(2.1rem,4.6vw,3.75rem)] font-semibold leading-[1.06] tracking-[-0.032em] text-white">
+          {/* Refined ambient telemetry pill */}
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#0B0F0E]/75 px-3.5 py-1.5 text-[12px] font-medium tabular-nums text-[#CBD5E1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl sm:text-[12.5px]">
+            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+              <span className="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
+            </span>
+            <span className="whitespace-nowrap">
+              {dataset.models.length} tools verified $0
+            </span>
+            <span aria-hidden="true" className="text-white/25">
+              •
+            </span>
+            <span className="whitespace-nowrap text-[#9CA3AF]">
+              Audited every 6h
+            </span>
+          </div>
+
+          <h1 className="mx-auto max-w-3xl text-balance font-display text-[clamp(2rem,4.6vw,3.65rem)] font-semibold leading-[1.06] tracking-[-0.032em] text-white">
             What do you want to do for{' '}
             <span className="text-[#10B981]">$0</span>?
           </h1>
 
-          <p className="mx-auto mt-4 max-w-xl text-sm text-[#9CA3AF] tabular-nums sm:text-[15px]">
-            {dataset.models.length} tools audited for $0 access · Zero paywalls ·{' '}
-            {formattedAuditDate}
-          </p>
-
-          {/* Dedicated Hero Centerpiece CTA: Shuffle a $0 AI Stack */}
-          <div className="relative mt-8 flex justify-center">
+          {/* Single Unified Command Stage (Search + Shuffle merged together) */}
+          <div className="relative mx-auto mt-7 max-w-3xl rounded-3xl border border-white/[0.08] bg-[#0B0F0E]/72 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_26px_70px_-20px_rgba(0,0,0,0.78)] backdrop-blur-xl sm:p-4">
             {sonarShockwave && (
               <span
-                key={`hero-sonar-${shockwaveNonce}`}
+                key={`stage-sonar-${shockwaveNonce}`}
                 aria-hidden="true"
-                className="sonar-thin-ring pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[180px] w-[180px] rounded-full border border-emerald-400/70"
+                className="sonar-thin-ring pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[200px] w-[200px] rounded-full border border-emerald-400/65"
               />
             )}
-            <button
-              type="button"
-              onClick={handleShuffleWorkflow}
-              className="group/hero inline-flex min-h-[52px] cursor-pointer items-center gap-3 rounded-2xl border border-emerald-400/40 bg-gradient-to-b from-emerald-500/24 to-emerald-600/14 px-6 py-3 text-[15px] font-semibold tracking-[-0.01em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.26),0_14px_40px_-10px_rgba(16,185,129,0.42)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-emerald-300/60 hover:from-emerald-500/32 hover:to-emerald-600/22 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.34),0_20px_48px_-10px_rgba(16,185,129,0.52)] active:translate-y-0 active:scale-[0.97] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:px-7 sm:text-base"
-            >
-              <span
-                aria-hidden="true"
-                className="relative flex h-6 w-6 shrink-0 items-center justify-center"
-              >
-                {mascotCelebrating && (
-                  <span
-                    key={`mascot-pulse-${mascotNonce}`}
-                    className="ghost-ripple-emit pointer-events-none absolute inset-0 rounded-full border border-emerald-300/80"
-                  />
-                )}
-                <GhostMascot
-                  key={
-                    mascotCelebrating ? `mascot-${mascotNonce}` : 'mascot-idle'
-                  }
-                  size={24}
-                  idle={!mascotCelebrating}
-                  lookX={isSearchFocused || query.length > 0 ? 1.5 : 0}
-                  lookY={0}
-                  className={
-                    mascotCelebrating
-                      ? 'ghost-bar-celebrate'
-                      : 'drop-shadow-[0_0_8px_rgba(16,185,129,0.4)] transition-transform duration-150 group-hover/hero:scale-110'
-                  }
-                />
-              </span>
-              <span className="whitespace-nowrap">Shuffle a $0 AI Stack</span>
-            </button>
-          </div>
 
-          {/* Visual 3-Step Loadout Card (when a stack is shuffled) */}
-          {activeWorkflow && (
-            <div
-              role="region"
-              aria-label={`${activeWorkflow.label} tool loadout`}
-              className="relative mx-auto mt-8 max-w-3xl rounded-3xl border border-white/[0.12] bg-[#0B0F14]/75 p-6 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_28px_72px_-16px_rgba(0,0,0,0.72),0_0_52px_-18px_rgba(16,185,129,0.2)] backdrop-blur-md sm:p-7"
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
             >
-              {/* Minimal top-right Close icon */}
+              {/* Goal input */}
+              <div className="flex h-[52px] min-w-0 flex-1 items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#070A09]/80 px-4 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:border-emerald-400/50 focus-within:shadow-[0_0_28px_-6px_rgba(16,185,129,0.25)]">
+                <Search
+                  className="h-4 w-4 shrink-0 text-[#9CA3AF]"
+                  aria-hidden="true"
+                />
+                <label htmlFor="intent-search-input" className="sr-only">
+                  Describe any goal to build a free AI loadout
+                </label>
+                <input
+                  ref={inputRef}
+                  id="intent-search-input"
+                  type="text"
+                  value={query}
+                  onFocus={() => setIsSearchFocused(true)}
+                  onBlur={() => setIsSearchFocused(false)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setActiveWorkflow(null);
+                    setSwapOverrides({});
+                    setDismissedQueryKey(null);
+                    setQuery(nextVal);
+                  }}
+                  placeholder="Describe any goal or tap Shuffle..."
+                  className="w-full min-w-0 bg-transparent text-[15px] text-white placeholder:text-[#9CA3AF]/70 focus:outline-none"
+                />
+
+                {query.trim() ? (
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    aria-label="Clear search"
+                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#9CA3AF] transition-colors duration-200 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <kbd className="hidden shrink-0 rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-[#9CA3AF]/70 sm:inline-block">
+                    /
+                  </kbd>
+                )}
+              </div>
+
+              {/* Unified Hero Shuffle Trigger */}
               <button
                 type="button"
-                onClick={handleCloseWorkflow}
-                aria-label="Close stack loadout"
-                className="absolute right-4 top-4 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[#9CA3AF] transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                onClick={handleShuffleWorkflow}
+                className="group/hero inline-flex h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-2xl border border-emerald-400/40 bg-gradient-to-b from-emerald-500/24 to-emerald-600/14 px-5 text-[14.5px] font-semibold tracking-[-0.01em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_12px_32px_-10px_rgba(16,185,129,0.4)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-emerald-300/60 hover:from-emerald-500/32 hover:to-emerald-600/22 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <span
+                  aria-hidden="true"
+                  className="relative flex h-5 w-5 shrink-0 items-center justify-center"
+                >
+                  {mascotCelebrating && (
+                    <span
+                      key={`mascot-pulse-${mascotNonce}`}
+                      className="ghost-ripple-emit pointer-events-none absolute inset-0 rounded-full border border-emerald-300/80"
+                    />
+                  )}
+                  <GhostMascot
+                    key={
+                      mascotCelebrating ? `mascot-${mascotNonce}` : 'mascot-idle'
+                    }
+                    size={20}
+                    idle={!mascotCelebrating}
+                    lookX={isSearchFocused || query.length > 0 ? -2.0 : 0}
+                    lookY={0}
+                    className={
+                      mascotCelebrating
+                        ? 'ghost-bar-celebrate'
+                        : 'drop-shadow-[0_0_6px_rgba(16,185,129,0.4)] transition-transform duration-200 group-hover/hero:scale-110'
+                    }
+                  />
+                </span>
+                <span className="whitespace-nowrap">Shuffle a $0 AI Stack</span>
               </button>
+            </form>
 
-              {/* Loadout header */}
-              <div className="pr-10">
-                <p className="text-xs font-medium text-emerald-300/90">
-                  Generated $0 Stack
-                </p>
-                <h2 className="mt-1 font-display text-xl font-semibold tracking-tight text-white sm:text-2xl">
-                  {activeWorkflow.label}
-                </h2>
-                {activeWorkflow.summary && (
-                  <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#9CA3AF]">
-                    {activeWorkflow.summary}
-                  </p>
-                )}
-              </div>
-
-              {/* 3-step visual workflow pipeline */}
-              <ol className="relative mt-6 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-4">
-                {workflowStepModels.map(({ step, model }, idx) => {
-                  const isLast = idx === workflowStepModels.length - 1;
+            {/* Quick intent starters (when no loadout card is open) */}
+            {!activeLoadout && (
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 pt-1">
+                {INTENT_PILLS.map((intent) => {
+                  const isSelected =
+                    query.trim().toLowerCase() === intent.toLowerCase();
                   return (
-                    <li
-                      key={`${activeWorkflow.id}-${model.id}`}
-                      className="relative flex items-start gap-3.5 md:flex-col md:gap-3"
+                    <button
+                      key={intent}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => handleIntentSelect(intent)}
+                      className={`min-h-[34px] cursor-pointer rounded-full border px-3.5 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
+                        isSelected
+                          ? 'border-[#10B981]/40 bg-[#10B981]/[0.16] text-white'
+                          : 'border-white/[0.08] bg-white/[0.025] text-[#9CA3AF] hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white'
+                      }`}
                     >
-                      {/* Connector line: vertical on mobile, horizontal on desktop */}
-                      {!isLast && (
-                        <>
-                          <span
-                            aria-hidden="true"
-                            className="absolute left-[13px] top-8 bottom-[-18px] w-px bg-gradient-to-b from-emerald-400/55 via-emerald-400/25 to-emerald-400/10 md:hidden"
-                          />
-                          <span
-                            aria-hidden="true"
-                            className="hidden h-px bg-gradient-to-r from-emerald-400/55 via-emerald-400/30 to-emerald-400/10 md:absolute md:left-9 md:right-[-12px] md:top-[13px] md:block"
-                          />
-                        </>
-                      )}
-
-                      {/* Numbered circular emerald badge */}
-                      <span
-                        aria-hidden="true"
-                        className="relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-400/50 bg-emerald-500/15 font-mono text-xs font-semibold tabular-nums text-emerald-300 shadow-[0_0_14px_rgba(16,185,129,0.28)]"
-                      >
-                        {idx + 1}
-                      </span>
-
-                      <AppLink
-                        href={`/tool/${getToolSlug(model)}`}
-                        className="group/step min-w-0 flex-1 rounded-xl -mx-1.5 -my-1 px-1.5 py-1 transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] md:mx-0 md:my-0 md:w-full"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate font-display text-[15px] font-semibold text-white transition-colors group-hover/step:text-emerald-200">
-                            {model.name}
-                          </span>
-                          <ArrowUpRight
-                            className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]/70 transition-all group-hover/step:translate-x-0.5 group-hover/step:-translate-y-0.5 group-hover/step:text-emerald-300"
-                            aria-hidden="true"
-                          />
-                        </div>
-                        <p className="mt-0.5 text-xs leading-relaxed text-[#9CA3AF]">
-                          {step.role}
-                        </p>
-                      </AppLink>
-                    </li>
+                      {intent}
+                    </button>
                   );
                 })}
-              </ol>
-
-              {/* Clear action hierarchy: primary emerald button + secondary outline */}
-              <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-5">
-                <button
-                  type="button"
-                  onClick={handleCopyWorkflowPrompt}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#10B981] px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-[#05080B] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_10px_28px_-8px_rgba(16,185,129,0.55)] transition-all duration-150 hover:bg-emerald-400 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0F14]"
-                >
-                  {copiedWorkflowPrompt ? (
-                    <>
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                      <span>Copied Starter Prompt</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4" aria-hidden="true" />
-                      <span>Copy Starter Prompt</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={isWorkflowStackSaved}
-                  onClick={handleToggleWorkflowStack}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
-                    isWorkflowStackSaved
-                      ? 'border-amber-400/40 bg-amber-400/12 text-amber-200 hover:bg-amber-400/20'
-                      : 'border-white/15 bg-transparent text-[#E5E7EB] hover:border-white/25 hover:bg-white/[0.05] hover:text-white'
-                  }`}
-                >
-                  <Bookmark
-                    className={`h-4 w-4 ${isWorkflowStackSaved ? 'fill-amber-300 text-amber-300' : ''}`}
-                    aria-hidden="true"
-                  />
-                  <span>{isWorkflowStackSaved ? 'Saved' : 'Save Stack'}</span>
-                </button>
-
-                {workflowPromptLaunch && (
-                  <a
-                    href={workflowPromptLaunch.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => handleLaunchTool(workflowPromptLaunch.model)}
-                    className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-2 text-xs font-medium whitespace-nowrap text-emerald-300/90 transition-colors hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:ml-auto"
-                  >
-                    <span>Launch with prompt</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                )}
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Clean Spotlight Search Bar placed cleanly below the Shuffle hero stage */}
-          <form
-            onSubmit={handleSearchSubmit}
-            className="mx-auto mt-8 max-w-2xl"
-          >
-            <div className="flex h-14 items-center gap-3 rounded-2xl border border-white/10 bg-[#0D1117]/88 px-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-all duration-300 focus-within:border-emerald-500/50 focus-within:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_0_35px_rgba(16,185,129,0.15)] sm:h-[58px] sm:px-5">
-              <Search
-                className="h-4 w-4 shrink-0 text-zinc-400"
-                aria-hidden="true"
+            {/* Dynamic 3-Step Playable Loadout Card */}
+            {activeLoadout && (
+              <LoadoutCard
+                loadout={activeLoadout}
+                isStackSaved={isWorkflowStackSaved}
+                onShuffleAgain={handleShuffleWorkflow}
+                onClose={handleCloseLoadout}
+                onSwapStep={handleSwapLoadoutStep}
+                onCopyPrompt={handleCopyText}
+                onToggleSaveStack={handleToggleWorkflowStack}
+                onLaunchTool={handleLaunchTool}
               />
-              <label htmlFor="intent-search-input" className="sr-only">
-                Search free AI tools by goal, task, name, or category
-              </label>
-              <input
-                ref={inputRef}
-                id="intent-search-input"
-                type="text"
-                value={query}
-                onFocus={() => setIsSearchFocused(true)}
-                onBlur={() => setIsSearchFocused(false)}
-                onChange={(e) => {
-                  if (activeWorkflow) {
-                    setActiveWorkflow(null);
-                    setCopiedWorkflowPrompt(false);
-                  }
-                  setQuery(e.target.value);
-                }}
-                placeholder="Describe a goal or task..."
-                className="w-full min-w-0 bg-transparent text-[15px] text-white placeholder:text-[#9CA3AF]/65 focus:outline-none sm:text-base"
-              />
-
-              {query.trim() ? (
-                <button
-                  type="button"
-                  onClick={handleClearSearch}
-                  aria-label="Clear search"
-                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              ) : (
-                <kbd className="hidden shrink-0 rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-[#9CA3AF]/70 sm:inline-block">
-                  /
-                </kbd>
-              )}
-            </div>
-          </form>
-
-          {!activeWorkflow && (
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {INTENT_PILLS.map((intent) => {
-                const isSelected =
-                  query.trim().toLowerCase() === intent.toLowerCase();
-                return (
-                  <button
-                    key={intent}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => handleIntentSelect(intent)}
-                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
-                      isSelected
-                        ? 'border-[#10B981]/35 bg-[#10B981]/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                        : 'border-white/[0.08] bg-[#0B0D11]/35 text-[#9CA3AF] backdrop-blur-md hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white'
-                    }`}
-                  >
-                    {intent}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+            )}
+          </div>
+          <p className="sr-only">Last audited {formattedAuditDate}.</p>
         </section>
 
         {/* 2. Unified Control Dock + Precision-Hardware 3-Column Tool Grid */}
@@ -1182,7 +1095,7 @@ export default function App({ initialPath }: AppProps) {
   return (
     <div
       id="top"
-      className="relative min-h-screen overflow-x-clip bg-gradient-to-b from-[#080A0E] to-[#0B0D11] text-white"
+      className="relative min-h-screen overflow-x-clip bg-gradient-to-b from-[#0A0D0C] via-[#0B0E0D] to-[#080A09] text-white"
     >
       {/* Subtle Centered Ambient Radar Field */}
       <AmbientRadarField
@@ -1202,9 +1115,10 @@ export default function App({ initialPath }: AppProps) {
         currentPath={currentPath}
         justShared={justShared}
         onShareStatus={handleShareRadar}
+        verifiedCount={dataset.models.length}
       />
 
-      <main className="relative z-10 px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
+      <main className="relative z-10 px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
         {renderPage()}
       </main>
 

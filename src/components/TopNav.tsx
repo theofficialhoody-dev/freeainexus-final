@@ -9,6 +9,7 @@ interface TopNavProps {
   currentPath: string;
   justShared: boolean;
   onShareStatus: () => void;
+  verifiedCount?: number;
 }
 
 const NAV_LINKS = [
@@ -22,6 +23,7 @@ export function TopNav({
   currentPath,
   justShared,
   onShareStatus,
+  verifiedCount = 76,
 }: TopNavProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const drawerId = useId();
@@ -79,7 +81,7 @@ export function TopNav({
                 key={link.href}
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
                   active
                     ? 'bg-white/[0.08] text-white'
                     : 'text-[#9CA3AF] hover:bg-white/[0.04] hover:text-white'
@@ -122,7 +124,7 @@ export function TopNav({
           aria-controls={drawerId}
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           onClick={() => setMenuOpen((prev) => !prev)}
-          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/[0.1] bg-[#0E1218]/75 text-[#E5E7EB] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl transition-all duration-200 hover:border-white/20 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] md:hidden"
+          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/[0.1] bg-[#0E1218]/75 text-[#E5E7EB] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-white/20 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] md:hidden"
         >
           {menuOpen ? (
             <X className="h-5 w-5" aria-hidden="true" />
@@ -132,19 +134,35 @@ export function TopNav({
         </button>
       </div>
 
-      {/* Mobile slide-down drawer */}
+      {/* Mobile smoked-glass drawer with dedicated top-right × close button */}
       {menuOpen && (
         <>
           <div
             aria-hidden="true"
             onClick={() => setMenuOpen(false)}
-            className="fixed inset-0 z-30 bg-black/55 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm md:hidden"
           />
           <nav
             id={drawerId}
             aria-label="Mobile navigation"
-            className="support-popover-enter fixed inset-x-4 top-[72px] z-50 overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0C1016]/95 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_24px_64px_rgba(0,0,0,0.82)] backdrop-blur-2xl md:hidden"
+            className="support-popover-enter fixed inset-x-4 top-[72px] z-50 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0B0E0D]/95 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl md:hidden"
           >
+            {/* Drawer Header with explicit accessible × close button */}
+            <div className="flex items-center justify-between px-2 pb-2 pt-0.5">
+              <span className="text-xs font-medium text-[#9CA3AF]">Menu</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  triggerRef.current?.focus();
+                }}
+                aria-label="Close menu"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#CBD5E1] transition-colors duration-200 hover:bg-white/[0.08] hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
             <div className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => {
                 const active = isNavActive(link.href);
@@ -154,7 +172,7 @@ export function TopNav({
                     href={link.href}
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setMenuOpen(false)}
-                    className={`flex min-h-[44px] items-center rounded-xl px-4 text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                    className={`flex min-h-[44px] items-center rounded-xl px-4 text-[15px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
                       active
                         ? 'bg-[#10B981]/[0.14] text-white'
                         : 'text-[#CBD5E1] hover:bg-white/[0.05] hover:text-white'
@@ -168,19 +186,19 @@ export function TopNav({
 
             <div className="my-2.5 h-px bg-white/[0.08]" aria-hidden="true" />
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <button
                 type="button"
                 onClick={() => {
                   onShareStatus();
                   setMenuOpen(false);
                 }}
-                className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-4 text-left text-[15px] font-medium text-[#CBD5E1] transition-colors hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-4 text-left text-[15px] font-medium text-[#CBD5E1] transition-colors duration-200 hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
               >
                 {justShared ? (
-                  <Check className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+                  <Check className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
                 ) : (
-                  <Share2 className="h-4 w-4 text-[#9CA3AF]" aria-hidden="true" />
+                  <Share2 className="h-4 w-4 shrink-0 text-[#9CA3AF]" aria-hidden="true" />
                 )}
                 <span>{justShared ? 'Link Copied' : 'Share FreeAI Nexus'}</span>
               </button>
@@ -190,10 +208,20 @@ export function TopNav({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setMenuOpen(false)}
-                className="flex min-h-[44px] w-full items-center gap-3 rounded-xl border border-[#10B981]/30 bg-[#10B981]/[0.12] px-4 text-[15px] font-medium text-emerald-200 transition-colors hover:bg-[#10B981]/[0.2] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                className="flex min-h-[52px] w-full items-start gap-3 rounded-xl border border-[#10B981]/30 bg-[#10B981]/[0.12] px-4 py-3 text-left transition-colors duration-200 hover:bg-[#10B981]/[0.2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
               >
-                <Coffee className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
-                <span>Fuel the Index</span>
+                <Coffee
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-semibold leading-tight text-emerald-100">
+                    Fuel the Index
+                  </span>
+                  <span className="mt-0.5 block text-[11.5px] leading-snug text-emerald-200/75">
+                    Keep all {verifiedCount} tools $0 &amp; ad-free • Support on Ko-fi
+                  </span>
+                </span>
               </a>
             </div>
           </nav>
