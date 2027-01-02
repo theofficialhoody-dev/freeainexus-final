@@ -1097,7 +1097,7 @@
   }
 }
 
-/* Spatial Flight & Stage-Glide Companion Physics */
+/* Smooth Gravity Glide & Radar-Pulse Wake Trail CSS */
 @keyframes helmGentleBreath {
   0%, 100% { transform: translate3d(0, 0px, 0) rotate(-1.5deg); }
   50% { transform: translate3d(0, -4px, 0) rotate(1.5deg); }
@@ -1105,30 +1105,95 @@
 
 @keyframes helmMagneticSwoop {
   0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
-  30% { transform: translate3d(-95px, 60px, 0) scale(1.18) rotate(-14deg); }
-  65% { transform: translate3d(-45px, 145px, 0) scale(1.12) rotate(12deg); }
+  30% { transform: translate3d(-95px, 60px, 0) scale(1.16) rotate(-12deg); }
+  65% { transform: translate3d(-45px, 145px, 0) scale(1.1) rotate(10deg); }
   100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
 }
 
+@keyframes radarWakeRipple {
+  0% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0) scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(1.95);
+  }
+}
+
 .helm-alive-idle {
-  animation: helmGentleBreath 3.2s ease-in-out infinite;
+  animation: helmGentleBreath 3.4s ease-in-out infinite;
   will-change: transform;
 }
 
 .helm-swoop-active {
-  animation: helmMagneticSwoop 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: helmMagneticSwoop 760ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Silk-smooth zero-gravity glide between stages */
 .helm-spatial-glider {
-  transition: top 420ms cubic-bezier(0.22, 1, 0.36, 1),
-              right 420ms cubic-bezier(0.22, 1, 0.36, 1),
-              transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: top 520ms cubic-bezier(0.22, 1, 0.36, 1),
+              right 520ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: top, right, transform;
+}
+
+/* Fading emerald radar/gravity pulse rings left behind during travel */
+.helm-wake-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(52, 211, 153, 0.65);
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, transparent 70%);
+  pointer-events: none;
+  animation: radarWakeRipple 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .helm-alive-idle, .helm-swoop-active, .helm-spatial-glider {
+  .helm-alive-idle, .helm-swoop-active, .helm-spatial-glider, .helm-wake-ring {
     animation: none !important;
     transition: none !important;
   }
 }
+
+/* Gravity-Smoke Particle & Zero-G Float Physics */
+@keyframes helmZeroGFloat {
+  0%, 100% { transform: translate3d(0, 0px, 0) rotate(-2deg); }
+  50% { transform: translate3d(0, -5px, 0) rotate(2deg); }
+}
+
+@keyframes gravitySmokeDissipate {
+  0% {
+    opacity: 0.65;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    filter: blur(1px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.18);
+    filter: blur(5px);
+  }
+}
+
+.helm-zero-g {
+  animation: helmZeroGFloat 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.helm-smoke-particle {
+  position: fixed;
+  pointer-events: none;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.75) 0%, rgba(16, 185, 129, 0.25) 55%, transparent 100%);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+  z-index: 39;
+  animation: gravitySmokeDissipate 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .helm-zero-g, .helm-smoke-particle {
+    animation: none !important;
+  }
+}
+
 

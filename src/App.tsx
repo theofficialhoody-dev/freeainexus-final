@@ -9,6 +9,7 @@ import {
 } from './components/CategoryCommandBar';
 import { DenseToolRow } from './components/DenseToolRow';
 import { Footer } from './components/Footer';
+import { HelmCompanion, HelmGuideStage } from './components/HelmCompanion';
 import { LoadoutCard } from './components/LoadoutCard';
 import { RateLimitRescue } from './components/RateLimitRescue';
 import { SavedView } from './components/SavedView';
@@ -197,6 +198,8 @@ export default function App({ initialPath }: AppProps) {
   const [forgeNonce, setForgeNonce] = useState(0);
   const [consecutiveSwaps, setConsecutiveSwaps] = useState(0);
   const [helmSheetOpen, setHelmSheetOpen] = useState(false);
+  const [guideStage, setGuideStage] = useState<HelmGuideStage>('prompt');
+  const [helmSwoopNonce, setHelmSwoopNonce] = useState(0);
   const [toastText, setToastText] = useState<string | null>(null);
 
   const { trackLaunch } = useLiveMetrics();
@@ -736,6 +739,8 @@ export default function App({ initialPath }: AppProps) {
       starterPrompt: loadout.starterPrompt,
     });
     setForgeNonce((prev) => prev + 1);
+    setGuideStage('prompt');
+    setHelmSwoopNonce((prev) => prev + 1);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -841,6 +846,8 @@ export default function App({ initialPath }: AppProps) {
       setActiveWorkflow(next);
     });
     setForgeNonce((prev) => prev + 1);
+    setGuideStage('prompt');
+    setHelmSwoopNonce((prev) => prev + 1);
     triggerSonarPulse();
     triggerSonarShockwave();
     triggerHelmMood(
@@ -1343,9 +1350,8 @@ export default function App({ initialPath }: AppProps) {
             forgeNonce={forgeNonce}
             showNoSignupPrompt={consecutiveSwaps >= 2 && !noSignupOnly}
             onFilterNoSignup={handleFilterNoSignupFromLoadout}
-            onOpenHelm={() => {
-              triggerHaptic();
-              setHelmSheetOpen(true);
+            onGuideStageChange={(nextStage) => {
+              setGuideStage((curr) => (curr === 'quiet' ? 'quiet' : nextStage));
             }}
             onShuffleAgain={handleShuffleWorkflow}
             onClose={handleCloseLoadout}
@@ -1439,6 +1445,21 @@ export default function App({ initialPath }: AppProps) {
         onCopyPrompt={handleCopyText}
         onLaunchTool={handleLaunchTool}
       />
+
+      {/* Single Viewport-Space Touch-Draggable Flying Robot Buddy */}
+      {!helmSheetOpen && (
+        <HelmCompanion
+          stage={guideStage}
+          isBuildView={currentPath === '/' && activeTab === 'build' && Boolean(activeLoadout)}
+          swoopNonce={helmSwoopNonce}
+          celebrating={helmMood === 'happy'}
+          onDismiss={() => setGuideStage('quiet')}
+          onAskHelm={() => {
+            triggerHaptic();
+            setHelmSheetOpen(true);
+          }}
+        />
+      )}
     </div>
   );
 }

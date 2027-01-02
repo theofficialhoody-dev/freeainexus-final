@@ -17,6 +17,7 @@ import { getFrictionlessBadge } from '../utils/router';
 import { getToolSlug } from '../utils/seo';
 import {
   buildFlagPaywallHref,
+  getLimitNote,
   getTrustMicroLine,
   isNewTool,
 } from '../utils/toolTrust';
@@ -90,7 +91,13 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
   };
 
   return (
-    <article className="bento-stagger nexus-machined-slab nexus-tactile squircle-card squircle-2xl group flex h-full flex-col p-3.5 text-left motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:p-4">
+    <article
+      data-helm-target={`tool-${model.id}`}
+      data-helm-tool={model.name}
+      data-helm-desc={model.purpose}
+      data-helm-limit={getLimitNote(model)}
+      className="bento-stagger nexus-machined-slab nexus-tactile squircle-card squircle-2xl group flex h-full flex-col p-3.5 text-left motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:p-4"
+    >
       <div className="bento-scroll-focus flex h-full flex-col justify-between gap-3 sm:gap-3.5">
         <AppLink
           href={`/tool/${slug}`}

@@ -22,7 +22,8 @@ import {
 } from '../utils/loadoutBuilder';
 import { triggerHaptic } from '../utils/motion';
 import { buildPromptLaunchUrl } from '../utils/promptLinks';
-import { HelmCompanion, HelmGuideStage } from './HelmCompanion';
+import { getLimitNote } from '../utils/toolTrust';
+import { HelmGuideStage } from './HelmCompanion';
 
 function getToolDomain(url: string): string | null {
   try {
@@ -93,7 +94,7 @@ interface LoadoutCardProps {
   forgeNonce?: number;
   showNoSignupPrompt?: boolean;
   onFilterNoSignup?: () => void;
-  onOpenHelm?: () => void;
+  onGuideStageChange?: (stage: HelmGuideStage) => void;
   onShuffleAgain: () => void;
   onClose: () => void;
   onSwapStep: (stepIndex: number) => void;
@@ -108,12 +109,11 @@ export function LoadoutCard({
   loadout,
   cardRef,
   isStackSaved,
-  helmMood = 'idle',
   helmStatusText,
   forgeNonce = 0,
   showNoSignupPrompt = false,
   onFilterNoSignup,
-  onOpenHelm,
+  onGuideStageChange,
   onShuffleAgain,
   onSwapStep,
   onCopyPrompt,
@@ -131,8 +131,6 @@ export function LoadoutCard({
   const [placeholderValues, setPlaceholderValues] = useState<
     Record<string, string>
   >({});
-  const [guideStage, setGuideStage] = useState<HelmGuideStage>('prompt');
-  const [swoopNonce, setSwoopNonce] = useState(0);
 
   const stepCopyTimerRef = useRef<number | null>(null);
   const primaryCopyTimerRef = useRef<number | null>(null);
@@ -147,15 +145,7 @@ export function LoadoutCard({
     setCopiedShareLink(false);
     setCopiedAgentJson(false);
     setPlaceholderValues({});
-    setGuideStage('prompt');
   }, [loadout.id]);
-
-  useEffect(() => {
-    if (forgeNonce > 0) {
-      setGuideStage('prompt');
-      setSwoopNonce((prev) => prev + 1);
-    }
-  }, [forgeNonce]);
 
   useEffect(() => {
     return () => {
@@ -194,7 +184,7 @@ export function LoadoutCard({
       `Copied — paste into Step 1 (${loadout.steps[0]?.model.name || 'tool'}).`
     );
     setCopiedPrimary(true);
-    setGuideStage((curr) => (curr === 'prompt' ? 'step1' : curr));
+    onGuideStageChange?.('step1');
     if (primaryCopyTimerRef.current) {
       window.clearTimeout(primaryCopyTimerRef.current);
     }
@@ -247,12 +237,8 @@ export function LoadoutCard({
     });
     setCopiedStepIdx(stepIdx);
     setLaunchedPrefilledIdx(prefilled ? stepIdx : null);
-    setGuideStage((curr) => {
-      if (curr === 'quiet') return 'quiet';
-      if (stepIdx === 0) return 'step2';
-      if (stepIdx === 1) return 'step3';
-      return curr;
-    });
+    if (stepIdx === 0) onGuideStageChange?.('step2');
+    else if (stepIdx === 1) onGuideStageChange?.('step3');
     onLaunchTool(model);
     await onCopyPrompt(
       prefilled ? customizedPrompt : microPrompt,
@@ -296,21 +282,11 @@ export function LoadoutCard({
   return (
     <div
       ref={cardRef}
+      data-helm-card="true"
       role="region"
       aria-label={`${loadout.label} AI loadout`}
       className="loadout-card-enter nexus-machined-slab relative mx-auto w-full max-w-2xl rounded-[24px] px-4 py-3.5 text-left will-change-transform sm:px-5 sm:py-4"
     >
-      {/* Single Living Spatial Friend — Glides beside the active stage without taking layout height */}
-      {onOpenHelm && (
-        <HelmCompanion
-          stage={guideStage}
-          swoopNonce={swoopNonce}
-          celebrating={helmMood === 'happy'}
-          onDismiss={() => setGuideStage('quiet')}
-          onAskHelm={onOpenHelm}
-        />
-      )}
-
       {/* Clean Header Row (No duplicate mascot icon so full title renders untruncated) */}
       <div className="flex items-start justify-between gap-2 pb-1.5">
         <div className="min-w-0 flex-1 pr-1">
@@ -395,6 +371,11 @@ export function LoadoutCard({
           return (
             <li
               key={`${loadout.id}-${forgeNonce}-step-${idx}-${step.model.id}`}
+              data-helm-target={`step-${step.stepNumber}`}
+              data-helm-tool={step.model.name}
+              data-helm-desc={step.model.purpose}
+              data-helm-limit={getLimitNote(step.model)}
+              data-helm-role={step.role}
               className={`nexus-step-module relative flex items-center gap-2 rounded-xl px-2.5 py-1.5 sm:gap-2.5 sm:px-3 sm:py-2 ${
                 forgeNonce > 0 ? `forge-step-snap ${staggerClass}` : ''
               }`}
@@ -482,7 +463,10 @@ export function LoadoutCard({
       </ol>
 
       {/* Recessed Prompt Terminal Tray */}
-      <div className="nexus-cockpit-input mt-2 rounded-xl bg-black/45 p-2.5">
+      <div
+        data-helm-target="prompt"
+        className="nexus-cockpit-input mt-2 rounded-xl bg-black/45 p-2.5"
+      >
         <p className="mb-1 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300/75">
           STARTER PROMPT
         </p>
