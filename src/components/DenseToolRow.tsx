@@ -86,7 +86,11 @@ export function DenseToolRow({
   };
 
   return (
-    <div className="group flex min-h-[44px] items-center gap-2.5 px-3 py-2 transition-colors hover:bg-white/[0.04] sm:gap-3 sm:px-4">
+    <div
+      data-helm-tool-id={model.id}
+      data-helm-card-type="tool"
+      className="group flex min-h-[44px] items-center gap-2.5 px-3 py-2 transition-colors hover:bg-white/[0.04] sm:gap-3 sm:px-4"
+    >
       {/* Favicon */}
       <span
         aria-hidden="true"

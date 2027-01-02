@@ -266,6 +266,8 @@ export function RateLimitRescue({
                 key={preset.id}
                 type="button"
                 aria-pressed={isSelected}
+                data-helm-limit-target={preset.label}
+                data-helm-card-type="limit-pill"
                 onClick={() => {
                   triggerHaptic();
                   setSelectedId(preset.id);
@@ -304,6 +306,8 @@ export function RateLimitRescue({
               return (
                 <li
                   key={`${selectedId}-${model.id}`}
+                  data-helm-tool-id={model.id}
+                  data-helm-card-type="rescue-backup"
                   className="bento-stagger nexus-machined-slab nexus-tactile squircle-card squircle-2xl flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4"
                 >
                   <div className="flex min-w-0 items-start gap-3">

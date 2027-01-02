@@ -1,4 +1,4 @@
-import { ArrowUpRight, RefreshCw, X } from 'lucide-react';
+import { ArrowUpRight, Braces, Copy, Play, Plus, RefreshCw, X } from 'lucide-react';
 import {
   PointerEvent as ReactPointerEvent,
   useCallback,
@@ -6,7 +6,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { SavedLoadout } from '../hooks/useSavedStack';
 import { RadarModel } from '../types/radar';
+import { DynamicLoadout } from '../utils/loadoutBuilder';
 import { triggerHaptic } from '../utils/motion';
 import { buildPromptLaunchUrl } from '../utils/promptLinks';
 import { getLimitNote, getVerifiedDate } from '../utils/toolTrust';
@@ -34,15 +36,19 @@ interface GravityDust {
   life: number;
 }
 
-interface XRayTarget {
-  model: RadarModel;
-  stepIndex?: number;
-}
+type XRayState =
+  | { kind: 'tool'; model: RadarModel; stepIndex?: number; isRescueBackup?: boolean }
+  | { kind: 'limit-pill'; name: string; explanation: string; altIds: string[] }
+  | { kind: 'stack-summary'; loadout: DynamicLoadout }
+  | { kind: 'saved-stack'; saved: SavedLoadout };
 
 interface HelmCompanionProps {
+  activeTab: 'build' | 'rescue' | 'index' | 'saved';
   stage: HelmGuideStage;
   isBuildView: boolean;
   allModels: RadarModel[];
+  activeLoadout: DynamicLoadout | null;
+  savedLoadouts: SavedLoadout[];
   activePrompt?: string;
   swoopNonce?: number;
   celebrating?: boolean;
@@ -50,11 +56,50 @@ interface HelmCompanionProps {
   onAskHelm: () => void;
   onSwapZeroLoginAlt: (model: RadarModel, stepIndex?: number) => RadarModel | null;
   onLaunchWithPrompt: (model: RadarModel, prompt: string, prefilled: boolean) => void;
+  onAddToolToBuild: (model: RadarModel) => void;
+  onLoadSavedLoadout: (saved: SavedLoadout) => void;
+  onCopySavedAgentJson: (saved: SavedLoadout) => Promise<void>;
+  onMakeStackNoSignup: () => void;
+  onCopyPrompt: (text: string, customToast?: string) => Promise<void>;
 }
 
 const POD_SIZE = 42;
 const HALF_POD = POD_SIZE / 2;
+const LENS_GAP = 14;
 const INTRO_STORAGE_KEY = 'helm_intro_hint_dismissed_v1';
+
+const LIMIT_PILL_INFO: Record<string, { explanation: string; altIds: string[] }> = {
+  Claude: {
+    explanation:
+      'Claude Free: Rolling 5-hour message cap — switch to DeepSeek Chat or Duck.ai for unlimited free chat.',
+    altIds: ['deepseek-chat', 'duck-ai'],
+  },
+  ChatGPT: {
+    explanation:
+      'ChatGPT Free: Throttled flagship turns and file limits — hop to Duck.ai (no login) or DeepSeek Chat.',
+    altIds: ['duck-ai', 'deepseek-chat'],
+  },
+  Midjourney: {
+    explanation:
+      'Midjourney: Paid-only subscription — use Google Whisk / ImageFX, Ideogram, or Microsoft Designer for $0.',
+    altIds: ['google-whisk-imagefx', 'ideogram-free'],
+  },
+  Cursor: {
+    explanation:
+      'Cursor: Tight free agent quota — switch to Freebuff or Cline + OpenRouter (:free) with zero card.',
+    altIds: ['freebuff', 'cline-openrouter-free'],
+  },
+  Perplexity: {
+    explanation:
+      'Perplexity Free: Limited Pro searches every 4 hours — pair with Duck.ai, NotebookLM, or Elicit.',
+    altIds: ['duck-ai', 'notebooklm'],
+  },
+  Suno: {
+    explanation:
+      'Suno Free: Daily credit reset cap — bounce to Riffusion, Udio, or Audacity OpenVINO locally.',
+    altIds: ['riffusion', 'audacity-openvino'],
+  },
+};
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -70,33 +115,27 @@ function getClampedViewportPos(x: number, y: number): { x: number; y: number } {
   };
 }
 
-function getInitialStageAnchor(isBuildView: boolean): { x: number; y: number } {
-  if (typeof window === 'undefined') return { x: 260, y: 260 };
-  if (isBuildView) {
-    const promptEl = document.querySelector<HTMLElement>('[data-helm-target="prompt"]');
-    if (promptEl) {
-      const r = promptEl.getBoundingClientRect();
-      return getClampedViewportPos(r.right - POD_SIZE - 8, r.top + 8);
-    }
-    const cardEl = document.querySelector<HTMLElement>('[data-helm-card="true"]');
-    if (cardEl) {
-      const r = cardEl.getBoundingClientRect();
-      return getClampedViewportPos(r.right - POD_SIZE - 10, r.top + 190);
-    }
-  }
-  return getClampedViewportPos(window.innerWidth - POD_SIZE - 16, 72);
+/**
+ * Clean, non-overlapping default resting perch at x: viewportRight - 36, y: 118
+ * so Helm never covers card titles like "Turn Any PDF into a Cited Podcast".
+ */
+function getTabDefaultPerch(): { x: number; y: number } {
+  if (typeof window === 'undefined') return { x: 260, y: 118 };
+  return getClampedViewportPos(window.innerWidth - 36 - HALF_POD, 118);
 }
 
-function findDroppedToolEl(
+function findDroppedScanTarget(
   centerX: number,
   centerY: number
 ): HTMLElement | null {
   const nodes = Array.from(
-    document.querySelectorAll<HTMLElement>('[data-helm-tool-id]')
+    document.querySelectorAll<HTMLElement>(
+      '[data-helm-tool-id], [data-helm-limit-target], [data-helm-stack-summary], [data-helm-saved-id]'
+    )
   );
   let bestEl: HTMLElement | null = null;
   let bestDist = Infinity;
-  const margin = 44;
+  const margin = 42;
 
   for (const el of nodes) {
     const r = el.getBoundingClientRect();
@@ -115,7 +154,10 @@ function findDroppedToolEl(
       centerY <= r.bottom;
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    const dist = Math.hypot(centerX - cx, centerY - cy) - (directHit ? 1000 : 0);
+    // Prefer direct hits and smaller specific targets (steps / pills over whole cards)
+    const sizePenalty = Math.min(200, (r.width * r.height) / 1500);
+    const dist =
+      Math.hypot(centerX - cx, centerY - cy) + sizePenalty - (directHit ? 1000 : 0);
 
     if (dist < bestDist) {
       bestDist = dist;
@@ -127,17 +169,15 @@ function findDroppedToolEl(
 }
 
 /**
- * 120fps Canvas Radar-Wake + Drag-and-Stay Agentic Helm Companion.
- * - Authentic freeainexus white-and-emerald GhostMascot with velocity eye-tracking core
- * - Velocity banking tilt + squash-and-stretch
- * - Full-screen transparent <canvas> expanding radar rings & gravity dust (auto-pauses at 0% CPU when idle)
- * - True drag-and-stay positioning (zero snap-back)
- * - Drop-to-Scan Agentic X-Ray Lens with 1-tap Swap Zero-Login Alt & Launch with Prompt
+ * 120fps Canvas Radar-Wake + Zero-Clip X-Ray Lens + Universal Drop-to-Scan Helm Companion.
  */
 export function HelmCompanion({
+  activeTab,
   stage,
   isBuildView,
   allModels,
+  activeLoadout,
+  savedLoadouts,
   activePrompt = '',
   swoopNonce = 0,
   celebrating = false,
@@ -145,6 +185,11 @@ export function HelmCompanion({
   onAskHelm,
   onSwapZeroLoginAlt,
   onLaunchWithPrompt,
+  onAddToolToBuild,
+  onLoadSavedLoadout,
+  onCopySavedAgentJson,
+  onMakeStackNoSignup,
+  onCopyPrompt,
 }: HelmCompanionProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [showIntroHint, setShowIntroHint] = useState<boolean>(() => {
@@ -155,25 +200,26 @@ export function HelmCompanion({
       return true;
     }
   });
-  const [xrayTarget, setXrayTarget] = useState<XRayTarget | null>(null);
+  const [xrayState, setXrayState] = useState<XRayState | null>(null);
   const [xrayStatus, setXrayStatus] = useState<string | null>(null);
-  const [panelOnLeft, setPanelOnLeft] = useState(true);
-  const [panelFlipUp, setPanelFlipUp] = useState(false);
+  const [lensAnchor, setLensAnchor] = useState<{ x: number; y: number }>({
+    x: 260,
+    y: 118,
+  });
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const podTiltRef = useRef<HTMLDivElement>(null);
   const visorRef = useRef<SVGGElement>(null);
 
-  const posRef = useRef({ x: 260, y: 240 });
-  const targetRef = useRef({ x: 260, y: 240 });
+  const posRef = useRef({ x: 260, y: 118 });
+  const targetRef = useRef({ x: 260, y: 118 });
   const velRef = useRef({ x: 0, y: 0 });
   const tiltRef = useRef(0);
   const scaleRef = useRef({ x: 1, y: 1 });
   const eyeRef = useRef({ x: 0, y: 0 });
 
   const draggingRef = useRef(false);
-  const userParkedRef = useRef(false);
   const pointerOffsetRef = useRef({ x: HALF_POD, y: HALF_POD });
   const pointerStartRef = useRef({ x: 0, y: 0 });
   const dragDistRef = useRef(0);
@@ -187,6 +233,7 @@ export function HelmCompanion({
   const reducedMotionRef = useRef(false);
   const initializedRef = useRef(false);
   const canvasSizeRef = useRef({ w: 0, h: 0, dpr: 1 });
+  const prevTabRef = useRef(activeTab);
 
   const dismissIntro = useCallback(() => {
     setShowIntroHint(false);
@@ -195,12 +242,6 @@ export function HelmCompanion({
     } catch {
       // ignore storage errors
     }
-  }, []);
-
-  const updatePanelSide = useCallback((x: number, y: number) => {
-    if (typeof window === 'undefined') return;
-    setPanelOnLeft(x > window.innerWidth * 0.44);
-    setPanelFlipUp(y > window.innerHeight * 0.62);
   }, []);
 
   const applyPodTransforms = useCallback(() => {
@@ -324,7 +365,6 @@ export function HelmCompanion({
         active = true;
       }
 
-      // Organic banking tilt + squash-and-stretch + living emerald eye tracking
       const speed = Math.hypot(velRef.current.x, velRef.current.y);
       const targetTilt = clamp(velRef.current.x * 1.15, -18, 18);
       const stretch = reducedMotionRef.current ? 0 : clamp(speed * 0.012, 0, 0.12);
@@ -350,7 +390,6 @@ export function HelmCompanion({
 
       applyPodTransforms();
 
-      // Draw expanding emerald sonar rings & glowing gravity dust on <canvas>
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext('2d');
       if (canvas && ctx) {
@@ -358,7 +397,6 @@ export function HelmCompanion({
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
 
-        // Rings
         const nextRings: RadarRing[] = [];
         for (const ring of ringsRef.current) {
           ring.age += dt;
@@ -390,7 +428,6 @@ export function HelmCompanion({
         }
         ringsRef.current = nextRings;
 
-        // Gravity dust particles
         const nextDust: GravityDust[] = [];
         for (const d of dustRef.current) {
           d.age += dt;
@@ -427,7 +464,7 @@ export function HelmCompanion({
     rafRef.current = window.requestAnimationFrame(step);
   }, [applyPodTransforms, spawnWake]);
 
-  // Mount: initialize DPR canvas, reduced-motion listener, initial position
+  // Mount: initialize DPR canvas, reduced-motion listener, clean resting perch
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -441,10 +478,10 @@ export function HelmCompanion({
 
     if (!initializedRef.current) {
       initializedRef.current = true;
-      const startPos = getInitialStageAnchor(isBuildView);
+      const startPos = getTabDefaultPerch();
       posRef.current = { ...startPos };
       targetRef.current = { ...startPos };
-      updatePanelSide(startPos.x, startPos.y);
+      setLensAnchor(startPos);
       applyPodTransforms();
     }
 
@@ -453,7 +490,7 @@ export function HelmCompanion({
       const clamped = getClampedViewportPos(posRef.current.x, posRef.current.y);
       posRef.current = clamped;
       targetRef.current = clamped;
-      updatePanelSide(clamped.x, clamped.y);
+      setLensAnchor(clamped);
       applyPodTransforms();
     };
     window.addEventListener('resize', onResize);
@@ -466,17 +503,26 @@ export function HelmCompanion({
         rafRef.current = null;
       }
     };
-  }, [applyPodTransforms, isBuildView, resizeCanvas, updatePanelSide]);
+  }, [applyPodTransforms, resizeCanvas]);
 
-  // On Shuffle / New Stack swoop (only if user hasn't manually parked him!)
+  // Smart tab-switch resting perch: close open X-Ray Lens and glide to clean top-right perch
   useEffect(() => {
-    if (swoopNonce <= 0 || userParkedRef.current) return;
-    const nextAnchor = getInitialStageAnchor(isBuildView);
-    targetRef.current = nextAnchor;
-    updatePanelSide(nextAnchor.x, nextAnchor.y);
+    if (prevTabRef.current === activeTab) return;
+    prevTabRef.current = activeTab;
+    setXrayState(null);
+    setXrayStatus(null);
+    const perch = getTabDefaultPerch();
+    targetRef.current = perch;
+    setLensAnchor(perch);
+    startEngine();
+  }, [activeTab, startEngine]);
+
+  // Pulse subtly on Shuffle / New Stack swoop
+  useEffect(() => {
+    if (swoopNonce <= 0 || !isBuildView) return;
     emitScanBurst(posRef.current.x + HALF_POD, posRef.current.y + HALF_POD);
     startEngine();
-  }, [emitScanBurst, isBuildView, startEngine, swoopNonce, updatePanelSide]);
+  }, [emitScanBurst, isBuildView, startEngine, swoopNonce]);
 
   // Subtle ambient eye glance toward pointer while resting
   useEffect(() => {
@@ -556,68 +602,110 @@ export function HelmCompanion({
       return;
     }
 
-    // TRUE DRAG-AND-STAY: park smoothly right where the user dropped Helm
+    // True Drag-and-Stay: park smoothly right where dropped
     dismissIntro();
-    userParkedRef.current = true;
     const parkedPos = getClampedViewportPos(posRef.current.x, posRef.current.y);
     targetRef.current = parkedPos;
-    updatePanelSide(parkedPos.x, parkedPos.y);
+    setLensAnchor(parkedPos);
 
-    // Drop-to-Scan Agentic X-Ray Lens check
     const cx = parkedPos.x + HALF_POD;
     const cy = parkedPos.y + HALF_POD;
-    const hitEl = findDroppedToolEl(cx, cy);
+    const hitEl = findDroppedScanTarget(cx, cy);
+
     if (hitEl) {
-      const toolId = hitEl.dataset.helmToolId;
-      const model = allModels.find((m) => m.id === toolId);
-      if (model) {
+      const cardType = hitEl.dataset.helmCardType;
+
+      // 1) Rescue limit pill
+      if (hitEl.dataset.helmLimitTarget) {
+        const name = hitEl.dataset.helmLimitTarget;
+        const info = LIMIT_PILL_INFO[name] || {
+          explanation: `${name}: Check the verified $0 backups below for unlimited/no-login alternatives.`,
+          altIds: ['deepseek-chat', 'duck-ai'],
+        };
         triggerHaptic();
-        const stepIdxAttr = hitEl.dataset.helmStepIndex;
-        const stepIndex =
-          stepIdxAttr !== undefined ? Number(stepIdxAttr) : undefined;
         emitScanBurst(cx, cy);
-        setXrayTarget({ model, stepIndex });
+        setXrayState({ kind: 'limit-pill', name, ...info });
         setXrayStatus(null);
         startEngine();
         return;
       }
+
+      // 2) Build Loadout Card header / whole stack summary
+      if (hitEl.dataset.helmStackSummary && activeLoadout) {
+        triggerHaptic();
+        emitScanBurst(cx, cy);
+        setXrayState({ kind: 'stack-summary', loadout: activeLoadout });
+        setXrayStatus(null);
+        startEngine();
+        return;
+      }
+
+      // 3) Saved tab stack card
+      if (hitEl.dataset.helmSavedId) {
+        const saved = savedLoadouts.find((s) => s.id === hitEl.dataset.helmSavedId);
+        if (saved) {
+          triggerHaptic();
+          emitScanBurst(cx, cy);
+          setXrayState({ kind: 'saved-stack', saved });
+          setXrayStatus(null);
+          startEngine();
+          return;
+        }
+      }
+
+      // 4) Any tool card / dense row / Build step / Rescue backup card
+      if (hitEl.dataset.helmToolId) {
+        const model = allModels.find((m) => m.id === hitEl.dataset.helmToolId);
+        if (model) {
+          triggerHaptic();
+          const stepIdxAttr = hitEl.dataset.helmStepIndex;
+          const stepIndex =
+            stepIdxAttr !== undefined ? Number(stepIdxAttr) : undefined;
+          emitScanBurst(cx, cy);
+          setXrayState({
+            kind: 'tool',
+            model,
+            stepIndex,
+            isRescueBackup: cardType === 'rescue-backup',
+          });
+          setXrayStatus(null);
+          startEngine();
+          return;
+        }
+      }
     }
 
     // Released in open space: keep parked cleanly with a soft settle pulse
-    setXrayTarget(null);
+    setXrayState(null);
     spawnWake(cx, cy, true);
     startEngine();
   };
 
-  const handleSwapZeroLoginClick = () => {
-    if (!xrayTarget) return;
-    triggerHaptic();
-    const swapped = onSwapZeroLoginAlt(xrayTarget.model, xrayTarget.stepIndex);
-    if (swapped) {
-      emitScanBurst(posRef.current.x + HALF_POD, posRef.current.y + HALF_POD);
-      startEngine();
-      setXrayTarget({ ...xrayTarget, model: swapped });
-      setXrayStatus(`Swapped → ${swapped.name} (No Sign-Up)`);
-    } else {
-      setXrayStatus('Already the best zero-login match.');
-    }
+  // Compute strictly viewport-clamped vertical positioning for X-Ray Lens & hint pill
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 844;
+  const cardWidth = Math.min(340, vw - 32);
+  const helmCenterX = lensAnchor.x + HALF_POD;
+  const clampedLeft = Math.max(16, Math.min(vw - cardWidth - 16, helmCenterX - cardWidth / 2));
+  const showBelow = lensAnchor.y < vh * 0.52;
+  const lensStyle = {
+    width: `${cardWidth}px`,
+    left: `${clampedLeft}px`,
+    ...(showBelow
+      ? { top: `${lensAnchor.y + POD_SIZE + LENS_GAP}px` }
+      : { bottom: `${vh - lensAnchor.y + LENS_GAP}px` }),
   };
+  const caretLeft = clamp(helmCenterX - clampedLeft - 7, 18, cardWidth - 32);
 
-  const handleLaunchClick = () => {
-    if (!xrayTarget) return;
-    triggerHaptic();
-    const launch = buildPromptLaunchUrl(xrayTarget.model, activePrompt);
-    onLaunchWithPrompt(xrayTarget.model, activePrompt, launch.prefilled);
-    emitScanBurst(posRef.current.x + HALF_POD, posRef.current.y + HALF_POD);
-    startEngine();
-    setXrayStatus(
-      launch.prefilled ? '✓ Launched with Prompt' : '✓ Prompt Copied & Opened'
-    );
-  };
+  // Also viewport-clamp the first-visit hint pill cleanly
+  const hintWidth = Math.min(260, vw - 32);
+  const hintLeft = Math.max(16, Math.min(vw - hintWidth - 16, helmCenterX - hintWidth / 2));
+  const hintBelow = lensAnchor.y < vh * 0.52;
 
-  const xrayLaunchInfo = xrayTarget
-    ? buildPromptLaunchUrl(xrayTarget.model, activePrompt)
-    : null;
+  const toolLaunchInfo =
+    xrayState?.kind === 'tool'
+      ? buildPromptLaunchUrl(xrayState.model, activePrompt)
+      : null;
 
   return (
     <>
@@ -628,114 +716,363 @@ export function HelmCompanion({
         className="pointer-events-none fixed inset-0 z-30"
       />
 
+      {/* Viewport-Clamped First-Visit Hint Pill */}
+      {showIntroHint && !xrayState && !isDragging && stage !== 'quiet' && (
+        <div
+          role="status"
+          style={{
+            maxWidth: `${hintWidth}px`,
+            left: `${hintLeft}px`,
+            ...(hintBelow
+              ? { top: `${lensAnchor.y + POD_SIZE + 10}px` }
+              : { bottom: `${vh - lensAnchor.y + 10}px` }),
+          }}
+          className="nexus-liquid-nav pointer-events-auto fixed z-40 flex items-center gap-2 rounded-full border border-emerald-400/35 bg-[#09100E]/92 px-3 py-1.5 text-[11px] font-medium text-[#E6EFEC] shadow-[0_10px_28px_rgba(0,0,0,0.55)]"
+        >
+          <span className="truncate">Drag me onto any tool • Tap to ask</span>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic();
+              dismissIntro();
+              onDismiss();
+            }}
+            aria-label="Dismiss Helm hint"
+            className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#8FA199] hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-3 w-3" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {/* Zero-Clip Viewport-Clamped Helm X-Ray Lens (above or below Helm with caret) */}
+      {xrayState && !isDragging && (
+        <div
+          role="dialog"
+          aria-label="Helm X-Ray Lens"
+          style={lensStyle}
+          className="nexus-liquid-nav pointer-events-auto fixed z-50 rounded-2xl border border-emerald-400/45 bg-[#080F0C]/96 p-3.5 text-left shadow-[0_20px_50px_rgba(0,0,0,0.75)]"
+        >
+          {/* Pointer Caret aligned with Helm's horizontal center */}
+          <span
+            aria-hidden="true"
+            style={{ left: `${caretLeft}px` }}
+            className={`absolute h-3.5 w-3.5 rotate-45 border-emerald-400/45 bg-[#080F0C] ${
+              showBelow
+                ? '-top-[7px] border-l border-t'
+                : '-bottom-[7px] border-b border-r'
+            }`}
+          />
+
+          <div className="relative z-10">
+            {xrayState.kind === 'tool' && (
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300">
+                      {xrayState.isRescueBackup
+                        ? 'Rescue Backup · X-Ray'
+                        : xrayState.stepIndex !== undefined
+                          ? `X-Ray · Step 0${xrayState.stepIndex + 1}`
+                          : 'Helm X-Ray Lens'}
+                    </p>
+                    <h3 className="truncate font-display text-[15px] font-semibold text-[#F4F7F5]">
+                      {xrayState.model.name}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setXrayState(null)}
+                    aria-label="Close X-Ray Lens"
+                    className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#9BA8A2] hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <p className="mt-1.5 text-[12px] leading-snug text-[#D7E2DE]">
+                  {xrayState.isRescueBackup
+                    ? `Bypasses rate limits cleanly: ${xrayState.model.purpose}`
+                    : xrayState.model.purpose}
+                </p>
+
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-emerald-300/95">
+                  {xrayState.model.noSignup && (
+                    <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-semibold">
+                      No Sign-Up
+                    </span>
+                  )}
+                  <span>{getLimitNote(xrayState.model)}</span>
+                  <span className="text-white/25">·</span>
+                  <span className="text-[#8FA199]">
+                    Verified {getVerifiedDate(xrayState.model)}
+                  </span>
+                </div>
+
+                {xrayStatus && (
+                  <p className="mt-2 rounded-lg border border-emerald-400/30 bg-emerald-500/12 px-2 py-1 text-[10.5px] font-medium text-emerald-200">
+                    {xrayStatus}
+                  </p>
+                )}
+
+                <div className="mt-3 flex gap-2">
+                  {xrayState.isRescueBackup ? (
+                    <>
+                      <a
+                        href={xrayState.model.affiliateUrl || xrayState.model.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          triggerHaptic();
+                          onLaunchWithPrompt(xrayState.model, activePrompt, false);
+                          setXrayStatus('✓ Launched Backup');
+                        }}
+                        className="nexus-tactile inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#10B981] px-2.5 text-[11.5px] font-semibold whitespace-nowrap text-[#050807] hover:bg-emerald-400"
+                      >
+                        <span>Launch Backup</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic();
+                          onAddToolToBuild(xrayState.model);
+                          setXrayState(null);
+                        }}
+                        className="nexus-tactile inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-emerald-400/40 bg-emerald-500/14 px-2.5 text-[11px] font-semibold whitespace-nowrap text-emerald-100 hover:bg-emerald-500/24"
+                      >
+                        <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Load into Build</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic();
+                          const swapped = onSwapZeroLoginAlt(
+                            xrayState.model,
+                            xrayState.stepIndex
+                          );
+                          if (swapped) {
+                            emitScanBurst(posRef.current.x + HALF_POD, posRef.current.y + HALF_POD);
+                            startEngine();
+                            setXrayState({ ...xrayState, model: swapped });
+                            setXrayStatus(`Swapped → ${swapped.name} (No Sign-Up)`);
+                          } else {
+                            setXrayStatus('Already the best zero-login match.');
+                          }
+                        }}
+                        className="nexus-tactile inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1 rounded-xl border border-emerald-400/35 bg-emerald-500/14 px-2 text-[11px] font-semibold whitespace-nowrap text-emerald-100 hover:bg-emerald-500/24"
+                      >
+                        <RefreshCw className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>Zero-Login Alt</span>
+                      </button>
+
+                      <a
+                        href={toolLaunchInfo?.url || xrayState.model.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          triggerHaptic();
+                          onLaunchWithPrompt(
+                            xrayState.model,
+                            activePrompt,
+                            Boolean(toolLaunchInfo?.prefilled)
+                          );
+                          setXrayStatus(
+                            toolLaunchInfo?.prefilled
+                              ? '✓ Launched with Prompt'
+                              : '✓ Prompt Copied & Opened'
+                          );
+                        }}
+                        className="nexus-tactile inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#10B981] px-2 text-[11.5px] font-semibold whitespace-nowrap text-[#050807] hover:bg-emerald-400"
+                      >
+                        <span>Launch</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      </a>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+
+            {xrayState.kind === 'limit-pill' && (
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-amber-300">
+                      Free-Tier Cap · X-Ray
+                    </p>
+                    <h3 className="truncate font-display text-[15px] font-semibold text-[#F4F7F5]">
+                      {xrayState.name}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setXrayState(null)}
+                    aria-label="Close X-Ray Lens"
+                    className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#9BA8A2] hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <p className="mt-1.5 text-[12px] leading-snug text-[#D7E2DE]">
+                  {xrayState.explanation}
+                </p>
+
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {xrayState.altIds.map((altId) => {
+                    const alt = allModels.find((m) => m.id === altId);
+                    if (!alt) return null;
+                    return (
+                      <button
+                        key={alt.id}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic();
+                          onAddToolToBuild(alt);
+                          setXrayState(null);
+                        }}
+                        className="nexus-tactile inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-emerald-400/35 bg-emerald-500/14 px-2.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/24"
+                      >
+                        <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>Use {alt.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {xrayState.kind === 'stack-summary' && (
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300">
+                      Workflow · X-Ray
+                    </p>
+                    <h3 className="font-display text-[14.5px] font-semibold leading-snug text-[#F4F7F5]">
+                      {xrayState.loadout.label}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setXrayState(null)}
+                    aria-label="Close X-Ray Lens"
+                    className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#9BA8A2] hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <p className="mt-1.5 text-[11.5px] leading-snug text-[#D7E2DE]">
+                  {xrayState.loadout.summary}
+                </p>
+                <p className="mt-1.5 font-mono text-[10px] text-emerald-300/90">
+                  {xrayState.loadout.steps.map((s) => s.model.name).join(' → ')}
+                </p>
+
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic();
+                      onMakeStackNoSignup();
+                      setXrayState(null);
+                    }}
+                    className="nexus-tactile inline-flex h-9 flex-1 cursor-pointer items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-500/14 px-2.5 text-[11px] font-semibold whitespace-nowrap text-emerald-100 hover:bg-emerald-500/24"
+                  >
+                    ⚡ No Sign-Up Mode
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic();
+                      onCopyPrompt(
+                        xrayState.loadout.starterPrompt
+                          .replace(/\s*\(Stack:[^)]+\)\.?[\s\n]*$/i, '')
+                          .trim(),
+                        'Starter prompt copied.'
+                      );
+                      setXrayState(null);
+                    }}
+                    className="nexus-tactile inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#10B981] px-2.5 text-[11.5px] font-semibold whitespace-nowrap text-[#050807] hover:bg-emerald-400"
+                  >
+                    <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Copy Prompt</span>
+                  </button>
+                </div>
+              </>
+            )}
+
+            {xrayState.kind === 'saved-stack' && (
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-amber-300">
+                      Saved Stack · X-Ray
+                    </p>
+                    <h3 className="font-display text-[14.5px] font-semibold leading-snug text-[#F4F7F5]">
+                      {xrayState.saved.label}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setXrayState(null)}
+                    aria-label="Close X-Ray Lens"
+                    className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#9BA8A2] hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <p className="mt-1.5 font-mono text-[10.5px] text-emerald-300/95">
+                  {xrayState.saved.toolIds
+                    .map((id) => allModels.find((m) => m.id === id)?.name || id)
+                    .join(' → ')}
+                </p>
+
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic();
+                      onLoadSavedLoadout(xrayState.saved);
+                      setXrayState(null);
+                    }}
+                    className="nexus-tactile inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#10B981] px-2.5 text-[11.5px] font-semibold whitespace-nowrap text-[#050807] hover:bg-emerald-400"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current shrink-0" aria-hidden="true" />
+                    <span>Load Stack</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic();
+                      onCopySavedAgentJson(xrayState.saved);
+                      setXrayState(null);
+                    }}
+                    className="nexus-tactile inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1 rounded-xl border border-white/[0.12] bg-white/[0.05] px-2.5 text-[11px] font-semibold whitespace-nowrap text-[#E5ECE9] hover:border-emerald-400/40"
+                  >
+                    <Braces className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Copy Agent JSON</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Viewport-Space Touch-Draggable Flying Robot Pod */}
       <div
         ref={containerRef}
         className="pointer-events-none fixed left-0 top-0 z-40 h-[42px] w-[42px] will-change-transform"
-        style={{ transform: 'translate3d(260px, 240px, 0)' }}
+        style={{ transform: 'translate3d(260px, 118px, 0)' }}
       >
-        {/* First-Visit Non-Blocking Hint Pill */}
-        {showIntroHint && !xrayTarget && !isDragging && stage !== 'quiet' && (
-          <div
-            role="status"
-            className={`nexus-liquid-nav pointer-events-auto absolute top-1/2 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-emerald-400/35 bg-[#09100E]/92 px-3 py-1.5 text-[11px] font-medium text-[#E6EFEC] shadow-[0_10px_28px_rgba(0,0,0,0.55)] ${
-              panelOnLeft ? 'right-[50px]' : 'left-[50px]'
-            }`}
-          >
-            <span>Drag me onto any tool • Tap to ask</span>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic();
-                dismissIntro();
-                onDismiss();
-              }}
-              aria-label="Dismiss Helm hint"
-              className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-[#8FA199] hover:bg-white/10 hover:text-white"
-            >
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        {/* Drop-to-Scan Agentic X-Ray Lens tethered beside Helm */}
-        {xrayTarget && !isDragging && (
-          <div
-            role="dialog"
-            aria-label={`Helm X-Ray Lens for ${xrayTarget.model.name}`}
-            className={`nexus-liquid-nav pointer-events-auto absolute w-[252px] rounded-2xl border border-emerald-400/40 bg-[#080F0C]/95 p-3 text-left shadow-[0_18px_46px_rgba(0,0,0,0.7)] sm:w-[272px] ${
-              panelOnLeft ? 'right-[50px]' : 'left-[50px]'
-            } ${panelFlipUp ? 'bottom-0' : 'top-0'}`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300">
-                  {xrayTarget.stepIndex !== undefined
-                    ? `X-Ray · Step 0${xrayTarget.stepIndex + 1}`
-                    : 'Helm X-Ray Lens'}
-                </p>
-                <h3 className="truncate font-display text-[14.5px] font-semibold text-[#F4F7F5]">
-                  {xrayTarget.model.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setXrayTarget(null)}
-                aria-label="Close X-Ray Lens"
-                className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-[#9BA8A2] hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <p className="mt-1.5 text-[11.5px] leading-snug text-[#D7E2DE]">
-              {xrayTarget.model.purpose}
-            </p>
-
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-emerald-300/95">
-              {xrayTarget.model.noSignup && (
-                <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-semibold">
-                  No Sign-Up
-                </span>
-              )}
-              <span>{getLimitNote(xrayTarget.model)}</span>
-              <span className="text-white/25">·</span>
-              <span className="text-[#8FA199]">
-                Verified {getVerifiedDate(xrayTarget.model)}
-              </span>
-            </div>
-
-            {xrayStatus && (
-              <p className="mt-2 rounded-lg border border-emerald-400/30 bg-emerald-500/12 px-2 py-1 text-[10.5px] font-medium text-emerald-200">
-                {xrayStatus}
-              </p>
-            )}
-
-            <div className="mt-2.5 flex flex-col gap-1.5">
-              <button
-                type="button"
-                onClick={handleSwapZeroLoginClick}
-                className="nexus-tactile inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/14 px-2.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/24 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-              >
-                <RefreshCw className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>Swap Zero-Login Alt</span>
-              </button>
-
-              <a
-                href={xrayLaunchInfo?.url || xrayTarget.model.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={handleLaunchClick}
-                className="nexus-tactile inline-flex h-8 w-full items-center justify-center gap-1 rounded-xl bg-[#10B981] px-2.5 text-[11.5px] font-semibold text-[#050807] hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-              >
-                <span>Launch with Prompt</span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-        )}
-
-        {/* Velocity-Banking + Squash-and-Stretch Pod */}
         <div ref={podTiltRef} className="h-[42px] w-[42px] will-change-transform">
           <button
             type="button"
@@ -743,7 +1080,7 @@ export function HelmCompanion({
             onPointerMove={handlePointerMove}
             onPointerUp={finishDrag}
             onPointerCancel={finishDrag}
-            aria-label="Helm — drag onto any tool to X-Ray scan, or tap to open Ask Helm Lens"
+            aria-label="Helm — drag onto any tool, step, limit pill, or saved stack to X-Ray scan, or tap to open Ask Helm Lens"
             title="Drag onto any tool • Tap to ask"
             style={{ touchAction: 'none' }}
             className={`nexus-liquid-nav pointer-events-auto inline-flex h-[42px] w-[42px] cursor-grab select-none items-center justify-center rounded-full border border-emerald-400/55 shadow-[0_10px_28px_rgba(16,185,129,0.42)] hover:border-emerald-300/85 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${

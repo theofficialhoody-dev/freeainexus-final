@@ -1542,12 +1542,15 @@ export default function App({ initialPath }: AppProps) {
         onAutoLaunchRescueBackup={handleAutoLaunchRescueBackup}
       />
 
-      {/* Single 120fps Canvas Radar-Wake + Drag-and-Stay Agentic Helm Companion */}
+      {/* Single 120fps Canvas Radar-Wake + Zero-Clip X-Ray Lens Helm Companion */}
       {!helmSheetOpen && (
         <HelmCompanion
+          activeTab={activeTab}
           stage={guideStage}
           isBuildView={currentPath === '/' && activeTab === 'build' && Boolean(activeLoadout)}
           allModels={dataset.models}
+          activeLoadout={activeLoadout}
+          savedLoadouts={savedLoadouts}
           activePrompt={activeLoadout?.starterPrompt || ''}
           swoopNonce={helmSwoopNonce}
           celebrating={helmMood === 'happy'}
@@ -1566,6 +1569,14 @@ export default function App({ initialPath }: AppProps) {
                 : `Prompt copied for ${model.name}.`
             );
           }}
+          onAddToolToBuild={(model) => {
+            handleAddToolToLoadout(model);
+            handleSelectAppTab('build');
+          }}
+          onLoadSavedLoadout={handleLoadSavedLoadout}
+          onCopySavedAgentJson={handleCopySavedAgentJson}
+          onMakeStackNoSignup={handleFilterNoSignupFromLoadout}
+          onCopyPrompt={handleCopyText}
         />
       )}
     </div>

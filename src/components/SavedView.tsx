@@ -207,6 +207,8 @@ export function SavedView({
             return (
               <li
                 key={item.id}
+                data-helm-saved-id={item.id}
+                data-helm-card-type="saved-stack"
                 className="nexus-machined-slab nexus-tactile squircle-card squircle-2xl p-4 sm:p-5"
               >
                 <div className="min-w-0">

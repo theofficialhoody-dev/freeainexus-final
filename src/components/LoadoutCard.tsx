@@ -288,7 +288,11 @@ export function LoadoutCard({
       className="loadout-card-enter nexus-machined-slab relative mx-auto w-full max-w-2xl rounded-[24px] px-4 py-3.5 text-left will-change-transform sm:px-5 sm:py-4"
     >
       {/* Clean Header Row (No duplicate mascot icon so full title renders untruncated) */}
-      <div className="flex items-start justify-between gap-2 pb-1.5">
+      <div
+        data-helm-stack-summary="true"
+        data-helm-card-type="stack-summary"
+        className="flex items-start justify-between gap-2 pb-1.5"
+      >
         <div className="min-w-0 flex-1 pr-1">
           <div className="flex items-center gap-1.5">
             <span className="truncate text-[11px] font-medium tracking-tight text-emerald-300/90">
