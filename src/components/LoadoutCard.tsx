@@ -4,6 +4,7 @@ import {
   Check,
   Copy,
   RefreshCw,
+  Share2,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -23,6 +24,7 @@ interface LoadoutCardProps {
   onClose: () => void;
   onSwapStep: (stepIndex: number) => void;
   onCopyPrompt: (text: string, customToast?: string) => Promise<void>;
+  onShareLoadout: (toolIds: string[]) => Promise<void>;
   onToggleSaveStack: () => void;
   onLaunchTool: (model: RadarModel) => void;
 }
@@ -34,12 +36,14 @@ export function LoadoutCard({
   onClose,
   onSwapStep,
   onCopyPrompt,
+  onShareLoadout,
   onToggleSaveStack,
   onLaunchTool,
 }: LoadoutCardProps) {
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
   const [copiedPrimary, setCopiedPrimary] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
   const [placeholderValues, setPlaceholderValues] = useState<
     Record<string, string>
   >({});
@@ -48,11 +52,13 @@ export function LoadoutCard({
   const editInputRef = useRef<HTMLInputElement>(null);
   const stepCopyTimerRef = useRef<number | null>(null);
   const primaryCopyTimerRef = useRef<number | null>(null);
+  const shareCopyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setCompletedSteps(new Set());
     setCopiedStepIdx(null);
     setCopiedPrimary(false);
+    setCopiedShareLink(false);
     setPlaceholderValues({});
     setEditingKey(null);
   }, [loadout.id]);
@@ -68,6 +74,9 @@ export function LoadoutCard({
       if (stepCopyTimerRef.current) window.clearTimeout(stepCopyTimerRef.current);
       if (primaryCopyTimerRef.current) {
         window.clearTimeout(primaryCopyTimerRef.current);
+      }
+      if (shareCopyTimerRef.current) {
+        window.clearTimeout(shareCopyTimerRef.current);
       }
     };
   }, []);
@@ -93,6 +102,18 @@ export function LoadoutCard({
     }
     primaryCopyTimerRef.current = window.setTimeout(() => {
       setCopiedPrimary(false);
+    }, 2200);
+  };
+
+  const handleShareClick = async () => {
+    const ids = loadout.steps.map((step) => step.model.id);
+    await onShareLoadout(ids);
+    setCopiedShareLink(true);
+    if (shareCopyTimerRef.current) {
+      window.clearTimeout(shareCopyTimerRef.current);
+    }
+    shareCopyTimerRef.current = window.setTimeout(() => {
+      setCopiedShareLink(false);
     }, 2200);
   };
 
@@ -126,24 +147,34 @@ export function LoadoutCard({
     }, 1800);
   };
 
+  const badgeLabel =
+    loadout.source === 'daily'
+      ? "⚡ Today's $0 Loadout"
+      : loadout.source === 'shared'
+        ? 'Shared $0 Stack'
+        : loadout.source === 'shuffle'
+          ? '$0 Stack'
+          : 'Live Loadout';
+
   return (
     <div
       role="region"
       aria-label={`${loadout.label} AI loadout`}
-      className="relative mx-auto mt-4 max-w-2xl rounded-[24px] border border-white/[0.08] border-t-white/[0.14] bg-[#0F1412]/80 px-4 py-4 text-left shadow-[0_24px_64px_-16px_rgba(0,0,0,0.82),0_18px_48px_-24px_rgba(16,185,129,0.28)] backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:mt-5 sm:px-6 sm:py-5"
+      className="loadout-card-enter relative mx-auto mt-3.5 max-w-2xl rounded-[24px] border border-white/[0.08] border-t border-t-white/15 bg-[#0F1412]/80 px-4 py-4 text-left shadow-[0_24px_64px_-16px_rgba(0,0,0,0.82),0_18px_48px_-24px_rgba(16,185,129,0.28)] backdrop-blur-xl will-change-transform sm:mt-4 sm:px-6 sm:py-5"
     >
       {/* Compact Header */}
-      <div className="flex items-center justify-between gap-2 pb-3">
+      <div className="flex items-center justify-between gap-2 pb-2.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-medium tracking-tight text-emerald-300/90">
-              {loadout.source === 'shuffle' ? '$0 Stack' : 'Live Loadout'}
+            <span className="text-[11px] font-medium tracking-tight text-emerald-300/95">
+              {badgeLabel}
             </span>
             <span aria-hidden="true" className="text-white/20">
               ·
             </span>
             <span className="text-[11px] tabular-nums text-[#8A9892]">
-              3 steps
+              {loadout.steps.length}{' '}
+              {loadout.steps.length === 1 ? 'step' : 'steps'}
             </span>
           </div>
           <h2 className="mt-0.5 truncate font-display text-[17px] font-semibold tracking-[-0.02em] text-[#F4F7F5] sm:text-[19px]">
@@ -316,12 +347,12 @@ export function LoadoutCard({
         </p>
       </div>
 
-      {/* Bottom Action Bar: Primary Copy CTA + Compact Save Icon Button */}
-      <div className="mt-3.5 flex items-center gap-2">
+      {/* Bottom Action Bar: Primary Copy CTA + Share + Save Loadout */}
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
         <button
           type="button"
           onClick={handleCopyPrimary}
-          className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 text-[13.5px] font-semibold whitespace-nowrap text-[#050807] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_24px_-8px_rgba(16,185,129,0.55)] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-emerald-400 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 text-[13.5px] font-semibold whitespace-nowrap text-[#050807] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_24px_-8px_rgba(16,185,129,0.55)] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-emerald-400 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:h-11 sm:flex-1"
         >
           {copiedPrimary ? (
             <>
@@ -336,25 +367,48 @@ export function LoadoutCard({
           )}
         </button>
 
-        <button
-          type="button"
-          aria-pressed={isStackSaved}
-          aria-label={isStackSaved ? 'Remove stack from saved' : 'Save stack'}
-          title={isStackSaved ? 'Saved' : 'Save Stack'}
-          onClick={onToggleSaveStack}
-          className={`inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
-            isStackSaved
-              ? 'border-amber-400/40 bg-amber-400/14 text-amber-200 hover:bg-amber-400/20'
-              : 'border-white/[0.1] bg-white/[0.04] text-[#CBD5D0] hover:border-white/20 hover:bg-white/[0.08] hover:text-[#F4F7F5]'
-          }`}
-        >
-          <Bookmark
-            className={`h-4 w-4 ${
-              isStackSaved ? 'fill-amber-300 text-amber-300' : ''
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+          <button
+            type="button"
+            onClick={handleShareClick}
+            className={`inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3.5 text-[12.5px] font-medium whitespace-nowrap transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:h-11 ${
+              copiedShareLink
+                ? 'border-emerald-400/50 bg-emerald-500/18 text-emerald-200'
+                : 'border-white/[0.1] bg-white/[0.04] text-[#CBD5D0] hover:border-emerald-400/40 hover:bg-white/[0.08] hover:text-[#F4F7F5]'
             }`}
-            aria-hidden="true"
-          />
-        </button>
+          >
+            {copiedShareLink ? (
+              <>
+                <Check className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
+                <span>✓ Link Copied</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Share</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={isStackSaved}
+            onClick={onToggleSaveStack}
+            className={`inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3.5 text-[12.5px] font-medium whitespace-nowrap transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:h-11 ${
+              isStackSaved
+                ? 'border-amber-400/40 bg-amber-400/14 text-amber-200 hover:bg-amber-400/20'
+                : 'border-white/[0.1] bg-white/[0.04] text-[#CBD5D0] hover:border-white/20 hover:bg-white/[0.08] hover:text-[#F4F7F5]'
+            }`}
+          >
+            <Bookmark
+              className={`h-3.5 w-3.5 shrink-0 ${
+                isStackSaved ? 'fill-amber-300 text-amber-300' : ''
+              }`}
+              aria-hidden="true"
+            />
+            <span>{isStackSaved ? 'Saved' : 'Save Loadout'}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -95,21 +95,36 @@ export function AmbientRadarField({
   };
 
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-[72px] bottom-0 z-0 flex items-center justify-center overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0%,black_56px,black_100%)]"
-    >
-      {/* Subtle Category-Reactive Radial Aura */}
+    <>
+      {/* Full-bleed unclipped ambient radial glow extending cleanly behind the top safe-area */}
       <div
-        style={{
-          background: `radial-gradient(circle at 50% 42%, ${ambientGlow}, transparent 62%)`,
-        }}
-        className={`absolute h-[680px] w-[860px] rounded-full transition-all duration-500 sm:h-[820px] sm:w-[1060px] ${
-          pulse || sonarShockwave
-            ? 'scale-105 opacity-100'
-            : 'scale-100 opacity-90'
-        }`}
-      />
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0"
+      >
+        <div
+          style={{
+            background:
+              'radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16, 185, 129, 0.18), transparent 70%)',
+          }}
+          className={`absolute inset-0 transition-opacity duration-500 ${
+            pulse || sonarShockwave ? 'opacity-100' : 'opacity-90'
+          }`}
+        />
+        <div
+          style={{
+            background: `radial-gradient(ellipse 68% 48% at 50% 34%, ${ambientGlow}, transparent 68%)`,
+          }}
+          className={`absolute inset-0 transition-transform duration-500 ${
+            pulse || sonarShockwave ? 'scale-105 opacity-100' : 'scale-100 opacity-85'
+          }`}
+        />
+      </div>
+
+      {/* Orbital radar SVG strictly below top-[72px] so floating labels never collide behind nav */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-[72px] bottom-0 z-0 flex items-center justify-center overflow-x-clip [mask-image:linear-gradient(to_bottom,transparent_0%,black_56px,black_100%)]"
+      >
 
       {/* Viewport-Centered Symmetrical Radar with Gentle Scroll Parallax */}
       <div
@@ -291,5 +306,6 @@ export function AmbientRadarField({
         </svg>
       </div>
     </div>
+    </>
   );
 }

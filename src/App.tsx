@@ -1,16 +1,21 @@
-import { Check, Lock, Search, Star, X, Zap } from 'lucide-react';
+import { Bookmark, Check, Lock, Search, Star, X, Zap } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { GhostMascot } from './components/BrandLogo';
 import { Footer } from './components/Footer';
 import { LoadoutCard } from './components/LoadoutCard';
+import { SavedLoadoutsDrawer } from './components/SavedLoadoutsDrawer';
 import { ToolCard } from './components/ToolCard';
 import { TopNav } from './components/TopNav';
 import { getGuideBySlug } from './data/guides';
 import { SHUFFLE_WORKFLOWS, shuffleGoals } from './data/humanGoals';
 import rawModelsData from './data/models.json';
 import { useLiveMetrics } from './hooks/useLiveMetrics';
-import { useSavedStack } from './hooks/useSavedStack';
+import {
+  SavedLoadout,
+  getLoadoutSignature,
+  useSavedStack,
+} from './hooks/useSavedStack';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { GuideDetail } from './pages/GuideDetail';
@@ -21,6 +26,7 @@ import { ToolDetail } from './pages/ToolDetail';
 import { RadarDataset, RadarModel } from './types/radar';
 import {
   ShuffleWorkflow,
+  buildLoadoutFromIds,
   buildLoadoutFromQuery,
   buildLoadoutFromWorkflow,
   getNextSwapToolId,
@@ -153,12 +159,22 @@ export default function App({ initialPath }: AppProps) {
   const [activeWorkflow, setActiveWorkflow] = useState<ShuffleWorkflow | null>(
     () => SHUFFLE_WORKFLOWS[0] || null
   );
+  const [workflowSource, setWorkflowSource] = useState<'daily' | 'shuffle'>(
+    'daily'
+  );
+  const [sharedStackState, setSharedStackState] = useState<{
+    toolIds: string[];
+    label?: string;
+    summary?: string;
+    starterPrompt?: string;
+  } | null>(null);
   const [swapOverrides, setSwapOverrides] = useState<Record<number, string>>(
     {}
   );
   const [dismissedQueryKey, setDismissedQueryKey] = useState<string | null>(
     null
   );
+  const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<CategoryFilterId>('all');
   const [noSignupOnly, setNoSignupOnly] = useState(false);
   const [runsLocallyOnly, setRunsLocallyOnly] = useState(false);
@@ -174,8 +190,18 @@ export default function App({ initialPath }: AppProps) {
   const [toastText, setToastText] = useState<string | null>(null);
 
   const { trackLaunch } = useLiveMetrics();
-  const { savedIds, savedCount, toggleSaved, saveMany, isSaved } =
-    useSavedStack();
+  const {
+    savedIds,
+    savedCount,
+    savedLoadouts,
+    savedLoadoutsCount,
+    toggleSaved,
+    saveMany,
+    saveLoadout,
+    removeLoadout,
+    isLoadoutSaved,
+    isSaved,
+  } = useSavedStack();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const directoryGridRef = useRef<HTMLDivElement>(null);
@@ -198,6 +224,26 @@ export default function App({ initialPath }: AppProps) {
   useEffect(() => {
     applyDocumentMeta(getRouteMeta(currentPath, dataset.models));
   }, [currentPath]);
+
+  // Automatically load a shared 3-step stack if `?stack=id1,id2,id3` is present in the URL
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const stackParam = params.get('stack');
+    if (!stackParam) return;
+    const ids = stackParam
+      .split(',')
+      .map((s) => s.trim())
+      .filter((id) => dataset.models.some((m) => m.id === id))
+      .slice(0, 3);
+    if (ids.length === 0) return;
+
+    setSharedStackState({ toolIds: ids });
+    setActiveWorkflow(null);
+    setSwapOverrides({});
+    setDismissedQueryKey(null);
+    setQuery('');
+  }, []);
 
   const showToast = (message = 'Copied. Ready to paste.') => {
     setToastText(message);
@@ -258,8 +304,9 @@ export default function App({ initialPath }: AppProps) {
         if (isTyping) {
           (document.activeElement as HTMLElement)?.blur();
         }
-        if (activeWorkflow || query.trim()) {
+        if (activeWorkflow || sharedStackState || query.trim()) {
           setActiveWorkflow(null);
+          setSharedStackState(null);
           setSwapOverrides({});
           setDismissedQueryKey(null);
           setQuery('');
@@ -269,7 +316,7 @@ export default function App({ initialPath }: AppProps) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [currentPath, query, activeWorkflow]);
+  }, [currentPath, query, activeWorkflow, sharedStackState]);
 
   useEffect(() => {
     if (savedOnly && savedCount === 0) {
@@ -287,11 +334,21 @@ export default function App({ initialPath }: AppProps) {
     if (normalizedQueryKey.length >= 2 && dismissedQueryKey !== normalizedQueryKey) {
       return buildLoadoutFromQuery(query, dataset.models, swapOverrides);
     }
+    if (sharedStackState) {
+      return buildLoadoutFromIds(sharedStackState.toolIds, dataset.models, {
+        label: sharedStackState.label,
+        summary: sharedStackState.summary,
+        starterPrompt: sharedStackState.starterPrompt,
+        swapOverrides,
+        source: 'shared',
+      });
+    }
     if (activeWorkflow) {
       return buildLoadoutFromWorkflow(
         activeWorkflow,
         dataset.models,
-        swapOverrides
+        swapOverrides,
+        workflowSource
       );
     }
     return null;
@@ -299,7 +356,9 @@ export default function App({ initialPath }: AppProps) {
     normalizedQueryKey,
     dismissedQueryKey,
     query,
+    sharedStackState,
     activeWorkflow,
+    workflowSource,
     swapOverrides,
   ]);
 
@@ -403,7 +462,7 @@ export default function App({ initialPath }: AppProps) {
 
   const isWorkflowStackSaved =
     Boolean(activeLoadout && activeLoadout.steps.length > 0) &&
-    activeLoadout!.steps.every((step) => isSaved(step.model.id));
+    isLoadoutSaved(activeLoadout!.steps.map((step) => step.model.id));
 
   const visibleModels = filteredModels.slice(0, visibleCount);
   const remainingCount = Math.max(0, filteredModels.length - visibleModels.length);
@@ -417,6 +476,7 @@ export default function App({ initialPath }: AppProps) {
 
   const resetAllFilters = () => {
     setActiveWorkflow(null);
+    setSharedStackState(null);
     setSwapOverrides({});
     setDismissedQueryKey(null);
     setQuery('');
@@ -438,12 +498,14 @@ export default function App({ initialPath }: AppProps) {
       setDismissedQueryKey(normalizedQueryKey);
     }
     setActiveWorkflow(null);
+    setSharedStackState(null);
     setSwapOverrides({});
   };
 
   const handleCategorySelect = (catId: CategoryFilterId) => {
     setQuery('');
     setActiveWorkflow(null);
+    setSharedStackState(null);
     setSwapOverrides({});
     setDismissedQueryKey(null);
     setActiveCategory(catId);
@@ -452,6 +514,7 @@ export default function App({ initialPath }: AppProps) {
   const handleToggleNoSignup = () => {
     setQuery('');
     setActiveWorkflow(null);
+    setSharedStackState(null);
     setSwapOverrides({});
     setDismissedQueryKey(null);
     setNoSignupOnly((prev) => !prev);
@@ -460,6 +523,7 @@ export default function App({ initialPath }: AppProps) {
   const handleToggleRunsLocally = () => {
     setQuery('');
     setActiveWorkflow(null);
+    setSharedStackState(null);
     setSwapOverrides({});
     setDismissedQueryKey(null);
     setRunsLocallyOnly((prev) => !prev);
@@ -468,6 +532,7 @@ export default function App({ initialPath }: AppProps) {
   const handleToggleSavedOnly = () => {
     setQuery('');
     setActiveWorkflow(null);
+    setSharedStackState(null);
     setSwapOverrides({});
     setDismissedQueryKey(null);
     setSavedOnly((prev) => !prev);
@@ -476,16 +541,56 @@ export default function App({ initialPath }: AppProps) {
   const handleToggleWorkflowStack = () => {
     if (!activeLoadout || !activeLoadout.steps.length) return;
     const ids = activeLoadout.steps.map((step) => step.model.id);
+    const signature = getLoadoutSignature(ids);
     if (isWorkflowStackSaved) {
-      ids.forEach((id) => {
-        if (savedIds.includes(id)) toggleSaved(id);
-      });
-      showToast('Removed workflow tools from My Stack.');
+      removeLoadout(signature);
+      showToast('Removed loadout from Saved.');
     } else {
+      saveLoadout({
+        label: activeLoadout.label,
+        summary: activeLoadout.summary,
+        starterPrompt: activeLoadout.starterPrompt,
+        toolIds: ids,
+      });
       saveMany(ids);
       triggerMascotCelebrate();
-      showToast(`Saved ${ids.length} tools to My Stack.`);
+      showToast('Saved loadout to your daily toolkit.');
     }
+  };
+
+  const handleShareLoadout = async (toolIds: string[]) => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    url.pathname = '/';
+    url.search = `?stack=${toolIds.slice(0, 3).join(',')}`;
+    url.hash = '';
+    const shareUrl = url.toString();
+    window.history.replaceState({}, '', `?stack=${toolIds.slice(0, 3).join(',')}`);
+    await copyToClipboard(shareUrl);
+    triggerMascotCelebrate();
+    showToast('Shareable stack link copied.');
+  };
+
+  const handleLoadSavedLoadout = (saved: SavedLoadout) => {
+    setSavedDrawerOpen(false);
+    setQuery('');
+    setDismissedQueryKey(null);
+    setSwapOverrides({});
+    setActiveWorkflow(null);
+    setSharedStackState({
+      toolIds: saved.toolIds,
+      label: saved.label,
+      summary: saved.summary,
+      starterPrompt: saved.starterPrompt,
+    });
+    triggerSonarPulse();
+    triggerMascotCelebrate();
+    showToast(`Loaded "${saved.label}".`);
+  };
+
+  const handleDeleteSavedLoadout = (id: string) => {
+    removeLoadout(id);
+    showToast('Deleted saved loadout.');
   };
 
   const handleSwapLoadoutStep = (stepIndex: number) => {
@@ -538,8 +643,10 @@ export default function App({ initialPath }: AppProps) {
 
     // Never keep an old search query overriding the freshly shuffled stack
     setQuery('');
+    setSharedStackState(null);
     setDismissedQueryKey(null);
     setSwapOverrides({});
+    setWorkflowSource('shuffle');
     setActiveWorkflow(next);
     triggerSonarPulse();
     triggerSonarShockwave();
@@ -547,24 +654,29 @@ export default function App({ initialPath }: AppProps) {
   };
 
   const handleIntentSelect = (intent: string) => {
-    setActiveWorkflow(null);
+    setSharedStackState(null);
     setSwapOverrides({});
     setDismissedQueryKey(null);
     if (query.trim().toLowerCase() === intent.toLowerCase()) {
       setQuery('');
+      setActiveWorkflow(SHUFFLE_WORKFLOWS[0] || null);
+      setWorkflowSource('daily');
       return;
     }
+    setActiveWorkflow(null);
     setActiveCategory('all');
     setNoSignupOnly(false);
     setRunsLocallyOnly(false);
     setSavedOnly(false);
     setQuery(intent);
     triggerSonarPulse();
+    triggerMascotCelebrate();
   };
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
     setActiveWorkflow(null);
+    setSharedStackState(null);
     setDismissedQueryKey(null);
     triggerSonarPulse();
   };
@@ -674,32 +786,42 @@ export default function App({ initialPath }: AppProps) {
     // Default Homepage (/) — Intent-First, Calm, Apple-Inspired Utility
     return (
       <>
-        {/* 1. Zero-Scroll Hero + Unified Command Pill + Seamless Loadout Card (fits 844px mobile) */}
+        {/* 1. Zero-Scroll Hero + Unified Command Pill + Symmetric 2x2 Goal Pills + Today's $0 Loadout Card */}
         <section
           aria-label="Build a free AI loadout or search verified tools"
           className="relative mx-auto max-w-3xl pt-2 pb-8 text-center sm:pt-6 sm:pb-12"
         >
-          {/* Soft diffused radial emerald spotlight behind the hero */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-16 -top-20 bottom-0 -z-10 bg-[radial-gradient(ellipse_62%_56%_at_50%_22%,rgba(16,185,129,0.20)_0%,rgba(16,185,129,0.06)_40%,rgba(9,12,11,0)_74%)]"
-          />
+          {/* Quiet live audit line + Saved (X) drawer pill */}
+          <div className="mb-2.5 flex flex-wrap items-center justify-center gap-2 sm:mb-3.5">
+            <div className="inline-flex min-h-[30px] items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 text-[12px] font-medium tabular-nums text-[#8FA199] backdrop-blur-md">
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
+              </span>
+              <span className="whitespace-nowrap">
+                {dataset.models.length} tools verified $0
+              </span>
+            </div>
 
-          {/* Quiet live audit line */}
-          <div className="mb-2.5 inline-flex items-center gap-2 text-[12px] font-medium tabular-nums text-[#8FA199] sm:mb-3.5 sm:text-[13px]">
-            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-              <span className="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
-            </span>
-            <span className="whitespace-nowrap">
-              {dataset.models.length} tools verified $0
-            </span>
-            <span aria-hidden="true" className="text-white/20">
-              ·
-            </span>
-            <span className="whitespace-nowrap text-[#788881]">
-              Audited every 6h
-            </span>
+            <button
+              type="button"
+              onClick={() => setSavedDrawerOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={savedDrawerOpen}
+              className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap tabular-nums backdrop-blur-md transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                savedLoadoutsCount > 0
+                  ? 'border-amber-400/35 bg-amber-400/[0.12] text-amber-200 hover:bg-amber-400/[0.18]'
+                  : 'border-white/[0.08] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/40 hover:text-[#F4F7F5]'
+              }`}
+            >
+              <Bookmark
+                className={`h-3 w-3 shrink-0 ${
+                  savedLoadoutsCount > 0 ? 'fill-amber-300 text-amber-300' : 'text-[#8FA199]'
+                }`}
+                aria-hidden="true"
+              />
+              <span>Saved ({savedLoadoutsCount})</span>
+            </button>
           </div>
 
           <h1 className="mx-auto max-w-2xl text-balance font-display text-[clamp(1.75rem,4.4vw,3.35rem)] font-semibold leading-[1.06] tracking-[-0.028em] text-[#F4F7F5]">
@@ -737,6 +859,7 @@ export default function App({ initialPath }: AppProps) {
                 onChange={(e) => {
                   const nextVal = e.target.value;
                   setActiveWorkflow(null);
+                  setSharedStackState(null);
                   setSwapOverrides({});
                   setDismissedQueryKey(null);
                   setQuery(nextVal);
@@ -792,40 +915,43 @@ export default function App({ initialPath }: AppProps) {
             </div>
           </form>
 
-          {/* Active Loadout Card sits directly beneath the Command Pill (zero outer box!) */}
-          {activeLoadout ? (
+          {/* Symmetric 2x2 Goal Pills on Mobile (< 640px), Clean Single Row on Desktop */}
+          <div className="mx-auto mt-3 grid max-w-2xl grid-cols-2 gap-2 sm:mt-3.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center">
+            {INTENT_PILLS.map((intent) => {
+              const isSelected =
+                query.trim().toLowerCase() === intent.toLowerCase();
+              return (
+                <button
+                  key={intent}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => handleIntentSelect(intent)}
+                  className={`inline-flex min-h-[36px] w-full cursor-pointer items-center justify-center rounded-full border px-3 py-1 text-[12.5px] font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:min-h-[34px] sm:w-auto sm:px-3.5 sm:text-xs ${
+                    isSelected
+                      ? 'border-[#10B981]/45 bg-[#10B981]/[0.18] text-[#F4F7F5]'
+                      : 'border-white/[0.08] bg-white/[0.03] text-[#9BA8A2] hover:border-white/[0.16] hover:text-[#F4F7F5]'
+                  }`}
+                >
+                  {intent}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Loadout Card sits directly beneath (pre-loaded on mount with Today's $0 Loadout) */}
+          {activeLoadout && (
             <LoadoutCard
+              key={activeLoadout.id}
               loadout={activeLoadout}
               isStackSaved={isWorkflowStackSaved}
               onShuffleAgain={handleShuffleWorkflow}
               onClose={handleCloseLoadout}
               onSwapStep={handleSwapLoadoutStep}
               onCopyPrompt={handleCopyText}
+              onShareLoadout={handleShareLoadout}
               onToggleSaveStack={handleToggleWorkflowStack}
               onLaunchTool={handleLaunchTool}
             />
-          ) : (
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {INTENT_PILLS.map((intent) => {
-                const isSelected =
-                  query.trim().toLowerCase() === intent.toLowerCase();
-                return (
-                  <button
-                    key={intent}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => handleIntentSelect(intent)}
-                    className={`min-h-[34px] cursor-pointer rounded-full border px-3.5 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
-                      isSelected
-                        ? 'border-[#10B981]/40 bg-[#10B981]/[0.16] text-[#F4F7F5]'
-                        : 'border-white/[0.08] bg-white/[0.03] text-[#8FA199] hover:border-white/[0.16] hover:text-[#F4F7F5]'
-                    }`}
-                  >
-                    {intent}
-                  </button>
-                );
-              })}
-            </div>
           )}
           <p className="sr-only">Last audited {formattedAuditDate}.</p>
         </section>
@@ -992,9 +1118,9 @@ export default function App({ initialPath }: AppProps) {
   return (
     <div
       id="top"
-      className="relative min-h-screen overflow-x-clip bg-[#090C0B] text-[#F4F7F5]"
+      className="relative min-h-screen bg-[#090C0B] text-[#F4F7F5]"
     >
-      {/* Subtle Centered Ambient Radar Field */}
+      {/* Full-bleed unclipped ambient radial glow + subtle centered orbital radar */}
       <AmbientRadarField
         models={dataset.models}
         pulse={sonarPulse}
@@ -1023,6 +1149,16 @@ export default function App({ initialPath }: AppProps) {
       <Footer
         lastChecked={dataset.lastChecked}
         verifiedCount={dataset.models.length}
+      />
+
+      {/* Saved Loadouts Slide-Over Drawer */}
+      <SavedLoadoutsDrawer
+        open={savedDrawerOpen}
+        loadouts={savedLoadouts}
+        allModels={dataset.models}
+        onClose={() => setSavedDrawerOpen(false)}
+        onLoad={handleLoadSavedLoadout}
+        onDelete={handleDeleteSavedLoadout}
       />
 
       {/* Minimal Toast Notification */}

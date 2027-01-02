@@ -325,6 +325,20 @@ export function shuffleGoals(
  */
 export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
   {
+    id: 'turn-pdf-into-cited-podcast',
+    label: 'Turn Any PDF into a Cited Podcast',
+    summary:
+      'Upload a dense PDF, turn cited takeaways into a crisp spoken episode, and polish audio locally for $0.',
+    primaryToolId: 'notebooklm',
+    starterPrompt:
+      'Turn this [PDF or research paper] into a tight 8-minute two-host podcast script for [target audience] with source-cited facts, a punchy hook, and 3 takeaways.',
+    steps: [
+      { stepNumber: 1, role: 'Extract cited script', toolId: 'notebooklm' },
+      { stepNumber: 2, role: 'Voice narration', toolId: 'kokoro-piper-tts' },
+      { stepNumber: 3, role: 'Clean & master audio', toolId: 'audacity-openvino' },
+    ],
+  },
+  {
     id: 'build-a-rocket',
     label: 'Build a Rocket for $0',
     summary:
@@ -336,20 +350,6 @@ export const SHUFFLE_WORKFLOWS: (HumanGoal & { steps: HumanGoalStep[] })[] = [
       { stepNumber: 1, role: 'Research physics', toolId: 'notebooklm' },
       { stepNumber: 2, role: 'Simulate trajectory', toolId: 'google-ai-studio' },
       { stepNumber: 3, role: 'Render concepts', toolId: 'google-whisk-imagefx' },
-    ],
-  },
-  {
-    id: 'turn-notes-into-a-podcast',
-    label: 'Turn Notes Into a Podcast',
-    summary:
-      'Transform rough notes into a spoken audio show, clean up the sound, and publish transcripts.',
-    primaryToolId: 'notebooklm',
-    starterPrompt:
-      'Turn these rough bullet notes into a warm, engaging 10-minute two-host podcast script with a punchy opening hook, natural transitions, and a clear 3-line summary at the end.',
-    steps: [
-      { stepNumber: 1, role: 'Draft & audio overview', toolId: 'notebooklm' },
-      { stepNumber: 2, role: 'Voice narration', toolId: 'kokoro-piper-tts' },
-      { stepNumber: 3, role: 'Polish audio', toolId: 'audacity-openvino' },
     ],
   },
   {

@@ -14,7 +14,7 @@ export interface LoadoutStep {
 
 export interface DynamicLoadout {
   id: string;
-  source: 'shuffle' | 'query';
+  source: 'shuffle' | 'query' | 'daily' | 'shared';
   label: string;
   summary: string;
   starterPrompt: string;
@@ -65,7 +65,8 @@ export function buildStepMicroPrompt(
 export function buildLoadoutFromWorkflow(
   workflow: ShuffleWorkflow,
   allModels: RadarModel[],
-  swapOverrides: Record<number, string> = {}
+  swapOverrides: Record<number, string> = {},
+  source: 'shuffle' | 'daily' = 'shuffle'
 ): DynamicLoadout {
   const starterPrompt = ensureCustomizablePrompt(
     workflow.starterPrompt,
@@ -94,10 +95,80 @@ export function buildLoadoutFromWorkflow(
   });
 
   return {
-    id: `shuffle:${workflow.id}`,
-    source: 'shuffle',
+    id: `${source}:${workflow.id}`,
+    source,
     label: workflow.label,
     summary: workflow.summary,
+    starterPrompt,
+    steps,
+  };
+}
+
+/**
+ * Reconstructs a playable 3-step $0 loadout from explicit tool IDs
+ * (used for `?stack=id1,id2,id3` share links and Saved Loadouts drawer).
+ */
+export function buildLoadoutFromIds(
+  toolIds: string[],
+  allModels: RadarModel[],
+  options?: {
+    label?: string;
+    summary?: string;
+    starterPrompt?: string;
+    swapOverrides?: Record<number, string>;
+    source?: 'shared' | 'daily' | 'shuffle';
+  }
+): DynamicLoadout | null {
+  const uniqueIds = Array.from(
+    new Set(toolIds.map((id) => id.trim()).filter(Boolean))
+  ).slice(0, 3);
+  const resolvedBase = uniqueIds
+    .map((id) => allModels.find((m) => m.id === id))
+    .filter((m): m is RadarModel => Boolean(m));
+
+  if (resolvedBase.length === 0) return null;
+
+  const swapOverrides = options?.swapOverrides || {};
+  const label =
+    options?.label?.trim() ||
+    resolvedBase.map((m) => m.name.split(' ')[0]).join(' → ');
+  const starterPrompt = ensureCustomizablePrompt(
+    options?.starterPrompt ||
+      `Run a focused 3-step $0 workflow using ${resolvedBase
+        .map((m) => m.name)
+        .join(', ')} to complete [your goal] for [target audience].`,
+    label
+  );
+
+  const steps: LoadoutStep[] = resolvedBase.map((baseModel, idx) => {
+    const chosenId = swapOverrides[idx] || baseModel.id;
+    const model = allModels.find((m) => m.id === chosenId) || baseModel;
+    const stepNumber = (idx + 1) as 1 | 2 | 3;
+    const roleList =
+      CATEGORY_STEP_ROLES[model.category] || [
+        'Start & gather',
+        'Create & build',
+        'Refine & ship',
+      ];
+    const role = roleList[idx] || `Step ${stepNumber}`;
+    return {
+      stepNumber,
+      role,
+      toolId: model.id,
+      model,
+      microPrompt: buildStepMicroPrompt(label, role, stepNumber, starterPrompt),
+    };
+  });
+
+  const source = options?.source || 'shared';
+
+  return {
+    id: `${source}:${steps.map((s) => s.model.id).join(',')}`,
+    source,
+    label,
+    summary:
+      options?.summary ||
+      `Shared $0 stack combining ${steps.map((s) => s.model.name).join(' → ')}.`,
     starterPrompt,
     steps,
   };

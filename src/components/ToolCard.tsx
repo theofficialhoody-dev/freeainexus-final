@@ -1,4 +1,12 @@
-import { ArrowUpRight } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Code2,
+  Image,
+  MessageSquare,
+  Music,
+  Sparkles,
+} from 'lucide-react';
+import { useState } from 'react';
 import { RadarModel } from '../types/radar';
 import { AppLink } from '../utils/navigation';
 import {
@@ -12,47 +20,67 @@ interface ToolCardProps {
   onLaunch?: (model: RadarModel) => void;
 }
 
-function getMonogram(name: string): string {
-  const cleaned = name.replace(/[^a-zA-Z0-9\s]/g, '').trim();
-  const words = cleaned.split(/\s+/).filter(Boolean);
-  if (words.length >= 2) {
-    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+function getToolDomain(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname.replace(/^www\./, '');
+  } catch {
+    return null;
   }
-  return cleaned.slice(0, 2).toUpperCase() || 'AI';
 }
 
-function getCategoryAccent(category: string): string {
+function CategoryFallbackIcon({ category }: { category: string }) {
   switch (category) {
     case 'Coding & Agents':
-      return 'bg-sky-400/[0.12] text-sky-300 border-sky-400/20';
+      return <Code2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />;
     case 'Image & Video':
-      return 'bg-emerald-300/[0.12] text-emerald-200 border-emerald-300/20';
+      return <Image className="h-3.5 w-3.5 text-emerald-200" aria-hidden="true" />;
     case 'Music & Audio':
-      return 'bg-teal-400/[0.12] text-teal-200 border-teal-400/20';
+      return <Music className="h-3.5 w-3.5 text-teal-200" aria-hidden="true" />;
+    case 'Chat & Research':
+      return (
+        <MessageSquare className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+      );
     default:
-      return 'bg-emerald-500/[0.12] text-emerald-300 border-emerald-400/20';
+      return <Sparkles className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />;
   }
 }
 
 export function ToolCard({ model }: ToolCardProps) {
+  const [faviconFailed, setFaviconFailed] = useState(false);
   const accessBadge = getFrictionlessBadge(model);
   const categoryLabel = getShortCategoryLabel(model);
   const slug = getToolSlug(model);
-  const monogram = getMonogram(model.name);
-  const accentClasses = getCategoryAccent(model.category);
+  const domain = getToolDomain(model.url);
+  const faviconUrl = domain
+    ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`
+    : null;
 
   return (
     <AppLink
       href={`/tool/${slug}`}
-      className="group flex h-full flex-col justify-between gap-3 rounded-2xl border border-white/[0.07] border-t-white/[0.12] bg-[#0F1412]/68 p-3.5 text-left shadow-[0_10px_28px_-16px_rgba(0,0,0,0.68)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-emerald-400/35 hover:bg-[#131A17]/82 hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.78),0_0_20px_-12px_rgba(16,185,129,0.28)] active:translate-y-0 active:scale-[0.98] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:gap-4 sm:p-4"
+      className="group flex h-full flex-col justify-between gap-3 rounded-2xl border border-white/[0.07] border-t border-t-white/15 bg-[#0F1412]/68 p-3.5 text-left shadow-[0_10px_28px_-16px_rgba(0,0,0,0.68)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-emerald-400/35 hover:bg-[#131A17]/82 hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.78),0_0_20px_-12px_rgba(16,185,129,0.28)] active:translate-y-0 active:scale-[0.98] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:gap-4 sm:p-4"
     >
-      {/* Top Row: Monogram Icon + Access Badge */}
+      {/* Top Row: Real Favicon Badge (with SVG Category Fallback) + Access Badge */}
       <div className="flex items-center justify-between gap-2">
         <span
           aria-hidden="true"
-          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border font-mono text-[11px] font-semibold tracking-tight ${accentClasses}`}
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 border-t-white/15 bg-[#0A0E0C]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
         >
-          {monogram}
+          {faviconUrl && !faviconFailed ? (
+            <img
+              src={faviconUrl}
+              alt=""
+              width={18}
+              height={18}
+              loading="lazy"
+              decoding="async"
+              onError={() => setFaviconFailed(true)}
+              className="h-[18px] w-[18px] rounded-[4px] object-contain"
+            />
+          ) : (
+            <CategoryFallbackIcon category={model.category} />
+          )}
         </span>
         <span
           className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap tabular-nums ${

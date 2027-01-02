@@ -54,7 +54,7 @@ export function TopNav({
   }, [menuOpen]);
 
   return (
-    <header className="relative z-40 mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-6">
+    <header className="relative z-40 mx-auto max-w-6xl px-4 pt-[calc(env(safe-area-inset-top)+1rem)] sm:px-6 sm:pt-[calc(env(safe-area-inset-top)+1.5rem)]">
       <div className="flex items-center justify-between gap-4 md:gap-8">
         {/* Zone 1: Brand wordmark (sole left element on mobile) */}
         <AppLink
