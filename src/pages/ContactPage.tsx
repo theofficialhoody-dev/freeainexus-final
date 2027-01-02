@@ -1,5 +1,5 @@
 import { Check, Mail, Send } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 
 type InquiryType =
   | 'Submit a Free Tool'
@@ -21,6 +21,26 @@ export function ContactPage() {
   const [toolUrl, setToolUrl] = useState('');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const typeParam = params.get('type');
+    const toolParam = params.get('tool');
+    const urlParam = params.get('url');
+
+    if (typeParam === 'report' || toolParam) {
+      setInquiryType('Report a Paywall/Broken Link');
+    }
+    if (urlParam) {
+      setToolUrl(urlParam);
+    }
+    if (toolParam) {
+      setMessage(
+        `Reporting a pricing, paywall, or link change for ${toolParam}:\n\n`
+      );
+    }
+  }, []);
 
   const buildMailtoHref = () => {
     const subject = encodeURIComponent(`[FreeAI Nexus] ${inquiryType}`);

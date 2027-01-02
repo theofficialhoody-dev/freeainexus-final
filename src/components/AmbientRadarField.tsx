@@ -1,11 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { MouseEvent, useEffect, useRef } from 'react';
 import { RadarModel } from '../types/radar';
+import { navigateTo } from '../utils/navigation';
+import { getToolSlug } from '../utils/seo';
 
 interface AmbientRadarFieldProps {
   models: RadarModel[];
   pulse?: boolean;
   sonarShockwave?: boolean;
   shockwaveNonce?: number;
+  highlightedIds?: Set<string>;
+  isFiltered?: boolean;
+  beaconIds?: Set<string>;
+  ambientGlow?: string;
 }
 
 const CALLSIGN_MAP: Record<string, string> = {
@@ -38,6 +44,10 @@ export function AmbientRadarField({
   pulse = false,
   sonarShockwave = false,
   shockwaveNonce = 0,
+  highlightedIds,
+  isFiltered = false,
+  beaconIds,
+  ambientGlow = 'rgba(16,185,129,0.12)',
 }: AmbientRadarFieldProps) {
   const parallaxRef = useRef<HTMLDivElement>(null);
 
@@ -71,17 +81,33 @@ export function AmbientRadarField({
     };
   }, []);
 
+  const hasBeacons = Boolean(beaconIds && beaconIds.size > 0);
+
+  const handleNodeClick = (
+    e: MouseEvent<HTMLAnchorElement | SVGAElement>,
+    slug: string
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    navigateTo(`/tool/${slug}`);
+  };
+
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-[76px] bottom-0 z-0 flex items-center justify-center overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0%,black_64px,black_100%)]"
+      className="pointer-events-none fixed inset-x-0 top-[72px] bottom-0 z-0 flex items-center justify-center overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0%,black_56px,black_100%)]"
     >
-      {/* Subtle radial emerald aura */}
+      {/* Subtle Category-Reactive Radial Aura */}
       <div
-        className={`absolute h-[680px] w-[860px] rounded-full bg-[radial-gradient(circle_at_50%_42%,rgba(16,185,129,0.12),transparent_62%)] transition-all duration-500 sm:h-[820px] sm:w-[1060px] ${
+        style={{
+          background: `radial-gradient(circle at 50% 42%, ${ambientGlow}, transparent 62%)`,
+        }}
+        className={`absolute h-[680px] w-[860px] rounded-full transition-all duration-500 sm:h-[820px] sm:w-[1060px] ${
           pulse || sonarShockwave
             ? 'scale-105 opacity-100'
-            : 'scale-100 opacity-85'
+            : 'scale-100 opacity-90'
         }`}
       />
 
@@ -108,11 +134,6 @@ export function AmbientRadarField({
               <stop offset="0%" stopColor="#10B981" stopOpacity="0" />
               <stop offset="100%" stopColor="#10B981" stopOpacity="0.2" />
             </linearGradient>
-            <radialGradient id="shockwaveGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="72%" stopColor="#10B981" stopOpacity="0" />
-              <stop offset="94%" stopColor="#10B981" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
-            </radialGradient>
           </defs>
 
           {/* 3 Ultra-faint concentric rings */}
@@ -122,7 +143,7 @@ export function AmbientRadarField({
             r="165"
             stroke={
               pulse || sonarShockwave
-                ? 'rgba(16,185,129,0.2)'
+                ? 'rgba(16,185,129,0.22)'
                 : 'rgba(255,255,255,0.045)'
             }
             strokeWidth="1"
@@ -133,7 +154,7 @@ export function AmbientRadarField({
             r="265"
             stroke={
               pulse || sonarShockwave
-                ? 'rgba(16,185,129,0.15)'
+                ? 'rgba(16,185,129,0.16)'
                 : 'rgba(255,255,255,0.04)'
             }
             strokeWidth="1"
@@ -144,33 +165,33 @@ export function AmbientRadarField({
             r="370"
             stroke={
               pulse || sonarShockwave
-                ? 'rgba(16,185,129,0.11)'
+                ? 'rgba(16,185,129,0.12)'
                 : 'rgba(255,255,255,0.035)'
             }
             strokeWidth="1"
           />
 
-          {/* Radial Shockwave Ring triggered from Ghost Mascot */}
+          {/* Ultra-thin 1px Radar Sonar Ring triggered on Shuffle */}
           {sonarShockwave && (
             <g key={shockwaveNonce} className="radar-shockwave-wave">
               <circle
                 cx="400"
                 cy="400"
                 r="370"
-                fill="url(#shockwaveGlow)"
-                stroke="#10B981"
-                strokeWidth="1.5"
-                strokeOpacity="0.65"
+                fill="none"
+                stroke="#34D399"
+                strokeWidth="1"
+                strokeOpacity="0.7"
               />
             </g>
           )}
 
-          {/* Subtle 18s rotating radar sweep wedge (trailing behind leading edge at -45deg) */}
+          {/* Subtle 18s rotating radar sweep wedge */}
           <g className="ambient-radar-sweep origin-[400px_400px]">
             <path
               d="M400 400 L400 30 A370 370 0 0 1 662 138 Z"
               fill="url(#ambientSweepBeam)"
-              opacity="0.32"
+              opacity="0.28"
             />
             <line
               x1="400"
@@ -182,7 +203,7 @@ export function AmbientRadarField({
             />
           </g>
 
-          {/* Sweep-Activated Tool Blips + Whisper-Quiet Monospace AI Labels */}
+          {/* Interactive Category-Reactive & Clickable Tool Nodes */}
           {models.map((model, idx) => {
             const angleDeg = (idx * 137.5) % 360;
             const angleRad = angleDeg * (Math.PI / 180);
@@ -190,33 +211,81 @@ export function AmbientRadarField({
             const cx = Number((400 + Math.cos(angleRad) * ringRadius).toFixed(1));
             const cy = Number((400 + Math.sin(angleRad) * ringRadius).toFixed(1));
 
-            // Leading beam edge starts at -45deg and rotates clockwise over 18s
             const deltaDeg = (((angleDeg + 45) % 360) + 360) % 360;
             const sector = Math.round(deltaDeg / 15) % 24;
             const sectorClass = `radar-sector-${sector}`;
             const labelOnLeft = cx < 400;
+            const slug = getToolSlug(model);
+
+            const isBeacon = Boolean(beaconIds?.has(model.id));
+            const isMatched = Boolean(highlightedIds?.has(model.id));
+            const litByFilter = isFiltered && isMatched;
+            const dimmedByState =
+              (hasBeacons && !isBeacon && !litByFilter) ||
+              (isFiltered && !isMatched && !isBeacon);
+
+            const dotFill = isBeacon
+              ? '#34D399'
+              : litByFilter
+                ? '#10B981'
+                : '#9CA3AF';
+            const textFill = isBeacon
+              ? '#6EE7B7'
+              : litByFilter
+                ? '#34D399'
+                : '#9CA3AF';
+            const nodeOpacity = isBeacon
+              ? 0.95
+              : litByFilter
+                ? 0.8
+                : dimmedByState
+                  ? 0.15
+                  : undefined;
+
+            const useSweepAnimation = !isBeacon && !isFiltered && !hasBeacons;
 
             return (
-              <g key={model.id}>
+              <a
+                key={model.id}
+                href={`/tool/${slug}`}
+                onClick={(e) => handleNodeClick(e, slug)}
+                tabIndex={-1}
+                className="pointer-events-auto cursor-pointer group/node"
+              >
+                {isBeacon && (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r="6"
+                    fill="none"
+                    stroke="#34D399"
+                    strokeWidth="1"
+                    className="radar-beacon-ring"
+                  />
+                )}
                 <circle
                   cx={cx}
                   cy={cy}
-                  r="2.4"
-                  fill="#9CA3AF"
-                  opacity="0.15"
-                  className={`radar-blip-dot ${sectorClass}`}
+                  r={isBeacon ? '3.4' : litByFilter ? '2.8' : '2.4'}
+                  fill={dotFill}
+                  opacity={nodeOpacity}
+                  className={`radar-node-transition group-hover/node:fill-white ${
+                    useSweepAnimation ? `radar-blip-dot ${sectorClass}` : ''
+                  }`}
                 />
                 <text
                   x={labelOnLeft ? cx - 7 : cx + 7}
                   y={cy + 3}
                   textAnchor={labelOnLeft ? 'end' : 'start'}
-                  fill="#9CA3AF"
-                  opacity="0.15"
-                  className={`font-mono text-[10px] font-medium tracking-wider uppercase radar-blip-label ${sectorClass}`}
+                  fill={textFill}
+                  opacity={nodeOpacity}
+                  className={`radar-node-transition font-mono text-[10px] font-medium tracking-wider uppercase group-hover/node:fill-white group-hover/node:opacity-100 ${
+                    useSweepAnimation ? `radar-blip-label ${sectorClass}` : ''
+                  }`}
                 >
                   {getRadarCallsign(model)}
                 </text>
-              </g>
+              </a>
             );
           })}
         </svg>

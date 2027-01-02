@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
+  Bookmark,
   Check,
   ChevronRight,
   Copy,
@@ -15,6 +16,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ToolCard } from '../components/ToolCard';
 import { RadarModel } from '../types/radar';
 import { AppLink } from '../utils/navigation';
+import { buildPromptLaunchUrl } from '../utils/promptLinks';
 import {
   getFreeTierBadge,
   getOutcomeCategoryLabel,
@@ -26,6 +28,8 @@ import { getToolSlug, getVerifiedLabel } from '../utils/seo';
 interface ToolDetailProps {
   model: RadarModel;
   allModels: RadarModel[];
+  isSaved?: boolean;
+  onToggleSave?: (model: RadarModel) => void;
   onCopyText: (text: string, customToast?: string) => Promise<void> | void;
   onLaunch: (model: RadarModel) => void;
 }
@@ -33,6 +37,8 @@ interface ToolDetailProps {
 export function ToolDetail({
   model,
   allModels,
+  isSaved = false,
+  onToggleSave,
   onCopyText,
   onLaunch,
 }: ToolDetailProps) {
@@ -50,6 +56,10 @@ export function ToolDetail({
   const webReady = isWebReady(model);
   const verifiedLabel = getVerifiedLabel(model);
   const launchUrl = model.affiliateUrl || model.url;
+  const promptLaunch = buildPromptLaunchUrl(model, model.starterPrompt);
+  const reportHref = `/contact?type=report&tool=${encodeURIComponent(
+    model.name
+  )}&url=${encodeURIComponent(model.url)}`;
   const slug = getToolSlug(model);
 
   const overviewParagraphs = useMemo(() => {
@@ -183,6 +193,16 @@ export function ToolDetail({
           <div className="min-w-0 flex-1 space-y-4">
             {/* Status & Attribute Pills */}
             <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/35 bg-[#10B981]/[0.1] px-3 py-1 font-mono text-[11px] font-medium text-[#34D399]">
+                <span
+                  aria-hidden="true"
+                  className="relative flex h-2 w-2 shrink-0 items-center justify-center"
+                >
+                  <span className="status-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981]" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
+                </span>
+                <span>Radar Status: Active · $0 Verified</span>
+              </span>
               <span className="inline-flex items-center rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 font-mono text-[11px] font-medium text-[#CBD5E1]">
                 {categoryLabel}
               </span>
@@ -207,13 +227,6 @@ export function ToolDetail({
                   Runs Locally
                 </span>
               )}
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0B0D11]/45 px-3 py-1 font-mono text-[11px] text-[#CBD5E1]">
-                <ShieldCheck
-                  className="h-3.5 w-3.5 text-[#10B981]"
-                  aria-hidden="true"
-                />
-                {verifiedLabel}
-              </span>
             </div>
 
             <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
@@ -224,7 +237,7 @@ export function ToolDetail({
               {model.purpose}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1 font-mono text-xs text-[#9CA3AF]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1 font-mono text-xs text-[#9CA3AF]">
               <span
                 className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                   webReady
@@ -237,11 +250,20 @@ export function ToolDetail({
               <span aria-hidden="true" className="text-white/20">
                 ·
               </span>
-              <span>{model.freeReality}</span>
+              <span>{verifiedLabel}</span>
+              <span aria-hidden="true" className="text-white/20">
+                ·
+              </span>
+              <AppLink
+                href={reportHref}
+                className="text-[#9CA3AF] underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#10B981] hover:decoration-[#10B981]/60"
+              >
+                Report a paywall change
+              </AppLink>
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col lg:items-stretch">
+          <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row lg:flex-col lg:items-stretch">
             <a
               href={launchUrl}
               target="_blank"
@@ -257,9 +279,30 @@ export function ToolDetail({
               <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </a>
 
+            {onToggleSave && (
+              <button
+                type="button"
+                aria-pressed={isSaved}
+                onClick={() => onToggleSave(model)}
+                className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-5 py-2.5 font-mono text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap ${
+                  isSaved
+                    ? 'border-[#10B981]/45 bg-[#10B981]/[0.14] text-[#34D399]'
+                    : 'border-white/12 bg-white/[0.04] text-[#E5E7EB] hover:border-[#10B981]/45 hover:text-white'
+                }`}
+              >
+                <Bookmark
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    isSaved ? 'fill-current text-[#34D399]' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{isSaved ? 'Saved to My Stack' : 'Save to My Stack'}</span>
+              </button>
+            )}
+
             <AppLink
               href="/"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/[0.03] px-5 py-2.5 font-mono text-xs font-medium text-[#CBD5E1] transition-colors hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-white/10 bg-transparent px-5 py-2 font-mono text-xs font-medium text-[#9CA3AF] transition-colors hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>All Free Tools</span>
@@ -305,23 +348,37 @@ export function ToolDetail({
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={handleCopyPrompt}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 font-mono text-xs font-medium text-white transition-colors hover:border-[#10B981]/50 hover:bg-[#10B981]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-          >
-            {copiedPrompt ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
-                <span className="text-[#10B981]">Copied!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5 text-[#9CA3AF]" aria-hidden="true" />
-                <span>Copy Prompt</span>
-              </>
+          <div className="flex flex-wrap items-center gap-2">
+            {promptLaunch.prefilled && (
+              <a
+                href={promptLaunch.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onLaunch(model)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#10B981]/35 bg-[#10B981]/15 px-4 py-2 font-mono text-xs font-medium text-[#34D399] transition-colors hover:bg-[#10B981]/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
+              >
+                <span>Launch With Prompt</span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </a>
             )}
-          </button>
+            <button
+              type="button"
+              onClick={handleCopyPrompt}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 font-mono text-xs font-medium text-white transition-colors hover:border-[#10B981]/50 hover:bg-[#10B981]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap"
+            >
+              {copiedPrompt ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+                  <span className="text-[#10B981]">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 text-[#9CA3AF]" aria-hidden="true" />
+                  <span>Copy Prompt</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <p className="mt-4 whitespace-pre-wrap break-words rounded-2xl border border-white/10 bg-[#0B0D11]/45 p-5 font-sans text-base leading-relaxed text-white/95">
@@ -410,7 +467,7 @@ export function ToolDetail({
           <div className="mt-6 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 text-xs leading-relaxed text-[#9CA3AF]">
             Spotted a paywall change or broken link on {model.name}?{' '}
             <AppLink
-              href="/contact"
+              href={reportHref}
               className="font-medium text-[#10B981] underline underline-offset-4 hover:text-emerald-300"
             >
               Report it here

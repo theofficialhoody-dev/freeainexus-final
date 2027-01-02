@@ -53,7 +53,7 @@ export function SupportButton({ placement = 'header' }: SupportButtonProps) {
           ? 'border-[#10B981]/55 bg-[#11151E] text-white shadow-[0_0_20px_-6px_rgba(16,185,129,0.5)]'
           : 'border-white/12 bg-[#11151E]/75 text-[#9CA3AF] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] hover:border-[#10B981]/45 hover:text-white hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_0_20px_-6px_rgba(16,185,129,0.4)]'
       }`
-    : `inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[11px] font-medium tracking-wide transition-all duration-200 backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap shrink-0 ${
+    : `inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono text-[11px] font-medium tracking-wide transition-all duration-200 backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] whitespace-nowrap shrink-0 sm:gap-2 sm:px-3.5 ${
         open
           ? 'border-[#10B981]/60 bg-[#11151E]/95 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_0_24px_-4px_rgba(16,185,129,0.45)]'
           : 'border-white/15 bg-[#11151E]/85 text-[#D1D5DB] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.45)] hover:border-[#10B981]/50 hover:text-white hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.26),0_0_22px_-6px_rgba(16,185,129,0.45)]'
@@ -78,7 +78,10 @@ export function SupportButton({ placement = 'header' }: SupportButtonProps) {
           className="h-3.5 w-3.5 shrink-0 text-[#10B981]"
           aria-hidden="true"
         />
-        <span>Fuel the Index</span>
+        <span>
+          Fuel
+          <span className="hidden sm:inline"> the Index</span>
+        </span>
       </button>
 
       {open && (

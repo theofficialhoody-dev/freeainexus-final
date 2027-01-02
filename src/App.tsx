@@ -1,4 +1,4 @@
-import { Check, Copy, Lock, X, Zap } from 'lucide-react';
+import { ArrowUpRight, Bookmark, Check, Copy, Lock, Search, Star, X, Zap } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { GhostMascot } from './components/BrandLogo';
@@ -15,6 +15,7 @@ import {
 } from './data/humanGoals';
 import rawModelsData from './data/models.json';
 import { useLiveMetrics } from './hooks/useLiveMetrics';
+import { useSavedStack } from './hooks/useSavedStack';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { GuideDetail } from './pages/GuideDetail';
@@ -24,6 +25,7 @@ import { TermsPage } from './pages/TermsPage';
 import { ToolDetail } from './pages/ToolDetail';
 import { RadarDataset, RadarModel } from './types/radar';
 import { AppLink, normalizePathname } from './utils/navigation';
+import { buildPromptLaunchUrl } from './utils/promptLinks';
 import { buildRadarSummary, isWebReady, routeModels } from './utils/router';
 import {
   applyDocumentMeta,
@@ -61,6 +63,15 @@ const CATEGORY_FILTERS: { id: CategoryFilterId; label: string }[] = [
   { id: 'images', label: 'Images' },
   { id: 'audio', label: 'Audio' },
 ];
+
+const CATEGORY_AMBIENT_GLOW: Record<CategoryFilterId, string> = {
+  all: 'rgba(16,185,129,0.12)',
+  beginner: 'rgba(16,185,129,0.15)',
+  write: 'rgba(20,184,166,0.14)',
+  code: 'rgba(16,185,129,0.16)',
+  images: 'rgba(52,211,153,0.14)',
+  audio: 'rgba(110,231,183,0.13)',
+};
 
 const DEFAULT_PRIORITY_IDS = [
   'notebooklm',
@@ -170,9 +181,12 @@ export default function App({ initialPath }: AppProps) {
   const [activeCategory, setActiveCategory] = useState<CategoryFilterId>('all');
   const [noSignupOnly, setNoSignupOnly] = useState(false);
   const [runsLocallyOnly, setRunsLocallyOnly] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [showAllPages, setShowAllPages] = useState(false);
   const [sonarPulse, setSonarPulse] = useState(false);
+  const [sonarShockwave, setSonarShockwave] = useState(false);
+  const [shockwaveNonce, setShockwaveNonce] = useState(0);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [mascotCelebrating, setMascotCelebrating] = useState(false);
   const [mascotNonce, setMascotNonce] = useState(0);
@@ -180,11 +194,14 @@ export default function App({ initialPath }: AppProps) {
   const [toastText, setToastText] = useState<string | null>(null);
 
   const { visits, launches, trackLaunch } = useLiveMetrics();
+  const { savedIds, savedCount, toggleSaved, saveMany, isSaved } =
+    useSavedStack();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const directoryGridRef = useRef<HTMLDivElement>(null);
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
+  const shockwaveTimerRef = useRef<number | null>(null);
   const mascotTimerRef = useRef<number | null>(null);
   const workflowDeckRef = useRef<ShuffleWorkflow[]>(SHUFFLE_WORKFLOWS);
   const workflowIdxRef = useRef<number>(-1);
@@ -220,6 +237,17 @@ export default function App({ initialPath }: AppProps) {
     pulseTimerRef.current = window.setTimeout(() => {
       setSonarPulse(false);
     }, 450);
+  };
+
+  const triggerSonarShockwave = () => {
+    setShockwaveNonce((prev) => prev + 1);
+    setSonarShockwave(true);
+    if (shockwaveTimerRef.current) {
+      window.clearTimeout(shockwaveTimerRef.current);
+    }
+    shockwaveTimerRef.current = window.setTimeout(() => {
+      setSonarShockwave(false);
+    }, 680);
   };
 
   const triggerMascotCelebrate = () => {
@@ -263,9 +291,15 @@ export default function App({ initialPath }: AppProps) {
   }, [currentPath, query, activeWorkflow]);
 
   useEffect(() => {
+    if (savedOnly && savedCount === 0) {
+      setSavedOnly(false);
+    }
+  }, [savedOnly, savedCount]);
+
+  useEffect(() => {
     setCurrentPage(1);
     setShowAllPages(false);
-  }, [query, activeCategory, noSignupOnly, runsLocallyOnly]);
+  }, [query, activeCategory, noSignupOnly, runsLocallyOnly, savedOnly]);
 
   const workflowStepModels = useMemo(() => {
     if (!activeWorkflow) return [];
@@ -320,6 +354,9 @@ export default function App({ initialPath }: AppProps) {
       if (runsLocallyOnly && model.runsLocally !== true) {
         return false;
       }
+      if (savedOnly && !savedIds.includes(model.id)) {
+        return false;
+      }
       return true;
     });
 
@@ -327,6 +364,7 @@ export default function App({ initialPath }: AppProps) {
       (activeCategory === 'all' || activeCategory === 'beginner') &&
       !noSignupOnly &&
       !runsLocallyOnly &&
+      !savedOnly &&
       !query.trim()
     ) {
       return [...filtered].sort((a, b) => {
@@ -342,7 +380,51 @@ export default function App({ initialPath }: AppProps) {
     }
 
     return filtered;
-  }, [searchRanked, activeCategory, noSignupOnly, runsLocallyOnly, query]);
+  }, [
+    searchRanked,
+    activeCategory,
+    noSignupOnly,
+    runsLocallyOnly,
+    savedOnly,
+    savedIds,
+    query,
+  ]);
+
+  const isRadarFiltered =
+    activeCategory !== 'all' ||
+    noSignupOnly ||
+    runsLocallyOnly ||
+    savedOnly ||
+    Boolean(query.trim());
+
+  const highlightedRadarIds = useMemo(
+    () => new Set(filteredModels.map((m) => m.id)),
+    [filteredModels]
+  );
+
+  const beaconRadarIds = useMemo(
+    () => new Set(workflowStepModels.map(({ model }) => model.id)),
+    [workflowStepModels]
+  );
+
+  const ambientGlow = savedOnly
+    ? 'rgba(250,204,21,0.10)'
+    : CATEGORY_AMBIENT_GLOW[activeCategory];
+
+  const workflowPromptLaunch = useMemo(() => {
+    if (!activeWorkflow) return null;
+    for (const { model } of workflowStepModels) {
+      const link = buildPromptLaunchUrl(model, activeWorkflow.starterPrompt);
+      if (link.prefilled) {
+        return { model, url: link.url };
+      }
+    }
+    return null;
+  }, [activeWorkflow, workflowStepModels]);
+
+  const isWorkflowStackSaved =
+    workflowStepModels.length > 0 &&
+    workflowStepModels.every(({ model }) => isSaved(model.id));
 
   const totalPages = Math.max(
     1,
@@ -361,7 +443,8 @@ export default function App({ initialPath }: AppProps) {
     Boolean(query.trim()) ||
     activeCategory !== 'all' ||
     noSignupOnly ||
-    runsLocallyOnly;
+    runsLocallyOnly ||
+    savedOnly;
 
   const resetAllFilters = () => {
     setActiveWorkflow(null);
@@ -370,6 +453,7 @@ export default function App({ initialPath }: AppProps) {
     setActiveCategory('all');
     setNoSignupOnly(false);
     setRunsLocallyOnly(false);
+    setSavedOnly(false);
   };
 
   const handleClearSearch = () => {
@@ -403,6 +487,28 @@ export default function App({ initialPath }: AppProps) {
     setRunsLocallyOnly((prev) => !prev);
   };
 
+  const handleToggleSavedOnly = () => {
+    setQuery('');
+    setActiveWorkflow(null);
+    setCopiedWorkflowPrompt(false);
+    setSavedOnly((prev) => !prev);
+  };
+
+  const handleToggleWorkflowStack = () => {
+    if (!workflowStepModels.length) return;
+    const ids = workflowStepModels.map(({ model }) => model.id);
+    if (isWorkflowStackSaved) {
+      ids.forEach((id) => {
+        if (savedIds.includes(id)) toggleSaved(id);
+      });
+      showToast('Removed workflow tools from My Stack.');
+    } else {
+      saveMany(ids);
+      triggerMascotCelebrate();
+      showToast(`Saved ${ids.length} tools to My Stack.`);
+    }
+  };
+
   const handleShuffleWorkflow = () => {
     const lastId = activeWorkflow?.id;
     if (!deckInitializedRef.current) {
@@ -433,6 +539,7 @@ export default function App({ initialPath }: AppProps) {
     setCopiedWorkflowPrompt(false);
     setActiveWorkflow(next);
     triggerSonarPulse();
+    triggerSonarShockwave();
     triggerMascotCelebrate();
   };
 
@@ -455,6 +562,7 @@ export default function App({ initialPath }: AppProps) {
     setActiveCategory('all');
     setNoSignupOnly(false);
     setRunsLocallyOnly(false);
+    setSavedOnly(false);
     setQuery(intent);
     triggerSonarPulse();
   };
@@ -535,6 +643,16 @@ export default function App({ initialPath }: AppProps) {
         <ToolDetail
           model={activeToolRouteModel}
           allModels={dataset.models}
+          isSaved={isSaved(activeToolRouteModel.id)}
+          onToggleSave={(m) => {
+            const wasSaved = isSaved(m.id);
+            toggleSaved(m.id);
+            showToast(
+              wasSaved
+                ? `${m.name} removed from My Stack.`
+                : `${m.name} saved to My Stack.`
+            );
+          }}
           onCopyText={handleCopyText}
           onLaunch={handleLaunchTool}
         />
@@ -593,40 +711,23 @@ export default function App({ initialPath }: AppProps) {
             {formattedAuditDate}
           </p>
 
-          {/* Unbroken Smoked-Glass Search Bar with Integrated Mascot & Single ↻ Shuffle */}
+          {/* Unified Spotlight-Style Command Bar with Integrated [ MiniRobot + Shuffle ] Pill */}
           <form
             onSubmit={handleSearchSubmit}
-            className="mx-auto mt-8 max-w-2xl"
+            className="relative mx-auto mt-8 max-w-2xl"
           >
-            <div className="flex h-14 items-center gap-3 rounded-2xl border border-white/[0.12] bg-[#0B0D11]/55 pl-4 pr-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl transition-all duration-200 focus-within:border-[#10B981]/50 focus-within:bg-[#0B0D11]/70 focus-within:shadow-[0_20px_56px_rgba(0,0,0,0.55),0_0_0_1px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.12)] sm:h-[60px] sm:pl-5">
-              {/* Integrated Mini Robot Mascot in Left Icon Slot */}
-              <div
+            {sonarShockwave && (
+              <span
+                key={`search-sonar-${shockwaveNonce}`}
                 aria-hidden="true"
-                className="relative flex h-6 w-6 shrink-0 items-center justify-center"
-              >
-                {mascotCelebrating && (
-                  <span
-                    key={`mascot-pulse-${mascotNonce}`}
-                    className="ghost-ripple-emit pointer-events-none absolute inset-0 rounded-full border border-emerald-400/80"
-                  />
-                )}
-                <GhostMascot
-                  key={mascotCelebrating ? `mascot-${mascotNonce}` : 'mascot-idle'}
-                  size={24}
-                  idle={!mascotCelebrating}
-                  lookX={
-                    isSearchFocused || query.length > 0
-                      ? 1.4 + (Math.min(query.length, 30) / 30) * 2.6
-                      : 0
-                  }
-                  lookY={0}
-                  className={
-                    mascotCelebrating
-                      ? 'ghost-bar-celebrate'
-                      : 'drop-shadow-[0_0_6px_rgba(16,185,129,0.28)]'
-                  }
-                />
-              </div>
+                className="sonar-thin-ring pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[200px] w-[200px] rounded-full border border-emerald-400/75"
+              />
+            )}
+            <div className="flex h-14 items-center gap-3 rounded-2xl border border-white/10 bg-[#0D1117]/90 pl-4 pr-2 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-all duration-300 focus-within:border-emerald-500/50 focus-within:shadow-[0_0_35px_rgba(16,185,129,0.15)] sm:h-[60px] sm:pl-5 sm:pr-2.5">
+              <Search
+                className="h-4 w-4 shrink-0 text-zinc-400"
+                aria-hidden="true"
+              />
               <label htmlFor="intent-search-input" className="sr-only">
                 Search free AI tools by task, name, or category
               </label>
@@ -648,13 +749,13 @@ export default function App({ initialPath }: AppProps) {
                 className="w-full min-w-0 bg-transparent text-[15px] text-white placeholder:text-[#9CA3AF]/65 focus:outline-none sm:text-base"
               />
 
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 {query.trim() ? (
                   <button
                     type="button"
                     onClick={handleClearSearch}
                     aria-label="Clear search"
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[#CBD5E1] transition-colors hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                    className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -668,10 +769,41 @@ export default function App({ initialPath }: AppProps) {
                   type="button"
                   onClick={handleShuffleWorkflow}
                   aria-label="Shuffle an inspiring free AI goal and tool workflow"
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-emerald-400 transition-all duration-150 hover:bg-emerald-500/25 hover:text-emerald-300 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                  className="group/shuffle inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-emerald-300 transition-all hover:bg-emerald-500/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:px-3"
                 >
-                  <span aria-hidden="true">↻</span>
-                  <span>Shuffle</span>
+                  <span
+                    aria-hidden="true"
+                    className="relative flex h-5 w-5 shrink-0 items-center justify-center"
+                  >
+                    {mascotCelebrating && (
+                      <span
+                        key={`mascot-pulse-${mascotNonce}`}
+                        className="ghost-ripple-emit pointer-events-none absolute inset-0 rounded-full border border-emerald-400/80"
+                      />
+                    )}
+                    <GhostMascot
+                      key={
+                        mascotCelebrating
+                          ? `mascot-${mascotNonce}`
+                          : 'mascot-idle'
+                      }
+                      size={20}
+                      idle={!mascotCelebrating}
+                      lookX={
+                        isSearchFocused || query.length > 0 ? -2.2 : 0
+                      }
+                      lookY={0}
+                      className={
+                        mascotCelebrating
+                          ? 'ghost-bar-celebrate'
+                          : 'drop-shadow-[0_0_6px_rgba(16,185,129,0.3)] transition-transform duration-150 group-hover/shuffle:scale-110'
+                      }
+                    />
+                  </span>
+                  <span aria-hidden="true" className="sm:hidden">
+                    ↻
+                  </span>
+                  <span className="hidden sm:inline">Shuffle</span>
                 </button>
               </div>
             </div>
@@ -722,7 +854,35 @@ export default function App({ initialPath }: AppProps) {
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex flex-wrap shrink-0 items-center gap-2">
+                {workflowPromptLaunch && (
+                  <a
+                    href={workflowPromptLaunch.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => handleLaunchTool(workflowPromptLaunch.model)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-emerald-200 transition-colors hover:bg-emerald-500/30 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                  >
+                    <span>Launch With Prompt</span>
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  aria-pressed={isWorkflowStackSaved}
+                  onClick={handleToggleWorkflowStack}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                    isWorkflowStackSaved
+                      ? 'border-amber-400/40 bg-amber-400/15 text-amber-200 hover:bg-amber-400/20'
+                      : 'border-white/10 bg-white/[0.04] text-[#CBD5E1] hover:border-emerald-500/30 hover:text-white'
+                  }`}
+                >
+                  <Bookmark
+                    className={`h-3 w-3 ${isWorkflowStackSaved ? 'fill-amber-300 text-amber-300' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{isWorkflowStackSaved ? 'Saved' : 'Save Stack'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleCopyWorkflowPrompt}
@@ -847,6 +1007,29 @@ export default function App({ initialPath }: AppProps) {
                 />
                 <span>Runs Locally</span>
               </button>
+
+              {savedCount > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={savedOnly}
+                  onClick={handleToggleSavedOnly}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
+                    savedOnly
+                      ? 'border-amber-400/50 bg-amber-400/[0.16] text-amber-100 shadow-[0_0_16px_rgba(250,204,21,0.2),inset_0_1px_0_rgba(255,255,255,0.1)]'
+                      : 'border-white/[0.14] bg-white/[0.04] text-[#CBD5E1] hover:border-amber-400/40 hover:bg-white/[0.07] hover:text-white'
+                  }`}
+                >
+                  <Star
+                    className={`h-3.5 w-3.5 ${
+                      savedOnly
+                        ? 'fill-amber-300 text-amber-300'
+                        : 'text-amber-300/90'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="tabular-nums">Saved ({savedCount})</span>
+                </button>
+              )}
             </div>
 
             <span className="ml-auto hidden shrink-0 pl-4 pr-3 font-mono text-xs tabular-nums text-[#9CA3AF]/70 md:inline">
@@ -973,8 +1156,12 @@ export default function App({ initialPath }: AppProps) {
       <AmbientRadarField
         models={dataset.models}
         pulse={sonarPulse}
-        sonarShockwave={false}
-        shockwaveNonce={0}
+        sonarShockwave={sonarShockwave}
+        shockwaveNonce={shockwaveNonce}
+        highlightedIds={highlightedRadarIds}
+        isFiltered={isRadarFiltered}
+        beaconIds={beaconRadarIds}
+        ambientGlow={ambientGlow}
       />
 
       {/* Top Navigation */}
