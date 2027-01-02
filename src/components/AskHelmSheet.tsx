@@ -31,6 +31,7 @@ interface ChatTurn {
 
 interface AskHelmSheetProps {
   open: boolean;
+  activeTab: 'build' | 'rescue' | 'index' | 'saved';
   models: RadarModel[];
   lastChecked: string;
   onClose: () => void;
@@ -40,6 +41,10 @@ interface AskHelmSheetProps {
   onOpenFilteredIndex: (filter: 'no-signup' | 'free-api') => void;
   onCopyPrompt: (text: string, customToast?: string) => Promise<void>;
   onLaunchTool: (model: RadarModel) => void;
+  onMakeStackNoSignup?: () => void;
+  onSimplifyPrompt?: () => void;
+  onSurpriseCombo?: () => void;
+  onAutoLaunchRescueBackup?: () => void;
 }
 
 const INTRO_TURN: ChatTurn = {
@@ -50,6 +55,7 @@ const INTRO_TURN: ChatTurn = {
 
 export function AskHelmSheet({
   open,
+  activeTab,
   models,
   lastChecked,
   onClose,
@@ -59,6 +65,10 @@ export function AskHelmSheet({
   onOpenFilteredIndex,
   onCopyPrompt,
   onLaunchTool,
+  onMakeStackNoSignup,
+  onSimplifyPrompt,
+  onSurpriseCombo,
+  onAutoLaunchRescueBackup,
 }: AskHelmSheetProps) {
   const [input, setInput] = useState('');
   const [turns, setTurns] = useState<ChatTurn[]>([INTRO_TURN]);
@@ -172,7 +182,7 @@ export function AskHelmSheet({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <h2 className="font-display text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F7F5]">
-                  Ask Helm
+                  Ask Helm Lens
                 </h2>
                 <span className="rounded-full border border-emerald-400/35 bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-emerald-300">
                   Local
@@ -199,6 +209,74 @@ export function AskHelmSheet({
           ref={scrollRef}
           className="flex-1 space-y-3 overflow-y-auto px-4 py-3 sm:px-5"
         >
+          {/* Agentic 1-Tap Stack Modifiers tailored to active tab */}
+          {(activeTab === 'build' || activeTab === 'rescue') && (
+            <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-2.5">
+              <p className="mb-1.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-emerald-300/85">
+                {activeTab === 'rescue' ? 'Instant Rescue Action' : '1-Tap Stack Modifiers'}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {activeTab === 'build' ? (
+                  <>
+                    {onMakeStackNoSignup && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic();
+                          onMakeStackNoSignup();
+                          onClose();
+                        }}
+                        className="nexus-tactile cursor-pointer rounded-xl border border-emerald-400/45 bg-emerald-500/18 px-2.5 py-1.5 text-[11.5px] font-semibold text-emerald-100 hover:bg-emerald-500/28 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                      >
+                        ⚡ Make Stack 100% No Sign-Up
+                      </button>
+                    )}
+                    {onSimplifyPrompt && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic();
+                          onSimplifyPrompt();
+                          onClose();
+                        }}
+                        className="nexus-tactile cursor-pointer rounded-xl border border-white/[0.12] bg-white/[0.05] px-2.5 py-1.5 text-[11.5px] font-medium text-[#E5ECE9] hover:border-emerald-400/40 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                      >
+                        ✨ Simplify Prompt for Beginners
+                      </button>
+                    )}
+                    {onSurpriseCombo && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic();
+                          onSurpriseCombo();
+                          onClose();
+                        }}
+                        className="nexus-tactile cursor-pointer rounded-xl border border-white/[0.12] bg-white/[0.05] px-2.5 py-1.5 text-[11.5px] font-medium text-[#E5ECE9] hover:border-emerald-400/40 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                      >
+                        🎲 Surprise $0 Combo
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  onAutoLaunchRescueBackup && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic();
+                        onAutoLaunchRescueBackup();
+                        onClose();
+                      }}
+                      className="nexus-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#10B981] px-3 py-2 text-[12px] font-semibold text-[#050807] hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                    >
+                      🛡️ Auto-Launch Fastest Unlimited Backup
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Starter Chips */}
           <div className="flex flex-wrap gap-1.5">
             {HELM_STARTER_CHIPS.map((chip) => (

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { RefObject, useId } from 'react';
 
 interface BrandMarkProps {
   size?: number;
@@ -142,6 +142,7 @@ interface GhostMascotProps {
   idle?: boolean;
   lookX?: number;
   lookY?: number;
+  visorRef?: RefObject<SVGGElement | null>;
   className?: string;
 }
 
@@ -152,6 +153,7 @@ export function GhostMascot({
   idle = false,
   lookX = 0,
   lookY = 0,
+  visorRef,
   className = '',
 }: GhostMascotProps) {
   const stateClass = celebrating
@@ -182,9 +184,10 @@ export function GhostMascot({
       <rect x="35.0" y="19.6" width="2.2" height="5.5" rx="1.1" fill="#FFFFFF" />
       <rect x="15.2" y="19.7" width="17.6" height="8.6" rx="4.3" fill="#0B0D11" />
       <g
+        ref={visorRef}
         style={{
           transform: `translate(${lookX}px, ${lookY}px)`,
-          transition: 'transform 160ms cubic-bezier(0.16, 1, 0.3, 1)',
+          transition: visorRef ? 'none' : 'transform 160ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
       >
         <circle

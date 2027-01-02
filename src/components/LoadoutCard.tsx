@@ -372,6 +372,8 @@ export function LoadoutCard({
             <li
               key={`${loadout.id}-${forgeNonce}-step-${idx}-${step.model.id}`}
               data-helm-target={`step-${step.stepNumber}`}
+              data-helm-tool-id={step.model.id}
+              data-helm-step-index={idx}
               data-helm-tool={step.model.name}
               data-helm-desc={step.model.purpose}
               data-helm-limit={getLimitNote(step.model)}

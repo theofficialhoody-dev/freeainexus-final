@@ -93,6 +93,7 @@ export function ToolCard({ model, onAddToStack }: ToolCardProps) {
   return (
     <article
       data-helm-target={`tool-${model.id}`}
+      data-helm-tool-id={model.id}
       data-helm-tool={model.name}
       data-helm-desc={model.purpose}
       data-helm-limit={getLimitNote(model)}

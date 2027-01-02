@@ -749,6 +749,97 @@ export default function App({ initialPath }: AppProps) {
     showToast(`Loaded "${loadout.label}" into Build Stage.`);
   };
 
+  const handleSwapZeroLoginAlt = (
+    model: RadarModel,
+    stepIndex?: number
+  ): RadarModel | null => {
+    const usedIds = new Set(
+      (activeLoadout?.steps || [])
+        .filter((_, idx) => idx !== stepIndex)
+        .map((s) => s.model.id)
+    );
+    usedIds.add(model.id);
+
+    const stepRole =
+      stepIndex !== undefined && activeLoadout?.steps[stepIndex]
+        ? activeLoadout.steps[stepIndex].role
+        : '';
+    const reqCaps = stepRole
+      ? getStepRequiredCapabilities(stepRole, model)
+      : undefined;
+
+    const candidates = dataset.models.filter((m) => {
+      if (!m.noSignup || usedIds.has(m.id)) return false;
+      if (reqCaps && reqCaps.length > 0) {
+        return modelHasAnyCapability(m, reqCaps);
+      }
+      return m.category === model.category;
+    });
+
+    const replacement =
+      candidates[0] ||
+      dataset.models.find((m) => m.noSignup && !usedIds.has(m.id));
+
+    if (!replacement) return null;
+
+    if (stepIndex !== undefined && activeLoadout?.steps[stepIndex]) {
+      setSwapOverrides((prev) => ({ ...prev, [stepIndex]: replacement.id }));
+      setForgeNonce((prev) => prev + 1);
+      triggerHelmMood(
+        'happy',
+        `Swapped Step ${stepIndex + 1} → ${replacement.name} (No Sign-Up)`,
+        900
+      );
+      showToast(`Swapped Step ${stepIndex + 1} to ${replacement.name} (zero login).`);
+    } else {
+      handleAddToolToLoadout(replacement);
+    }
+    return replacement;
+  };
+
+  const handleSimplifyPrompt = () => {
+    if (!activeLoadout) return;
+    const toolIds = activeLoadout.steps.map((s) => s.model.id);
+    const simplePrompt = `Explain this in simple everyday English with zero jargon: help me ${activeLoadout.label.toLowerCase()} for [my topic] step by step. Give me clear, short instructions anyone can follow.`;
+    setActiveWorkflow(null);
+    setQuery('');
+    setDismissedQueryKey(null);
+    setSwapOverrides({});
+    setSharedStackState({
+      toolIds,
+      label: activeLoadout.label,
+      summary: activeLoadout.summary,
+      starterPrompt: simplePrompt,
+    });
+    setForgeNonce((prev) => prev + 1);
+    triggerHelmMood('happy', 'Simplified prompt for beginners!', 900);
+    showToast('Prompt simplified into plain, beginner-friendly English.');
+  };
+
+  const handleAutoLaunchRescueBackup = () => {
+    const backupIds = ['deepseek-chat', 'duck-ai', 'freebuff'];
+    const readyPrompt =
+      'Pick up right where I left off on [my task] with zero filler and clear next steps.';
+    copyToClipboard(readyPrompt);
+    navigateHomeClient();
+    setActiveTab('build');
+    setActiveWorkflow(null);
+    setQuery('');
+    setDismissedQueryKey(null);
+    setSwapOverrides({});
+    setSharedStackState({
+      toolIds: backupIds,
+      label: 'Fastest Unlimited Backup Stack',
+      summary: 'Top audited zero-card backups ready to launch immediately.',
+      starterPrompt: readyPrompt,
+    });
+    setForgeNonce((prev) => prev + 1);
+    setHelmSwoopNonce((prev) => prev + 1);
+    triggerSonarPulse();
+    triggerHelmMood('happy', 'Fastest unlimited backup ready!', 900);
+    showToast('Fastest unlimited backups queued — tap Step 01 to launch!');
+  };
+
   const handleOpenFilteredIndex = (filter: 'no-signup' | 'free-api') => {
     navigateHomeClient();
     setActiveTab('index');
@@ -1429,9 +1520,10 @@ export default function App({ initialPath }: AppProps) {
         </div>
       )}
 
-      {/* Interactive Grok-Style Ask Helm Site-Expert Bottom Sheet */}
+      {/* Interactive Grok-Style Ask Helm Lens Bottom Sheet */}
       <AskHelmSheet
         open={helmSheetOpen}
+        activeTab={activeTab}
         models={dataset.models}
         lastChecked={dataset.lastChecked}
         onClose={() => setHelmSheetOpen(false)}
@@ -1444,19 +1536,35 @@ export default function App({ initialPath }: AppProps) {
         onOpenFilteredIndex={handleOpenFilteredIndex}
         onCopyPrompt={handleCopyText}
         onLaunchTool={handleLaunchTool}
+        onMakeStackNoSignup={handleFilterNoSignupFromLoadout}
+        onSimplifyPrompt={handleSimplifyPrompt}
+        onSurpriseCombo={handleShuffleWorkflow}
+        onAutoLaunchRescueBackup={handleAutoLaunchRescueBackup}
       />
 
-      {/* Single Viewport-Space Touch-Draggable Flying Robot Buddy */}
+      {/* Single 120fps Canvas Radar-Wake + Drag-and-Stay Agentic Helm Companion */}
       {!helmSheetOpen && (
         <HelmCompanion
           stage={guideStage}
           isBuildView={currentPath === '/' && activeTab === 'build' && Boolean(activeLoadout)}
+          allModels={dataset.models}
+          activePrompt={activeLoadout?.starterPrompt || ''}
           swoopNonce={helmSwoopNonce}
           celebrating={helmMood === 'happy'}
           onDismiss={() => setGuideStage('quiet')}
           onAskHelm={() => {
             triggerHaptic();
             setHelmSheetOpen(true);
+          }}
+          onSwapZeroLoginAlt={handleSwapZeroLoginAlt}
+          onLaunchWithPrompt={(model, prompt, prefilled) => {
+            handleLaunchTool(model);
+            handleCopyText(
+              prompt,
+              prefilled
+                ? `Launched ${model.name} with prompt pre-filled.`
+                : `Prompt copied for ${model.name}.`
+            );
           }}
         />
       )}
