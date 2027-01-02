@@ -9,7 +9,6 @@ import {
 } from './components/CategoryCommandBar';
 import { DenseToolRow } from './components/DenseToolRow';
 import { Footer } from './components/Footer';
-import { HelmCoreMood } from './components/HelmCore';
 import { LoadoutCard } from './components/LoadoutCard';
 import { RateLimitRescue } from './components/RateLimitRescue';
 import { SavedView } from './components/SavedView';
@@ -193,7 +192,7 @@ export default function App({ initialPath }: AppProps) {
   const [sonarShockwave, setSonarShockwave] = useState(false);
   const [shockwaveNonce, setShockwaveNonce] = useState(0);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [helmMood, setHelmMood] = useState<HelmCoreMood>('idle');
+  const [helmMood, setHelmMood] = useState<'idle' | 'scanning' | 'happy'>('idle');
   const [helmStatusText, setHelmStatusText] = useState<string>(HELM_DEFAULT_WHISPER);
   const [forgeNonce, setForgeNonce] = useState(0);
   const [consecutiveSwaps, setConsecutiveSwaps] = useState(0);
@@ -288,7 +287,7 @@ export default function App({ initialPath }: AppProps) {
   };
 
   const triggerHelmMood = (
-    mood: HelmCoreMood,
+    mood: 'idle' | 'scanning' | 'happy',
     statusText: string,
     durationMs: number
   ) => {
@@ -1344,6 +1343,10 @@ export default function App({ initialPath }: AppProps) {
             forgeNonce={forgeNonce}
             showNoSignupPrompt={consecutiveSwaps >= 2 && !noSignupOnly}
             onFilterNoSignup={handleFilterNoSignupFromLoadout}
+            onOpenHelm={() => {
+              triggerHaptic();
+              setHelmSheetOpen(true);
+            }}
             onShuffleAgain={handleShuffleWorkflow}
             onClose={handleCloseLoadout}
             onSwapStep={handleSwapLoadoutStep}
@@ -1379,7 +1382,7 @@ export default function App({ initialPath }: AppProps) {
         ambientGlow={ambientGlow}
       />
 
-      {/* Razor-Thin Top Header: Wordmark + Ask Helm Visor Pill + Live Audit Telemetry Pill */}
+      {/* Razor-Thin Top Header: Wordmark + Live Audit Telemetry Pill */}
       <TopNav
         brandName={dataset.brandName}
         currentPath={currentPath}
@@ -1387,11 +1390,6 @@ export default function App({ initialPath }: AppProps) {
         noSignupCount={categoryCounts.noSignup}
         localCount={categoryCounts.local}
         formattedAuditDate={formattedAuditDate}
-        helmMood={helmMood}
-        onOpenHelm={() => {
-          triggerHaptic();
-          setHelmSheetOpen(true);
-        }}
       />
 
       <main className="relative z-10 flex-1 px-4 pb-4 pt-1.5 sm:px-6 sm:pb-8 sm:pt-4">

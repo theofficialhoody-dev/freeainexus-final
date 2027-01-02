@@ -18,7 +18,9 @@ import { DynamicLoadout } from '../utils/loadoutBuilder';
 import { triggerHaptic } from '../utils/motion';
 import { AppLink } from '../utils/navigation';
 import { getToolSlug } from '../utils/seo';
-import { HelmVisor, HelmVisorMood } from './HelmVisor';
+import { GhostMascot } from './BrandLogo';
+
+type SheetMood = 'idle' | 'scanning' | 'happy';
 
 interface ChatTurn {
   id: string;
@@ -60,7 +62,7 @@ export function AskHelmSheet({
 }: AskHelmSheetProps) {
   const [input, setInput] = useState('');
   const [turns, setTurns] = useState<ChatTurn[]>([INTRO_TURN]);
-  const [sheetMood, setSheetMood] = useState<HelmVisorMood>('idle');
+  const [sheetMood, setSheetMood] = useState<SheetMood>('idle');
   const [copiedStackId, setCopiedStackId] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -96,7 +98,7 @@ export function AskHelmSheet({
 
   if (!open) return null;
 
-  const flashMood = (mood: HelmVisorMood, ms: number) => {
+  const flashMood = (mood: SheetMood, ms: number) => {
     setSheetMood(mood);
     if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
     moodTimerRef.current = window.setTimeout(() => setSheetMood('idle'), ms);
@@ -159,7 +161,14 @@ export function AskHelmSheet({
         {/* Sheet Header */}
         <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <HelmVisor mood={sheetMood} size={38} />
+            <span className="nexus-liquid-nav inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-emerald-400/50 shadow-[0_8px_24px_rgba(16,185,129,0.28)]">
+              <GhostMascot
+                size={24}
+                idle={sheetMood === 'idle'}
+                hopping={sheetMood === 'scanning'}
+                celebrating={sheetMood === 'happy'}
+              />
+            </span>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <h2 className="font-display text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F7F5]">

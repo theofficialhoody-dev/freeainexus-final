@@ -12,7 +12,7 @@ import { RadarModel } from '../types/radar';
 import { triggerHaptic } from '../utils/motion';
 import { AppLink } from '../utils/navigation';
 import { getFrictionlessBadge } from '../utils/router';
-import { HelmCore, HelmCoreMood } from './HelmCore';
+import { GhostMascot } from './BrandLogo';
 import { getToolSlug } from '../utils/seo';
 import {
   ToolCapability,
@@ -184,7 +184,7 @@ export function getRescueBackups(
 interface RateLimitRescueProps {
   allModels: RadarModel[];
   initialBlocked?: BlockedToolId;
-  helmMood?: HelmCoreMood;
+  helmMood?: 'idle' | 'scanning' | 'happy';
   onBackToBuild: () => void;
   onLaunchTool: (model: RadarModel) => void;
   onAddToBuild?: (model: RadarModel) => void;
@@ -225,7 +225,14 @@ export function RateLimitRescue({
           </p>
         </div>
 
-        <HelmCore mood={helmMood} size={42} />
+        <span className="nexus-liquid-nav inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-400/45 shadow-[0_8px_24px_rgba(16,185,129,0.28)]">
+          <GhostMascot
+            size={26}
+            idle={helmMood === 'idle'}
+            hopping={helmMood === 'scanning'}
+            celebrating={helmMood === 'happy'}
+          />
+        </span>
       </div>
 
       <div className="nexus-machined-slab squircle-card squircle-2xl p-4 sm:p-6">

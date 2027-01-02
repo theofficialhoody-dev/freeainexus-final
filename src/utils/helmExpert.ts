@@ -31,6 +31,7 @@ export interface HelmAnswer {
 }
 
 export const HELM_STARTER_CHIPS = [
+  "Explain like I'm new to AI",
   '⚡ Best unlimited no-login AI?',
   '🎬 Build a zero-cost video stack',
   '🛡️ Rescue me from a rate limit',
@@ -311,10 +312,37 @@ export function resolveHelmQuery(
   const wantsFreeApi = /\b(free\s+api|api\s+key|api\s+keys|endpoint|sdk|gemini\s+api|openrouter)\b/.test(q);
   const wantsUnlimited = /\b(unlimited|no\s+cap|no\s+limit|never\s+caps|infinite)\b/.test(q);
   const wantsRescue = /\b(rescue|rate[\s-]?limit|hit\s+(my|a|the)?\s*limit|out\s+of\s+messages|quota|capped|locked\s+out|backup|alternative)\b/.test(q);
+  const wantsBeginner = /\b(new\s+to\s+ai|explain\s+like|beginner|eli5|plain\s+english|no\s+jargon|simple\s+terms|first\s+time|where\s+do\s+i\s+start)\b/.test(q);
   const wantsCatch = /\b(catch|limitation|downside|drawback|fine\s+print|really\s+free|scam|paywall|cap|quota|limit)\b/.test(q);
   const wantsVideo = /\b(video|animate|clip|reel|short|tiktok|film)\b/.test(q);
   const wantsMusic = /\b(music|song|beat|audio|lo-?fi|voice|tts|podcast)\b/.test(q);
   const wantsCode = /\b(code|coding|dev|ide|agent|website|web\s+app|app|react|python)\b/.test(q);
+
+  // 0) Plain-English beginner explainer (zero jargon)
+  if (wantsBeginner) {
+    const starterIds = ['duck-ai', 'notebooklm', 'ideogram-free'];
+    const starters = starterIds
+      .map((sid) => models.find((m) => m.id === sid))
+      .filter((m): m is RadarModel => Boolean(m));
+    const stack = buildLoadoutFromIds(
+      starters.map((s) => s.id),
+      models,
+      {
+        label: 'Easy First $0 Stack',
+        summary: 'Three friendly, no-jargon tools to try in 2 minutes.',
+        source: 'shuffle',
+      }
+    );
+    return {
+      id,
+      verdict:
+        "Welcome! Think of AI tools like helpful apps you just talk to in normal English—no coding, no credit card. Pick a goal on the Build screen, tap Copy Starter Prompt, open Step 01, and paste. Here are the 3 easiest free ones to start with (all checked Jan 1, 2027):",
+      stack,
+      citations: starters.map(toCitation),
+      suggestedAction: 'index-no-signup',
+      tags: ['Beginner Friendly', 'Zero Jargon', `Verified ${auditLabel}`],
+    };
+  }
 
   // 1) Rescue / Rate-limit emergency
   if (wantsRescue) {

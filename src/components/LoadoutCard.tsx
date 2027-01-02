@@ -22,7 +22,7 @@ import {
 } from '../utils/loadoutBuilder';
 import { triggerHaptic } from '../utils/motion';
 import { buildPromptLaunchUrl } from '../utils/promptLinks';
-import { HelmCore, HelmCoreMood } from './HelmCore';
+import { HelmCompanion, HelmGuideStage } from './HelmCompanion';
 
 function getToolDomain(url: string): string | null {
   try {
@@ -88,11 +88,12 @@ interface LoadoutCardProps {
   loadout: DynamicLoadout;
   cardRef?: RefObject<HTMLDivElement | null>;
   isStackSaved: boolean;
-  helmMood?: HelmCoreMood;
+  helmMood?: 'idle' | 'scanning' | 'happy';
   helmStatusText?: string;
   forgeNonce?: number;
   showNoSignupPrompt?: boolean;
   onFilterNoSignup?: () => void;
+  onOpenHelm?: () => void;
   onShuffleAgain: () => void;
   onClose: () => void;
   onSwapStep: (stepIndex: number) => void;
@@ -112,6 +113,7 @@ export function LoadoutCard({
   forgeNonce = 0,
   showNoSignupPrompt = false,
   onFilterNoSignup,
+  onOpenHelm,
   onShuffleAgain,
   onSwapStep,
   onCopyPrompt,
@@ -129,6 +131,8 @@ export function LoadoutCard({
   const [placeholderValues, setPlaceholderValues] = useState<
     Record<string, string>
   >({});
+  const [guideStage, setGuideStage] = useState<HelmGuideStage>('prompt');
+  const [swoopNonce, setSwoopNonce] = useState(0);
 
   const stepCopyTimerRef = useRef<number | null>(null);
   const primaryCopyTimerRef = useRef<number | null>(null);
@@ -143,7 +147,15 @@ export function LoadoutCard({
     setCopiedShareLink(false);
     setCopiedAgentJson(false);
     setPlaceholderValues({});
+    setGuideStage('prompt');
   }, [loadout.id]);
+
+  useEffect(() => {
+    if (forgeNonce > 0) {
+      setGuideStage('prompt');
+      setSwoopNonce((prev) => prev + 1);
+    }
+  }, [forgeNonce]);
 
   useEffect(() => {
     return () => {
@@ -182,6 +194,7 @@ export function LoadoutCard({
       `Copied — paste into Step 1 (${loadout.steps[0]?.model.name || 'tool'}).`
     );
     setCopiedPrimary(true);
+    setGuideStage((curr) => (curr === 'prompt' ? 'step1' : curr));
     if (primaryCopyTimerRef.current) {
       window.clearTimeout(primaryCopyTimerRef.current);
     }
@@ -234,6 +247,12 @@ export function LoadoutCard({
     });
     setCopiedStepIdx(stepIdx);
     setLaunchedPrefilledIdx(prefilled ? stepIdx : null);
+    setGuideStage((curr) => {
+      if (curr === 'quiet') return 'quiet';
+      if (stepIdx === 0) return 'step2';
+      if (stepIdx === 1) return 'step3';
+      return curr;
+    });
     onLaunchTool(model);
     await onCopyPrompt(
       prefilled ? customizedPrompt : microPrompt,
@@ -281,28 +300,36 @@ export function LoadoutCard({
       aria-label={`${loadout.label} AI loadout`}
       className="loadout-card-enter nexus-machined-slab relative mx-auto w-full max-w-2xl rounded-[24px] px-4 py-3.5 text-left will-change-transform sm:px-5 sm:py-4"
     >
-      {/* Compact Header with Single Living HelmCore Cyber-Visor */}
-      <div className="flex items-center justify-between gap-2 pb-1.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <HelmCore mood={helmMood} size={34} />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate text-[11px] font-medium tracking-tight text-emerald-300/90">
-                {helmStatusText || badgeLabel}
-              </span>
-              <span aria-hidden="true" className="shrink-0 text-white/20">
-                ·
-              </span>
-              <span className="shrink-0 text-[11px] tabular-nums text-[#8A9892]">
-                {completedSteps.size > 0
-                  ? `${completedSteps.size}/${loadout.steps.length} done`
-                  : `${loadout.steps.length} ${loadout.steps.length === 1 ? 'step' : 'steps'}`}
-              </span>
-            </div>
-            <h2 className="mt-0.5 truncate font-display text-[15.5px] font-semibold tracking-[-0.02em] text-[#F4F7F5] sm:text-[17.5px]">
-              {loadout.label}
-            </h2>
+      {/* Single Living Spatial Friend — Glides beside the active stage without taking layout height */}
+      {onOpenHelm && (
+        <HelmCompanion
+          stage={guideStage}
+          swoopNonce={swoopNonce}
+          celebrating={helmMood === 'happy'}
+          onDismiss={() => setGuideStage('quiet')}
+          onAskHelm={onOpenHelm}
+        />
+      )}
+
+      {/* Clean Header Row (No duplicate mascot icon so full title renders untruncated) */}
+      <div className="flex items-start justify-between gap-2 pb-1.5">
+        <div className="min-w-0 flex-1 pr-1">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-[11px] font-medium tracking-tight text-emerald-300/90">
+              {helmStatusText || badgeLabel}
+            </span>
+            <span aria-hidden="true" className="shrink-0 text-white/20">
+              ·
+            </span>
+            <span className="shrink-0 text-[11px] tabular-nums text-[#8A9892]">
+              {completedSteps.size > 0
+                ? `${completedSteps.size}/${loadout.steps.length} done`
+                : `${loadout.steps.length} ${loadout.steps.length === 1 ? 'step' : 'steps'}`}
+            </span>
           </div>
+          <h2 className="mt-0.5 font-display text-[15.5px] font-semibold leading-snug tracking-[-0.02em] text-[#F4F7F5] sm:text-[17.5px]">
+            {loadout.label}
+          </h2>
         </div>
 
         <button

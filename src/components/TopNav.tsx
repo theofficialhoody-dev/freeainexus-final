@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppLink } from '../utils/navigation';
-import { HelmVisor, HelmVisorMood } from './HelmVisor';
+import { BrandMark } from './BrandLogo';
 
 interface TopNavProps {
   brandName: string;
@@ -9,8 +9,6 @@ interface TopNavProps {
   noSignupCount?: number;
   localCount?: number;
   formattedAuditDate?: string;
-  helmMood?: HelmVisorMood;
-  onOpenHelm?: () => void;
 }
 
 type PopoverElement = HTMLDivElement & {
@@ -26,8 +24,6 @@ export function TopNav({
   noSignupCount = 0,
   localCount = 0,
   formattedAuditDate = '',
-  helmMood = 'idle',
-  onOpenHelm,
 }: TopNavProps) {
   const [auditPopoverOpen, setAuditPopoverOpen] = useState(false);
   const auditPopoverRef = useRef<PopoverElement | null>(null);
@@ -86,62 +82,36 @@ export function TopNav({
   }, [auditPopoverOpen]);
 
   return (
-    <header className="relative z-40 mx-auto max-w-6xl px-3.5 pb-2 pt-[calc(env(safe-area-inset-top)+0.625rem)] sm:px-6 sm:py-3">
-      <div className="flex h-9 items-center justify-between gap-2">
-        {/* Left: Commanding Brand Wordmark with Expressive HelmVisor */}
-        <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={onOpenHelm}
-            aria-label="Open Ask Helm interactive co-pilot"
-            title="Ask Helm"
-            className="nexus-tactile inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-          >
-            <HelmVisor mood={helmMood} size={28} />
-          </button>
-          <AppLink
-            href="/"
-            aria-label={brandName}
-            className="inline-flex shrink-0 items-center rounded-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-          >
-            <span className="inline-flex items-baseline font-display text-[17px] font-bold leading-none tracking-[-0.03em] lowercase sm:text-[20px]">
-              <span className="font-bold text-white">freeai</span>
-              <span className="font-medium text-[#9CA3AF]">nexus</span>
-            </span>
-          </AppLink>
-        </div>
+    <header className="relative z-40 mx-auto max-w-6xl px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.625rem)] sm:px-6 sm:py-3">
+      <div className="flex h-9 items-center justify-between gap-3">
+        {/* Left: Commanding Brand Wordmark with Original Emblem */}
+        <AppLink
+          href="/"
+          aria-label={brandName}
+          className="inline-flex shrink-0 items-center gap-2 rounded-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+        >
+          <BrandMark size={26} className="h-[26px] w-[26px]" />
+          <span className="inline-flex items-baseline font-display text-lg font-bold leading-none tracking-[-0.03em] lowercase sm:text-[20px]">
+            <span className="font-bold text-white">freeai</span>
+            <span className="font-medium text-[#9CA3AF]">nexus</span>
+          </span>
+        </AppLink>
 
-        {/* Right: Interactive Ask Helm Pill + Live Audit Telemetry Pill */}
-        <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {onOpenHelm && (
-            <button
-              type="button"
-              onClick={onOpenHelm}
-              aria-haspopup="dialog"
-              className="nexus-liquid-nav nexus-tactile optical-pill optical-trim inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border border-emerald-400/30 px-2.5 text-[11px] font-semibold whitespace-nowrap text-emerald-200 hover:border-emerald-300/60 hover:text-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:px-3 sm:text-[12px]"
-            >
-              <HelmVisor mood={helmMood} size={19} className="hidden min-[390px]:inline-flex" />
-              <span className="min-[440px]:hidden">Helm</span>
-              <span className="hidden min-[440px]:inline">Ask Helm</span>
-            </button>
-          )}
-
+        {/* Right: Crisp Live Audit Telemetry Pill */}
+        <div className="relative shrink-0">
           <button
             type="button"
             onClick={handleToggleAuditPopover}
             aria-haspopup="dialog"
             aria-expanded={auditPopoverOpen}
             aria-controls="audit-telemetry-popover"
-            className="audit-pill-anchor nexus-liquid-nav nexus-tactile optical-pill optical-trim inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium tabular-nums text-[#CBD5D0] hover:text-[#F4F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:gap-2 sm:px-3 sm:text-[12px]"
+            className="audit-pill-anchor nexus-liquid-nav nexus-tactile optical-pill optical-trim inline-flex min-h-[30px] cursor-pointer items-center gap-2 rounded-full px-3 text-[11.5px] font-medium tabular-nums text-[#CBD5D0] hover:text-[#F4F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] sm:text-[12px]"
           >
             <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
               <span className="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
             </span>
-            <span className="whitespace-nowrap tabular-nums min-[440px]:hidden">
-              {verifiedCount} $0
-            </span>
-            <span className="hidden whitespace-nowrap tabular-nums min-[440px]:inline">
+            <span className="whitespace-nowrap tabular-nums">
               {verifiedCount} verified $0
             </span>
           </button>
