@@ -175,6 +175,8 @@ export default function App({ initialPath }: AppProps) {
     null
   );
   const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
+  const [auditPopoverOpen, setAuditPopoverOpen] = useState(false);
+  const [isDockStuck, setIsDockStuck] = useState(false);
   const [activeCategory, setActiveCategory] = useState<CategoryFilterId>('all');
   const [noSignupOnly, setNoSignupOnly] = useState(false);
   const [runsLocallyOnly, setRunsLocallyOnly] = useState(false);
@@ -205,6 +207,15 @@ export default function App({ initialPath }: AppProps) {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const directoryGridRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const auditPopoverRef = useRef<
+    (HTMLDivElement & {
+      showPopover?: () => void;
+      hidePopover?: () => void;
+      matches: (s: string) => boolean;
+    }) | null
+  >(null);
+  const nextInjectSlotRef = useRef<number>(2);
   const toastTimerRef = useRef<number | null>(null);
   const pulseTimerRef = useRef<number | null>(null);
   const shockwaveTimerRef = useRef<number | null>(null);
@@ -695,6 +706,109 @@ export default function App({ initialPath }: AppProps) {
     showToast(`Opening ${model.name}...`);
   };
 
+  const handleToggleAuditPopover = () => {
+    const el = auditPopoverRef.current;
+    if (el && typeof el.showPopover === 'function' && typeof el.hidePopover === 'function') {
+      try {
+        if (el.matches(':popover-open')) {
+          el.hidePopover();
+          setAuditPopoverOpen(false);
+        } else {
+          el.showPopover();
+          setAuditPopoverOpen(true);
+        }
+        return;
+      } catch {
+        // Fallback below
+      }
+    }
+    setAuditPopoverOpen((prev) => !prev);
+  };
+
+  useEffect(() => {
+    const el = auditPopoverRef.current;
+    if (!el) return;
+    const onToggle = (e: Event) => {
+      const evt = e as Event & { newState?: string };
+      setAuditPopoverOpen(evt.newState === 'open');
+    };
+    el.addEventListener('toggle', onToggle);
+    return () => el.removeEventListener('toggle', onToggle);
+  }, [currentPath]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || currentPath !== '/') {
+      setIsDockStuck(false);
+      return;
+    }
+    const updateStuck = () => {
+      const el = dockRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      setIsDockStuck(rect.top <= 1);
+    };
+    updateStuck();
+    window.addEventListener('scroll', updateStuck, { passive: true });
+    return () => window.removeEventListener('scroll', updateStuck);
+  }, [currentPath]);
+
+  const categoryCounts = useMemo(() => {
+    const m = dataset.models;
+    return {
+      all: m.length,
+      beginner: m.filter((item) => item.isBeginnerPick === true).length,
+      write: m.filter((item) => item.category === 'Chat & Research').length,
+      code: m.filter((item) => item.category === 'Coding & Agents').length,
+      images: m.filter((item) => item.category === 'Image & Video').length,
+      audio: m.filter((item) => item.category === 'Music & Audio').length,
+      noSignup: m.filter((item) => item.noSignup === true).length,
+      local: m.filter((item) => item.runsLocally === true).length,
+    };
+  }, []);
+
+  const handleAddToolToLoadout = (model: RadarModel) => {
+    if (!activeLoadout || activeLoadout.steps.length === 0) {
+      const fallbackIds = [
+        model.id,
+        ...dataset.models
+          .filter((m) => m.id !== model.id && m.category !== model.category)
+          .slice(0, 2)
+          .map((m) => m.id),
+      ];
+      setActiveWorkflow(null);
+      setQuery('');
+      setDismissedQueryKey(null);
+      setSwapOverrides({});
+      setSharedStackState({
+        toolIds: fallbackIds,
+        label: `Custom ${model.name} Stack`,
+      });
+      nextInjectSlotRef.current = 1;
+      triggerSonarPulse();
+      triggerMascotCelebrate();
+      showToast(`Added ${model.name} as Step 1.`);
+      return;
+    }
+
+    const existingIdx = activeLoadout.steps.findIndex(
+      (step) => step.model.id === model.id
+    );
+    if (existingIdx !== -1) {
+      showToast(`${model.name} is already Step ${existingIdx + 1}.`);
+      return;
+    }
+
+    const slot = Math.min(
+      nextInjectSlotRef.current,
+      activeLoadout.steps.length - 1
+    );
+    setSwapOverrides((prev) => ({ ...prev, [slot]: model.id }));
+    nextInjectSlotRef.current = slot <= 0 ? activeLoadout.steps.length - 1 : slot - 1;
+    triggerSonarPulse();
+    triggerMascotCelebrate();
+    showToast(`Added ${model.name} to Step ${slot + 1} of your loadout.`);
+  };
+
   const handleShareRadar = async () => {
     const categoryScope =
       activeCategory === 'code'
@@ -791,9 +905,16 @@ export default function App({ initialPath }: AppProps) {
           aria-label="Build a free AI loadout or search verified tools"
           className="relative mx-auto max-w-3xl pt-2 pb-8 text-center sm:pt-6 sm:pb-12"
         >
-          {/* Quiet live audit line + Saved (X) drawer pill */}
+          {/* Quiet live audit anchor button + Saved (X) drawer pill */}
           <div className="mb-2.5 flex flex-wrap items-center justify-center gap-2 sm:mb-3.5">
-            <div className="inline-flex min-h-[30px] items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 text-[12px] font-medium tabular-nums text-[#8FA199] backdrop-blur-md">
+            <button
+              type="button"
+              onClick={handleToggleAuditPopover}
+              aria-haspopup="dialog"
+              aria-expanded={auditPopoverOpen}
+              aria-controls="audit-telemetry-popover"
+              className="audit-pill-anchor optical-pill optical-trim inline-flex min-h-[30px] cursor-pointer items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 text-[12px] font-medium tabular-nums text-[#8FA199] backdrop-blur-md transition-all duration-200 hover:border-emerald-400/40 hover:text-[#F4F7F5] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+            >
               <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
                 <span className="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
@@ -801,6 +922,61 @@ export default function App({ initialPath }: AppProps) {
               <span className="whitespace-nowrap">
                 {dataset.models.length} tools verified $0
               </span>
+            </button>
+
+            {/* CSS Anchor-Positioned Live Audit Telemetry Popover */}
+            <div
+              ref={auditPopoverRef}
+              id="audit-telemetry-popover"
+              popover="auto"
+              data-open={auditPopoverOpen ? 'true' : 'false'}
+              role="dialog"
+              aria-label="Live zero-paywall audit details"
+              className="audit-telemetry-popover sheet-spring squircle-card squircle-2xl border border-white/[0.12] border-t-white/20 bg-[#0C110F]/95 p-4 text-left shadow-[0_24px_60px_-12px_rgba(0,0,0,0.88),0_0_28px_-12px_rgba(16,185,129,0.3)] backdrop-blur-2xl"
+            >
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981]" aria-hidden="true" />
+                  <span className="font-display text-[13px] font-semibold text-[#F4F7F5]">
+                    Live 6-Hour Audit
+                  </span>
+                </div>
+                <span className="font-mono text-[10.5px] tabular-nums text-emerald-300">
+                  0 paywalls
+                </span>
+              </div>
+
+              <dl className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-2 py-2">
+                  <dt className="text-[10px] uppercase tracking-wider text-[#7F8F88]">
+                    Verified
+                  </dt>
+                  <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[#F4F7F5]">
+                    {categoryCounts.all}
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-2 py-2">
+                  <dt className="text-[10px] uppercase tracking-wider text-[#7F8F88]">
+                    No Sign-Up
+                  </dt>
+                  <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-emerald-300">
+                    {categoryCounts.noSignup}
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-2 py-2">
+                  <dt className="text-[10px] uppercase tracking-wider text-[#7F8F88]">
+                    Local
+                  </dt>
+                  <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-emerald-200">
+                    {categoryCounts.local}
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="mt-2.5 text-[11.5px] leading-relaxed text-[#95A39D]">
+                Automated paywall &amp; free-tier verification checks run every 6 hours. Last audited{' '}
+                <span className="font-medium text-[#E5E7EB]">{formattedAuditDate}</span>.
+              </p>
             </div>
 
             <button
@@ -808,7 +984,7 @@ export default function App({ initialPath }: AppProps) {
               onClick={() => setSavedDrawerOpen(true)}
               aria-haspopup="dialog"
               aria-expanded={savedDrawerOpen}
-              className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap tabular-nums backdrop-blur-md transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+              className={`optical-trim inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium whitespace-nowrap tabular-nums backdrop-blur-md transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
                 savedLoadoutsCount > 0
                   ? 'border-amber-400/35 bg-amber-400/[0.12] text-amber-200 hover:bg-amber-400/[0.18]'
                   : 'border-white/[0.08] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/40 hover:text-[#F4F7F5]'
@@ -956,53 +1132,82 @@ export default function App({ initialPath }: AppProps) {
           <p className="sr-only">Last audited {formattedAuditDate}.</p>
         </section>
 
-        {/* 2. Sticky Glass Filter Rail + Compact 2-Col Mobile / 4-Col Desktop Bento Directory */}
+        {/* 2. Scroll-State Adaptive Command Dock + Compact 2-Col Mobile / 4-Col Desktop Bento Directory */}
         <section
           aria-label="Free AI tool directory"
           className="mx-auto max-w-6xl space-y-5"
         >
-          {/* Sticky glassy category filter bar with smooth edge-fade scrolling */}
-          <div className="sticky top-2 z-30 -mx-1 rounded-2xl border border-white/[0.08] bg-[#090C0B]/78 p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:mx-0">
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pr-10 [mask-image:linear-gradient(to_right,black_84%,transparent_100%)] md:pr-1.5 md:[mask-image:none]">
-              <nav
-                aria-label="Filter tools by category"
-                className="mr-1 flex shrink-0 items-center gap-1 border-r border-white/[0.08] pr-2.5"
-              >
-                {CATEGORY_FILTERS.map((cat) => {
-                  const isActive = activeCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => handleCategorySelect(cat.id)}
-                      className={`min-h-[36px] shrink-0 cursor-pointer rounded-xl px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:px-3.5 sm:text-[13px] ${
-                        isActive
-                          ? 'bg-[#10B981]/[0.16] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                          : 'text-[#8FA199] hover:bg-white/[0.05] hover:text-[#F4F7F5]'
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  );
-                })}
-              </nav>
+          {/* Scroll-State Adaptive Sticky Command Dock */}
+          <div
+            ref={dockRef}
+            data-stuck={isDockStuck ? 'true' : 'false'}
+            className="command-dock-sticky -mx-4 px-4 pt-1 sm:-mx-6 sm:px-6"
+          >
+            <div className="command-dock-surface squircle-card squircle-2xl px-2.5 sm:px-3">
+              {/* Row 1: Frosted Segmented Category Capsule Track with Tabular Counts */}
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] md:[mask-image:none]">
+                <nav
+                  aria-label="Filter tools by category"
+                  className="squircle-card squircle-2xl flex shrink-0 items-center gap-1 border border-white/10 bg-white/[0.03] p-1"
+                >
+                  {CATEGORY_FILTERS.map((cat) => {
+                    const isActive = activeCategory === cat.id;
+                    const count = categoryCounts[cat.id];
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => handleCategorySelect(cat.id)}
+                        className={`optical-pill optical-trim inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:px-3.5 sm:text-[13px] ${
+                          isActive
+                            ? 'border border-emerald-400/35 bg-[#10B981]/[0.18] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_0_18px_-6px_rgba(16,185,129,0.55)]'
+                            : 'border border-transparent text-[#8FA199] hover:bg-white/[0.05] hover:text-[#F4F7F5]'
+                        }`}
+                      >
+                        <span>{cat.label}</span>
+                        <span
+                          className={`font-mono text-[10.5px] tabular-nums ${
+                            isActive ? 'text-emerald-200' : 'text-[#6E7D77]'
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </nav>
 
+                <span className="ml-auto hidden shrink-0 pl-3 pr-1 font-mono text-[11px] tabular-nums text-[#7E8E88] md:inline">
+                  {filteredModels.length}{' '}
+                  {filteredModels.length === 1 ? 'tool' : 'tools'}
+                </span>
+              </div>
+
+              {/* Row 2: Secondary Hardware Toggle Sub-Strip */}
               <div
                 role="group"
                 aria-label="Quick access filters"
-                className="flex shrink-0 items-center gap-1.5 pl-1"
+                className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-2"
               >
                 <button
                   type="button"
                   aria-pressed={noSignupOnly}
                   onClick={handleToggleNoSignup}
-                  className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
+                  className={`optical-pill optical-trim inline-flex min-h-[32px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-medium whitespace-nowrap transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
                     noSignupOnly
-                      ? 'border-[#10B981]/50 bg-[#10B981]/[0.18] text-[#F4F7F5]'
-                      : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-[#10B981]/40 hover:text-[#F4F7F5]'
+                      ? 'border-emerald-400/50 bg-[#10B981]/[0.18] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_0_14px_-6px_rgba(16,185,129,0.55)]'
+                      : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/40 hover:text-[#F4F7F5]'
                   }`}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full transition-all ${
+                      noSignupOnly
+                        ? 'bg-emerald-300 shadow-[0_0_8px_#34D399]'
+                        : 'bg-white/20'
+                    }`}
+                  />
                   <Zap
                     className={`h-3 w-3 ${
                       noSignupOnly ? 'text-emerald-300' : 'text-[#10B981]'
@@ -1016,12 +1221,20 @@ export default function App({ initialPath }: AppProps) {
                   type="button"
                   aria-pressed={runsLocallyOnly}
                   onClick={handleToggleRunsLocally}
-                  className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
+                  className={`optical-pill optical-trim inline-flex min-h-[32px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-medium whitespace-nowrap transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
                     runsLocallyOnly
-                      ? 'border-[#10B981]/50 bg-[#10B981]/[0.18] text-[#F4F7F5]'
-                      : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-[#10B981]/40 hover:text-[#F4F7F5]'
+                      ? 'border-emerald-400/50 bg-[#10B981]/[0.18] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_0_14px_-6px_rgba(16,185,129,0.55)]'
+                      : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-emerald-400/40 hover:text-[#F4F7F5]'
                   }`}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full transition-all ${
+                      runsLocallyOnly
+                        ? 'bg-emerald-300 shadow-[0_0_8px_#34D399]'
+                        : 'bg-white/20'
+                    }`}
+                  />
                   <Lock
                     className={`h-3 w-3 ${
                       runsLocallyOnly ? 'text-emerald-300' : 'text-emerald-400/90'
@@ -1036,7 +1249,7 @@ export default function App({ initialPath }: AppProps) {
                     type="button"
                     aria-pressed={savedOnly}
                     onClick={handleToggleSavedOnly}
-                    className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
+                    className={`optical-pill optical-trim inline-flex min-h-[32px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-medium whitespace-nowrap transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
                       savedOnly
                         ? 'border-amber-400/50 bg-amber-400/[0.16] text-amber-100'
                         : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-amber-400/40 hover:text-[#F4F7F5]'
@@ -1053,25 +1266,28 @@ export default function App({ initialPath }: AppProps) {
                     <span className="tabular-nums">Saved ({savedCount})</span>
                   </button>
                 )}
-              </div>
 
-              <span className="ml-auto hidden shrink-0 pl-4 pr-2 font-mono text-[11px] tabular-nums text-[#788881] md:inline">
-                {filteredModels.length}{' '}
-                {filteredModels.length === 1 ? 'tool' : 'tools'}
-              </span>
+                <span className="ml-auto font-mono text-[10.5px] tabular-nums text-[#7E8E88] md:hidden">
+                  {filteredModels.length} shown
+                </span>
+              </div>
             </div>
           </div>
 
           {/* Compact 2-Column Mobile / 3-Col Tablet / 4-Col Desktop Bento Grid */}
-          <div ref={directoryGridRef} className="scroll-mt-20 space-y-6">
+          <div ref={directoryGridRef} className="scroll-mt-28 space-y-6">
             {visibleModels.length > 0 ? (
               <>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+                <div
+                  key={`bento-${activeCategory}-${noSignupOnly}-${runsLocallyOnly}-${savedOnly}`}
+                  className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
+                >
                   {visibleModels.map((model) => (
                     <ToolCard
                       key={model.id}
                       model={model}
                       onLaunch={handleLaunchTool}
+                      onAddToStack={handleAddToolToLoadout}
                     />
                   ))}
                 </div>
