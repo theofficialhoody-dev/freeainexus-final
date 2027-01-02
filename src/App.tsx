@@ -3,7 +3,6 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbientRadarField } from './components/AmbientRadarField';
 import { GhostMascot } from './components/BrandLogo';
 import { Footer } from './components/Footer';
-import { LiveTelemetryBar } from './components/LiveTelemetryBar';
 import { LoadoutCard } from './components/LoadoutCard';
 import { ToolCard } from './components/ToolCard';
 import { TopNav } from './components/TopNav';
@@ -32,7 +31,8 @@ import { applyDocumentMeta, getRouteMeta, getToolBySlug } from './utils/seo';
 
 const dataset = rawModelsData as RadarDataset;
 
-const ITEMS_PER_PAGE = 12;
+const INITIAL_VISIBLE_TOOLS = 12;
+const LOAD_MORE_STEP = 16;
 
 const INTENT_PILLS = [
   'Summarize a PDF',
@@ -109,24 +109,6 @@ function formatAuditDate(isoDate: string): string {
   return `${MONTH_NAMES[monthIdx]} ${day}, ${year}`;
 }
 
-function getPaginationItems(
-  currentPage: number,
-  totalPages: number
-): (number | 'ellipsis')[] {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  }
-  const items: (number | 'ellipsis')[] = [1];
-  const start = Math.max(2, currentPage - 1);
-  const end = Math.min(totalPages - 1, currentPage + 1);
-
-  if (start > 2) items.push('ellipsis');
-  for (let p = start; p <= end; p++) items.push(p);
-  if (end < totalPages - 1) items.push('ellipsis');
-  items.push(totalPages);
-  return items;
-}
-
 async function copyToClipboard(text: string): Promise<boolean> {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return false;
@@ -169,7 +151,7 @@ export default function App({ initialPath }: AppProps) {
 
   const [query, setQuery] = useState('');
   const [activeWorkflow, setActiveWorkflow] = useState<ShuffleWorkflow | null>(
-    null
+    () => SHUFFLE_WORKFLOWS[0] || null
   );
   const [swapOverrides, setSwapOverrides] = useState<Record<number, string>>(
     {}
@@ -181,8 +163,7 @@ export default function App({ initialPath }: AppProps) {
   const [noSignupOnly, setNoSignupOnly] = useState(false);
   const [runsLocallyOnly, setRunsLocallyOnly] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [showAllPages, setShowAllPages] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_TOOLS);
   const [sonarPulse, setSonarPulse] = useState(false);
   const [sonarShockwave, setSonarShockwave] = useState(false);
   const [shockwaveNonce, setShockwaveNonce] = useState(0);
@@ -192,7 +173,7 @@ export default function App({ initialPath }: AppProps) {
   const [justShared, setJustShared] = useState(false);
   const [toastText, setToastText] = useState<string | null>(null);
 
-  const { visits, launches, trackLaunch } = useLiveMetrics();
+  const { trackLaunch } = useLiveMetrics();
   const { savedIds, savedCount, toggleSaved, saveMany, isSaved } =
     useSavedStack();
 
@@ -297,8 +278,7 @@ export default function App({ initialPath }: AppProps) {
   }, [savedOnly, savedCount]);
 
   useEffect(() => {
-    setCurrentPage(1);
-    setShowAllPages(false);
+    setVisibleCount(INITIAL_VISIBLE_TOOLS);
   }, [query, activeCategory, noSignupOnly, runsLocallyOnly, savedOnly]);
 
   const normalizedQueryKey = query.trim().toLowerCase();
@@ -425,18 +405,8 @@ export default function App({ initialPath }: AppProps) {
     Boolean(activeLoadout && activeLoadout.steps.length > 0) &&
     activeLoadout!.steps.every((step) => isSaved(step.model.id));
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredModels.length / ITEMS_PER_PAGE)
-  );
-  const safePage = Math.min(currentPage, totalPages);
-  const visibleModels = showAllPages
-    ? filteredModels
-    : filteredModels.slice(
-        (safePage - 1) * ITEMS_PER_PAGE,
-        safePage * ITEMS_PER_PAGE
-      );
-  const paginationItems = getPaginationItems(safePage, totalPages);
+  const visibleModels = filteredModels.slice(0, visibleCount);
+  const remainingCount = Math.max(0, filteredModels.length - visibleModels.length);
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
@@ -599,16 +569,8 @@ export default function App({ initialPath }: AppProps) {
     triggerSonarPulse();
   };
 
-  const handlePageChange = (page: number) => {
-    const clamped = Math.max(1, Math.min(page, totalPages));
-    setShowAllPages(false);
-    setCurrentPage(clamped);
-    window.requestAnimationFrame(() => {
-      directoryGridRef.current?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
-    });
+  const handleLoadMore = () => {
+    setVisibleCount((prev) => Math.min(filteredModels.length, prev + LOAD_MORE_STEP));
   };
 
   const handleCopyText = async (text: string, customToast?: string) => {
@@ -712,19 +674,19 @@ export default function App({ initialPath }: AppProps) {
     // Default Homepage (/) — Intent-First, Calm, Apple-Inspired Utility
     return (
       <>
-        {/* 1. Unified Command Stage: Telemetry Pill + Headline + Merged Search/Shuffle + Live Loadout Card */}
+        {/* 1. Zero-Scroll Hero + Unified Command Pill + Seamless Loadout Card (fits 844px mobile) */}
         <section
           aria-label="Build a free AI loadout or search verified tools"
-          className="relative mx-auto max-w-4xl pt-4 pb-10 text-center sm:pt-10 sm:pb-14"
+          className="relative mx-auto max-w-3xl pt-2 pb-8 text-center sm:pt-6 sm:pb-12"
         >
-          {/* Soft diffused radial emerald spotlight behind the hero stage */}
+          {/* Soft diffused radial emerald spotlight behind the hero */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-12 -top-16 bottom-0 -z-10 bg-[radial-gradient(ellipse_60%_54%_at_50%_20%,rgba(16,185,129,0.20)_0%,rgba(16,185,129,0.07)_38%,rgba(10,13,12,0)_72%)]"
+            className="pointer-events-none absolute -inset-x-16 -top-20 bottom-0 -z-10 bg-[radial-gradient(ellipse_62%_56%_at_50%_22%,rgba(16,185,129,0.20)_0%,rgba(16,185,129,0.06)_40%,rgba(9,12,11,0)_74%)]"
           />
 
-          {/* Refined ambient telemetry pill */}
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#0B0F0E]/75 px-3.5 py-1.5 text-[12px] font-medium tabular-nums text-[#CBD5E1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl sm:text-[12.5px]">
+          {/* Quiet live audit line */}
+          <div className="mb-2.5 inline-flex items-center gap-2 text-[12px] font-medium tabular-nums text-[#8FA199] sm:mb-3.5 sm:text-[13px]">
             <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
               <span className="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
@@ -732,262 +694,253 @@ export default function App({ initialPath }: AppProps) {
             <span className="whitespace-nowrap">
               {dataset.models.length} tools verified $0
             </span>
-            <span aria-hidden="true" className="text-white/25">
-              •
+            <span aria-hidden="true" className="text-white/20">
+              ·
             </span>
-            <span className="whitespace-nowrap text-[#9CA3AF]">
+            <span className="whitespace-nowrap text-[#788881]">
               Audited every 6h
             </span>
           </div>
 
-          <h1 className="mx-auto max-w-3xl text-balance font-display text-[clamp(2rem,4.6vw,3.65rem)] font-semibold leading-[1.06] tracking-[-0.032em] text-white">
-            What do you want to do for{' '}
+          <h1 className="mx-auto max-w-2xl text-balance font-display text-[clamp(1.75rem,4.4vw,3.35rem)] font-semibold leading-[1.06] tracking-[-0.028em] text-[#F4F7F5]">
+            What do you want to build for{' '}
             <span className="text-[#10B981]">$0</span>?
           </h1>
 
-          {/* Single Unified Command Stage (Search + Shuffle merged together) */}
-          <div className="relative mx-auto mt-7 max-w-3xl rounded-3xl border border-white/[0.08] bg-[#0B0F0E]/72 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_26px_70px_-20px_rgba(0,0,0,0.78)] backdrop-blur-xl sm:p-4">
+          {/* Single Unified Glass Command Pill (Search + Inline Glowing Shuffle Pill) */}
+          <form
+            onSubmit={handleSearchSubmit}
+            className="relative mx-auto mt-4 max-w-2xl sm:mt-6"
+          >
             {sonarShockwave && (
               <span
                 key={`stage-sonar-${shockwaveNonce}`}
                 aria-hidden="true"
-                className="sonar-thin-ring pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[200px] w-[200px] rounded-full border border-emerald-400/65"
+                className="sonar-thin-ring pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[180px] w-[180px] rounded-full border border-emerald-400/65"
               />
             )}
+            <div className="flex h-[52px] items-center gap-2 rounded-full border border-white/[0.1] border-t-white/[0.16] bg-[#0F1412]/80 pl-4 pr-1.5 shadow-[0_14px_40px_-14px_rgba(0,0,0,0.78)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:border-emerald-400/50 focus-within:shadow-[0_0_32px_-8px_rgba(16,185,129,0.3)] sm:h-[56px] sm:gap-2.5 sm:pl-5">
+              <Search
+                className="h-4 w-4 shrink-0 text-[#8A9892]"
+                aria-hidden="true"
+              />
+              <label htmlFor="intent-search-input" className="sr-only">
+                Describe a goal to build a free AI loadout
+              </label>
+              <input
+                ref={inputRef}
+                id="intent-search-input"
+                type="text"
+                value={query}
+                onFocus={() => setIsSearchFocused(true)}
+                onBlur={() => setIsSearchFocused(false)}
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  setActiveWorkflow(null);
+                  setSwapOverrides({});
+                  setDismissedQueryKey(null);
+                  setQuery(nextVal);
+                }}
+                placeholder="Describe a goal..."
+                className="w-full min-w-0 bg-transparent text-[15px] text-[#F4F7F5] placeholder:text-[#7E8D87] focus:outline-none"
+              />
 
-            <form
-              onSubmit={handleSearchSubmit}
-              className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
-            >
-              {/* Goal input */}
-              <div className="flex h-[52px] min-w-0 flex-1 items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#070A09]/80 px-4 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:border-emerald-400/50 focus-within:shadow-[0_0_28px_-6px_rgba(16,185,129,0.25)]">
-                <Search
-                  className="h-4 w-4 shrink-0 text-[#9CA3AF]"
-                  aria-hidden="true"
-                />
-                <label htmlFor="intent-search-input" className="sr-only">
-                  Describe any goal to build a free AI loadout
-                </label>
-                <input
-                  ref={inputRef}
-                  id="intent-search-input"
-                  type="text"
-                  value={query}
-                  onFocus={() => setIsSearchFocused(true)}
-                  onBlur={() => setIsSearchFocused(false)}
-                  onChange={(e) => {
-                    const nextVal = e.target.value;
-                    setActiveWorkflow(null);
-                    setSwapOverrides({});
-                    setDismissedQueryKey(null);
-                    setQuery(nextVal);
-                  }}
-                  placeholder="Describe any goal or tap Shuffle..."
-                  className="w-full min-w-0 bg-transparent text-[15px] text-white placeholder:text-[#9CA3AF]/70 focus:outline-none"
-                />
+              {query.trim() && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  aria-label="Clear search"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#8A9892] transition-colors hover:bg-white/[0.08] hover:text-[#F4F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
 
-                {query.trim() ? (
-                  <button
-                    type="button"
-                    onClick={handleClearSearch}
-                    aria-label="Clear search"
-                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#9CA3AF] transition-colors duration-200 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                ) : (
-                  <kbd className="hidden shrink-0 rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-[#9CA3AF]/70 sm:inline-block">
-                    /
-                  </kbd>
-                )}
-              </div>
-
-              {/* Unified Hero Shuffle Trigger */}
               <button
                 type="button"
                 onClick={handleShuffleWorkflow}
-                className="group/hero inline-flex h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-2xl border border-emerald-400/40 bg-gradient-to-b from-emerald-500/24 to-emerald-600/14 px-5 text-[14.5px] font-semibold tracking-[-0.01em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_12px_32px_-10px_rgba(16,185,129,0.4)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-emerald-300/60 hover:from-emerald-500/32 hover:to-emerald-600/22 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                aria-label="Shuffle a $0 AI stack"
+                className="group/hero inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-500 px-3.5 text-[13px] font-semibold whitespace-nowrap text-[#050A08] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_0_22px_-4px_rgba(16,185,129,0.65)] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:from-emerald-300 hover:to-emerald-400 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 sm:h-11 sm:gap-2 sm:px-4"
               >
                 <span
                   aria-hidden="true"
-                  className="relative flex h-5 w-5 shrink-0 items-center justify-center"
+                  className="relative flex h-4.5 w-4.5 shrink-0 items-center justify-center"
                 >
                   {mascotCelebrating && (
                     <span
                       key={`mascot-pulse-${mascotNonce}`}
-                      className="ghost-ripple-emit pointer-events-none absolute inset-0 rounded-full border border-emerald-300/80"
+                      className="ghost-ripple-emit pointer-events-none absolute inset-0 rounded-full border border-emerald-950/60"
                     />
                   )}
                   <GhostMascot
                     key={
                       mascotCelebrating ? `mascot-${mascotNonce}` : 'mascot-idle'
                     }
-                    size={20}
+                    size={18}
                     idle={!mascotCelebrating}
                     lookX={isSearchFocused || query.length > 0 ? -2.0 : 0}
                     lookY={0}
                     className={
                       mascotCelebrating
                         ? 'ghost-bar-celebrate'
-                        : 'drop-shadow-[0_0_6px_rgba(16,185,129,0.4)] transition-transform duration-200 group-hover/hero:scale-110'
+                        : 'transition-transform duration-200 group-hover/hero:scale-110'
                     }
                   />
                 </span>
-                <span className="whitespace-nowrap">Shuffle a $0 AI Stack</span>
+                <span className="hidden min-[360px]:inline">Shuffle</span>
               </button>
-            </form>
+            </div>
+          </form>
 
-            {/* Quick intent starters (when no loadout card is open) */}
-            {!activeLoadout && (
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 pt-1">
-                {INTENT_PILLS.map((intent) => {
-                  const isSelected =
-                    query.trim().toLowerCase() === intent.toLowerCase();
-                  return (
-                    <button
-                      key={intent}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => handleIntentSelect(intent)}
-                      className={`min-h-[34px] cursor-pointer rounded-full border px-3.5 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
-                        isSelected
-                          ? 'border-[#10B981]/40 bg-[#10B981]/[0.16] text-white'
-                          : 'border-white/[0.08] bg-white/[0.025] text-[#9CA3AF] hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white'
-                      }`}
-                    >
-                      {intent}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Dynamic 3-Step Playable Loadout Card */}
-            {activeLoadout && (
-              <LoadoutCard
-                loadout={activeLoadout}
-                isStackSaved={isWorkflowStackSaved}
-                onShuffleAgain={handleShuffleWorkflow}
-                onClose={handleCloseLoadout}
-                onSwapStep={handleSwapLoadoutStep}
-                onCopyPrompt={handleCopyText}
-                onToggleSaveStack={handleToggleWorkflowStack}
-                onLaunchTool={handleLaunchTool}
-              />
-            )}
-          </div>
-          <p className="sr-only">Last audited {formattedAuditDate}.</p>
-        </section>
-
-        {/* 2. Unified Control Dock + Precision-Hardware 3-Column Tool Grid */}
-        <section
-          aria-label="Free AI tool directory"
-          className="mx-auto max-w-6xl space-y-6"
-        >
-          {/* ONE Single Horizontal Glass Control Dock with smooth right-edge fade mask */}
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-2xl border border-white/[0.08] bg-[#0B0D11]/45 p-1.5 pr-12 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl [mask-image:linear-gradient(to_right,black_85%,transparent_100%)] md:pr-1.5 md:[mask-image:none]">
-            <nav
-              aria-label="Filter tools by category"
-              className="mr-1 flex shrink-0 items-center gap-1 border-r border-white/10 pr-3"
-            >
-              {CATEGORY_FILTERS.map((cat) => {
-                const isActive = activeCategory === cat.id;
+          {/* Active Loadout Card sits directly beneath the Command Pill (zero outer box!) */}
+          {activeLoadout ? (
+            <LoadoutCard
+              loadout={activeLoadout}
+              isStackSaved={isWorkflowStackSaved}
+              onShuffleAgain={handleShuffleWorkflow}
+              onClose={handleCloseLoadout}
+              onSwapStep={handleSwapLoadoutStep}
+              onCopyPrompt={handleCopyText}
+              onToggleSaveStack={handleToggleWorkflowStack}
+              onLaunchTool={handleLaunchTool}
+            />
+          ) : (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {INTENT_PILLS.map((intent) => {
+                const isSelected =
+                  query.trim().toLowerCase() === intent.toLowerCase();
                 return (
                   <button
-                    key={cat.id}
+                    key={intent}
                     type="button"
-                    aria-pressed={isActive}
-                    onClick={() => handleCategorySelect(cat.id)}
-                    className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
-                      isActive
-                        ? 'border-[#10B981]/30 bg-[#10B981]/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                        : 'border-transparent bg-transparent text-[#9CA3AF] hover:bg-white/[0.04] hover:text-white'
+                    aria-pressed={isSelected}
+                    onClick={() => handleIntentSelect(intent)}
+                    className={`min-h-[34px] cursor-pointer rounded-full border px-3.5 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
+                      isSelected
+                        ? 'border-[#10B981]/40 bg-[#10B981]/[0.16] text-[#F4F7F5]'
+                        : 'border-white/[0.08] bg-white/[0.03] text-[#8FA199] hover:border-white/[0.16] hover:text-[#F4F7F5]'
                     }`}
                   >
-                    {cat.label}
+                    {intent}
                   </button>
                 );
               })}
-            </nav>
+            </div>
+          )}
+          <p className="sr-only">Last audited {formattedAuditDate}.</p>
+        </section>
 
-            <div
-              role="group"
-              aria-label="Quick access filters"
-              className="flex shrink-0 items-center gap-2 pl-1"
-            >
-              <button
-                type="button"
-                aria-pressed={noSignupOnly}
-                onClick={handleToggleNoSignup}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
-                  noSignupOnly
-                    ? 'border-[#10B981]/50 bg-[#10B981]/[0.18] text-white shadow-[0_0_16px_rgba(16,185,129,0.24),inset_0_1px_0_rgba(255,255,255,0.1)]'
-                    : 'border-white/[0.14] bg-white/[0.04] text-[#CBD5E1] hover:border-[#10B981]/40 hover:bg-white/[0.07] hover:text-white'
-                }`}
+        {/* 2. Sticky Glass Filter Rail + Compact 2-Col Mobile / 4-Col Desktop Bento Directory */}
+        <section
+          aria-label="Free AI tool directory"
+          className="mx-auto max-w-6xl space-y-5"
+        >
+          {/* Sticky glassy category filter bar with smooth edge-fade scrolling */}
+          <div className="sticky top-2 z-30 -mx-1 rounded-2xl border border-white/[0.08] bg-[#090C0B]/78 p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:mx-0">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pr-10 [mask-image:linear-gradient(to_right,black_84%,transparent_100%)] md:pr-1.5 md:[mask-image:none]">
+              <nav
+                aria-label="Filter tools by category"
+                className="mr-1 flex shrink-0 items-center gap-1 border-r border-white/[0.08] pr-2.5"
               >
-                <Zap
-                  className={`h-3.5 w-3.5 ${
-                    noSignupOnly ? 'text-emerald-300' : 'text-[#10B981]'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>No Sign-Up</span>
-              </button>
+                {CATEGORY_FILTERS.map((cat) => {
+                  const isActive = activeCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => handleCategorySelect(cat.id)}
+                      className={`min-h-[36px] shrink-0 cursor-pointer rounded-xl px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:px-3.5 sm:text-[13px] ${
+                        isActive
+                          ? 'bg-[#10B981]/[0.16] text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                          : 'text-[#8FA199] hover:bg-white/[0.05] hover:text-[#F4F7F5]'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </nav>
 
-              <button
-                type="button"
-                aria-pressed={runsLocallyOnly}
-                onClick={handleToggleRunsLocally}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
-                  runsLocallyOnly
-                    ? 'border-[#10B981]/50 bg-[#10B981]/[0.18] text-white shadow-[0_0_16px_rgba(16,185,129,0.24),inset_0_1px_0_rgba(255,255,255,0.1)]'
-                    : 'border-white/[0.14] bg-white/[0.04] text-[#CBD5E1] hover:border-[#10B981]/40 hover:bg-white/[0.07] hover:text-white'
-                }`}
+              <div
+                role="group"
+                aria-label="Quick access filters"
+                className="flex shrink-0 items-center gap-1.5 pl-1"
               >
-                <Lock
-                  className={`h-3.5 w-3.5 ${
-                    runsLocallyOnly ? 'text-emerald-300' : 'text-emerald-400/90'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>Runs Locally</span>
-              </button>
-
-              {savedCount > 0 && (
                 <button
                   type="button"
-                  aria-pressed={savedOnly}
-                  onClick={handleToggleSavedOnly}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:text-[13px] ${
-                    savedOnly
-                      ? 'border-amber-400/50 bg-amber-400/[0.16] text-amber-100 shadow-[0_0_16px_rgba(250,204,21,0.2),inset_0_1px_0_rgba(255,255,255,0.1)]'
-                      : 'border-white/[0.14] bg-white/[0.04] text-[#CBD5E1] hover:border-amber-400/40 hover:bg-white/[0.07] hover:text-white'
+                  aria-pressed={noSignupOnly}
+                  onClick={handleToggleNoSignup}
+                  className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
+                    noSignupOnly
+                      ? 'border-[#10B981]/50 bg-[#10B981]/[0.18] text-[#F4F7F5]'
+                      : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-[#10B981]/40 hover:text-[#F4F7F5]'
                   }`}
                 >
-                  <Star
-                    className={`h-3.5 w-3.5 ${
-                      savedOnly
-                        ? 'fill-amber-300 text-amber-300'
-                        : 'text-amber-300/90'
+                  <Zap
+                    className={`h-3 w-3 ${
+                      noSignupOnly ? 'text-emerald-300' : 'text-[#10B981]'
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="tabular-nums">Saved ({savedCount})</span>
+                  <span>No Sign-Up</span>
                 </button>
-              )}
-            </div>
 
-            <span className="ml-auto hidden shrink-0 pl-4 pr-3 font-mono text-xs tabular-nums text-[#9CA3AF]/70 md:inline">
-              {filteredModels.length}{' '}
-              {filteredModels.length === 1 ? 'tool' : 'tools'}
-            </span>
+                <button
+                  type="button"
+                  aria-pressed={runsLocallyOnly}
+                  onClick={handleToggleRunsLocally}
+                  className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
+                    runsLocallyOnly
+                      ? 'border-[#10B981]/50 bg-[#10B981]/[0.18] text-[#F4F7F5]'
+                      : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-[#10B981]/40 hover:text-[#F4F7F5]'
+                  }`}
+                >
+                  <Lock
+                    className={`h-3 w-3 ${
+                      runsLocallyOnly ? 'text-emerald-300' : 'text-emerald-400/90'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>Local</span>
+                </button>
+
+                {savedCount > 0 && (
+                  <button
+                    type="button"
+                    aria-pressed={savedOnly}
+                    onClick={handleToggleSavedOnly}
+                    className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
+                      savedOnly
+                        ? 'border-amber-400/50 bg-amber-400/[0.16] text-amber-100'
+                        : 'border-white/[0.1] bg-white/[0.03] text-[#CBD5D0] hover:border-amber-400/40 hover:text-[#F4F7F5]'
+                    }`}
+                  >
+                    <Star
+                      className={`h-3 w-3 ${
+                        savedOnly
+                          ? 'fill-amber-300 text-amber-300'
+                          : 'text-amber-300/90'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="tabular-nums">Saved ({savedCount})</span>
+                  </button>
+                )}
+              </div>
+
+              <span className="ml-auto hidden shrink-0 pl-4 pr-2 font-mono text-[11px] tabular-nums text-[#788881] md:inline">
+                {filteredModels.length}{' '}
+                {filteredModels.length === 1 ? 'tool' : 'tools'}
+              </span>
+            </div>
           </div>
 
-          {/* Tool Grid */}
-          <div ref={directoryGridRef} className="scroll-mt-8 space-y-8">
+          {/* Compact 2-Column Mobile / 3-Col Tablet / 4-Col Desktop Bento Grid */}
+          <div ref={directoryGridRef} className="scroll-mt-20 space-y-6">
             {visibleModels.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
                   {visibleModels.map((model) => (
                     <ToolCard
                       key={model.id}
@@ -997,89 +950,33 @@ export default function App({ initialPath }: AppProps) {
                   ))}
                 </div>
 
-                {totalPages > 1 && (
-                  <nav
-                    aria-label="Directory pagination"
-                    className="flex flex-wrap items-center justify-center gap-1.5 pt-2 sm:gap-2"
-                  >
-                    {!showAllPages && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={safePage === 1}
-                          onClick={() => handlePageChange(safePage - 1)}
-                          className="inline-flex h-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0B0D11]/35 px-3.5 text-xs font-medium text-[#CBD5E1] backdrop-blur-xl transition-all hover:border-white/[0.2] hover:bg-[#0B0D11]/55 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/[0.08] disabled:hover:bg-[#0B0D11]/35 disabled:hover:text-[#CBD5E1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 whitespace-nowrap"
-                        >
-                          ← Prev
-                        </button>
-
-                        {paginationItems.map((item, idx) =>
-                          item === 'ellipsis' ? (
-                            <span
-                              key={`ellipsis-${idx}`}
-                              aria-hidden="true"
-                              className="inline-flex h-9 w-7 items-center justify-center text-xs text-[#9CA3AF]/70"
-                            >
-                              …
-                            </span>
-                          ) : (
-                            <button
-                              key={item}
-                              type="button"
-                              aria-current={
-                                safePage === item ? 'page' : undefined
-                              }
-                              onClick={() => handlePageChange(item)}
-                              className={`inline-flex h-9 min-w-[36px] items-center justify-center rounded-xl border px-2.5 text-xs font-medium tabular-nums backdrop-blur-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 ${
-                                safePage === item
-                                  ? 'border-[#10B981]/35 bg-[#10B981]/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                                  : 'border-white/[0.08] bg-[#0B0D11]/35 text-[#9CA3AF] hover:border-white/[0.2] hover:bg-[#0B0D11]/55 hover:text-white'
-                              }`}
-                            >
-                              {item}
-                            </button>
-                          )
-                        )}
-
-                        <button
-                          type="button"
-                          disabled={safePage === totalPages}
-                          onClick={() => handlePageChange(safePage + 1)}
-                          className="inline-flex h-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0B0D11]/35 px-3.5 text-xs font-medium text-[#CBD5E1] backdrop-blur-xl transition-all hover:border-white/[0.2] hover:bg-[#0B0D11]/55 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-white/[0.08] disabled:hover:bg-[#0B0D11]/35 disabled:hover:text-[#CBD5E1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 whitespace-nowrap"
-                        >
-                          Next →
-                        </button>
-                      </>
-                    )}
-
+                {/* Clean Load More pill replacing clunky numbered pagination */}
+                <div className="flex flex-col items-center gap-2 pt-2">
+                  {remainingCount > 0 ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (showAllPages) {
-                          handlePageChange(1);
-                        } else {
-                          setShowAllPages(true);
-                        }
-                      }}
-                      className="ml-1 inline-flex h-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0B0D11]/35 px-3.5 text-xs font-medium text-[#9CA3AF] backdrop-blur-xl transition-all hover:border-[#10B981]/35 hover:bg-[#0B0D11]/55 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 whitespace-nowrap"
+                      onClick={handleLoadMore}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-[#0F1412]/80 px-6 py-2.5 text-sm font-medium tabular-nums text-[#F4F7F5] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_12px_32px_-12px_rgba(0,0,0,0.7)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-emerald-400/45 hover:bg-[#141B18] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
                     >
-                      {showAllPages
-                        ? 'Show Pages'
-                        : `Show All (${filteredModels.length})`}
+                      <span>Load More Tools ({remainingCount} remaining)</span>
                     </button>
-                  </nav>
-                )}
+                  ) : (
+                    <p className="text-xs tabular-nums text-[#788881]">
+                      Showing all {filteredModels.length} verified $0 tools
+                    </p>
+                  )}
+                </div>
               </>
             ) : (
-              <div className="rounded-2xl border border-white/[0.08] bg-[#0B0D11]/35 px-6 py-20 text-center backdrop-blur-xl">
-                <p className="text-sm text-[#9CA3AF]">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0F1412]/60 px-6 py-16 text-center backdrop-blur-xl">
+                <p className="text-sm text-[#8FA199]">
                   No tools matched your search or filter.
                 </p>
                 {hasActiveFilters && (
                   <button
                     type="button"
                     onClick={resetAllFilters}
-                    className="mt-4 inline-flex items-center justify-center rounded-xl border border-[#10B981]/30 bg-[#10B981]/[0.12] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#10B981]/[0.2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70"
+                    className="mt-4 inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-full border border-[#10B981]/35 bg-[#10B981]/[0.14] px-5 py-2 text-xs font-medium text-[#F4F7F5] transition-colors hover:bg-[#10B981]/[0.22] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70"
                   >
                     Clear filters
                   </button>
@@ -1095,7 +992,7 @@ export default function App({ initialPath }: AppProps) {
   return (
     <div
       id="top"
-      className="relative min-h-screen overflow-x-clip bg-gradient-to-b from-[#0A0D0C] via-[#0B0E0D] to-[#080A09] text-white"
+      className="relative min-h-screen overflow-x-clip bg-[#090C0B] text-[#F4F7F5]"
     >
       {/* Subtle Centered Ambient Radar Field */}
       <AmbientRadarField
@@ -1118,20 +1015,15 @@ export default function App({ initialPath }: AppProps) {
         verifiedCount={dataset.models.length}
       />
 
-      <main className="relative z-10 px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
+      <main className="relative z-10 px-4 pb-10 pt-3 sm:px-6 sm:pt-8">
         {renderPage()}
       </main>
 
-      {/* Live Telemetry Bar */}
-      <LiveTelemetryBar
-        verifiedCount={dataset.models.length}
-        visits={visits}
-        launches={launches}
+      {/* Refined Minimal Signature Footer */}
+      <Footer
         lastChecked={dataset.lastChecked}
+        verifiedCount={dataset.models.length}
       />
-
-      {/* Global Footer */}
-      <Footer lastChecked={dataset.lastChecked} />
 
       {/* Minimal Toast Notification */}
       {toastText && (

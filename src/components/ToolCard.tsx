@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react';
 import { RadarModel } from '../types/radar';
 import { AppLink } from '../utils/navigation';
 import {
@@ -11,44 +12,76 @@ interface ToolCardProps {
   onLaunch?: (model: RadarModel) => void;
 }
 
+function getMonogram(name: string): string {
+  const cleaned = name.replace(/[^a-zA-Z0-9\s]/g, '').trim();
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  return cleaned.slice(0, 2).toUpperCase() || 'AI';
+}
+
+function getCategoryAccent(category: string): string {
+  switch (category) {
+    case 'Coding & Agents':
+      return 'bg-sky-400/[0.12] text-sky-300 border-sky-400/20';
+    case 'Image & Video':
+      return 'bg-emerald-300/[0.12] text-emerald-200 border-emerald-300/20';
+    case 'Music & Audio':
+      return 'bg-teal-400/[0.12] text-teal-200 border-teal-400/20';
+    default:
+      return 'bg-emerald-500/[0.12] text-emerald-300 border-emerald-400/20';
+  }
+}
+
 export function ToolCard({ model }: ToolCardProps) {
   const accessBadge = getFrictionlessBadge(model);
   const categoryLabel = getShortCategoryLabel(model);
   const slug = getToolSlug(model);
-  const detailHref = `/tool/${slug}`;
+  const monogram = getMonogram(model.name);
+  const accentClasses = getCategoryAccent(model.category);
 
   return (
     <AppLink
-      href={detailHref}
-      className="group flex h-full flex-col justify-between gap-6 rounded-2xl border border-white/[0.08] bg-[#0C1016]/55 p-6 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_28px_-14px_rgba(0,0,0,0.62)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-[#10B981]/40 hover:bg-[#10151D]/72 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_18px_40px_-14px_rgba(0,0,0,0.75),0_0_24px_-12px_rgba(16,185,129,0.28)] active:translate-y-0 active:scale-[0.99] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70"
+      href={`/tool/${slug}`}
+      className="group flex h-full flex-col justify-between gap-3 rounded-2xl border border-white/[0.07] border-t-white/[0.12] bg-[#0F1412]/68 p-3.5 text-left shadow-[0_10px_28px_-16px_rgba(0,0,0,0.68)] backdrop-blur-xl transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-emerald-400/35 hover:bg-[#131A17]/82 hover:shadow-[0_18px_36px_-14px_rgba(0,0,0,0.78),0_0_20px_-12px_rgba(16,185,129,0.28)] active:translate-y-0 active:scale-[0.98] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70 sm:gap-4 sm:p-4"
     >
-      {/* Element 1: Crisp Tool Name + ONE Frictionless Access Label */}
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display text-[17px] font-semibold leading-snug tracking-tight text-white transition-colors duration-200 group-hover:text-emerald-200">
-          {model.name}
-        </h3>
+      {/* Top Row: Monogram Icon + Access Badge */}
+      <div className="flex items-center justify-between gap-2">
         <span
-          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap tabular-nums ${
+          aria-hidden="true"
+          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border font-mono text-[11px] font-semibold tracking-tight ${accentClasses}`}
+        >
+          {monogram}
+        </span>
+        <span
+          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap tabular-nums ${
             accessBadge.tone === 'emerald'
-              ? 'border-[#10B981]/30 bg-[#10B981]/[0.12] text-[#34D399]'
-              : 'border-white/[0.12] bg-white/[0.05] text-[#CBD5E1]'
+              ? 'bg-emerald-500/[0.12] text-emerald-300'
+              : 'bg-white/[0.06] text-[#CBD5D0]'
           }`}
         >
           {accessBadge.label}
         </span>
       </div>
 
-      {/* Element 2: One Sharp Human Sentence (2 Lines Max) */}
-      <p className="line-clamp-2 text-[14.5px] leading-relaxed text-[#CBD5E1]/90">
-        {model.purpose}
-      </p>
+      {/* Title + Compact 1-Line/2-Line Value Prop */}
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate font-display text-[14px] font-semibold leading-snug tracking-[-0.015em] text-[#F4F7F5] transition-colors group-hover:text-emerald-200 sm:text-[15px]">
+          {model.name}
+        </h3>
+        <p className="mt-1 line-clamp-2 text-[12px] leading-[1.45] text-[#8F9D97] sm:text-[12.5px]">
+          {model.purpose}
+        </p>
+      </div>
 
-      {/* Element 3: Muted Category Label + Minimal Explore Link */}
-      <div className="flex items-center justify-between gap-3 pt-1 text-xs">
-        <span className="text-[#9CA3AF]/85">{categoryLabel}</span>
-        <span className="font-medium text-[#10B981] transition-transform duration-200 group-hover:translate-x-0.5">
-          Explore →
-        </span>
+      {/* Minimal Bottom Cue */}
+      <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-[#7D8C86]">
+        <span className="truncate">{categoryLabel}</span>
+        <ArrowUpRight
+          className="h-3.5 w-3.5 shrink-0 text-[#10B981]/80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-300"
+          aria-hidden="true"
+        />
       </div>
     </AppLink>
   );

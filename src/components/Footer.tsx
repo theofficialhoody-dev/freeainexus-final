@@ -3,49 +3,54 @@ import { SupportButton } from './SupportButton';
 
 interface FooterProps {
   lastChecked: string;
+  verifiedCount?: number;
 }
 
 const FOOTER_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/guides', label: 'Guides' },
-  { href: '/about', label: 'About Us' },
-  { href: '/privacy', label: 'Privacy Policy' },
-  { href: '/terms', label: 'Terms of Service' },
-  { href: '/contact', label: 'Contact Us' },
+  { href: '/about', label: 'About' },
+  { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms' },
+  { href: '/contact', label: 'Contact' },
 ] as const;
 
-export function Footer({ lastChecked }: FooterProps) {
+export function Footer({ lastChecked, verifiedCount = 76 }: FooterProps) {
   return (
-    <footer className="relative z-40 px-4 sm:px-6">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-white/[0.06] py-6 text-xs text-[#9CA3AF] lg:flex-row">
-        <p className="font-mono tabular-nums">
-          FreeAI Nexus · Verified {lastChecked}
-        </p>
+    <footer className="relative z-40 px-4 pb-8 pt-6 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 border-t border-white/[0.06] pt-6 text-xs text-[#8A9892] lg:flex-row">
+        {/* Live verified audit badge */}
+        <div
+          className="inline-flex items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.025] px-3 py-1.5 text-[11.5px] tabular-nums text-[#CBD5D0]"
+          title={`Last audited ${lastChecked}`}
+        >
+          <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+            <span className="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
+          </span>
+          <span className="whitespace-nowrap">
+            All {verifiedCount} tools verified $0
+          </span>
+        </div>
 
+        {/* Clean single-row links */}
         <nav
           aria-label="Footer navigation"
-          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2"
+          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
         >
-          {FOOTER_LINKS.map((link, idx) => (
-            <span key={link.href} className="inline-flex items-center gap-3">
-              {idx > 0 && (
-                <span aria-hidden="true" className="text-white/20">
-                  ·
-                </span>
-              )}
-              <AppLink
-                href={link.href}
-                className="text-xs text-[#9CA3AF] transition-colors hover:text-white hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] rounded whitespace-nowrap shrink-0"
-              >
-                {link.label}
-              </AppLink>
-            </span>
+          {FOOTER_LINKS.map((link) => (
+            <AppLink
+              key={link.href}
+              href={link.href}
+              className="shrink-0 whitespace-nowrap rounded text-xs text-[#8A9892] transition-colors duration-200 hover:text-[#F4F7F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+            >
+              {link.label}
+            </AppLink>
           ))}
-          <span aria-hidden="true" className="text-white/20">
-            ·
-          </span>
-          <SupportButton placement="footer" />
         </nav>
+
+        {/* Tasteful Fuel the Index pill */}
+        <SupportButton placement="footer" />
       </div>
     </footer>
   );
